@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="km">
+<head>
+<meta charset="utf-8">
+<title>Style Guide</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#1A1A96}a:hover{color:#14147A}
+</style>
+</helmet>
+<div style="width: 960px; height: 1280px; box-sizing: border-box; padding: 56px; background: #FFFFFF; color: #14181F; font-family: 'Kantumruy Pro', system-ui, sans-serif; display: flex; flex-direction: column; gap: 36px">
+  <header>
+    <p style="margin: 0; font-size: 13px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #5B6470">Design tokens</p>
+    <h1 style="margin: 4px 0 0; font-size: 32px; line-height: 1.4; font-weight: 700">Style Guide — “NIS Brand”</h1>
+    <p style="margin: 6px 0 0; font-size: 15px; line-height: 1.75; color: #5B6470">ពណ៌ទាញចេញពី Logo វិទ្យាស្ថានជាតិស្ថិតិ៖ ខៀវចាស់សម្រាប់សកម្មភាពសំខាន់ បៃតង ទឹកក្រូច និងខៀវផ្ទៃមេឃសម្រាប់ស្ថានភាព ហើយក្រហមសម្រាប់ការព្រមាន។ ស្ថានភាពនីមួយៗមានអក្សរភ្ជាប់ជានិច្ច។</p>
+  </header>
+
+  <section style="display: flex; flex-direction: column; gap: 14px">
+    <h2 style="margin: 0; font-size: 18px; font-weight: 700">ពណ៌ (Colors)</h2>
+    <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px">
+      <sc-for list="{{colors}}" as="c" hint-placeholder-count="8">
+        <div style="border: 1px solid #E3E7EA; border-radius: 12px; overflow: hidden">
+          <div style="height: 72px; background: {{c.hex}}"></div>
+          <div style="padding: 10px 12px">
+            <p style="margin: 0; font-size: 14px; font-weight: 600">{{c.name}}</p>
+            <p style="margin: 2px 0 0; font-size: 12px; color: #5B6470; font-family: ui-monospace, Menlo, monospace">{{c.hex}} · {{c.use}}</p>
+          </div>
+        </div>
+      </sc-for>
+    </div>
+  </section>
+
+  <section style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px">
+    <div style="display: flex; flex-direction: column; gap: 14px">
+      <h2 style="margin: 0; font-size: 18px; font-weight: 700">អក្សរ (Typography)</h2>
+      <p style="margin: 0; font-size: 13px; color: #5B6470">Kantumruy Pro — គាំទ្រអក្សរខ្មែរ និងឡាតាំង · line-height ≥ 1.6 សម្រាប់ខ្មែរ</p>
+      <div style="display: flex; flex-direction: column; gap: 10px; padding: 18px; border: 1px solid #E3E7EA; border-radius: 12px">
+        <p style="margin: 0; font-size: 32px; font-weight: 700; line-height: 1.4">H1 · ៣២ / Bold</p>
+        <p style="margin: 0; font-size: 24px; font-weight: 600; line-height: 1.5">H2 · កក់បន្ទប់ប្រជុំ</p>
+        <p style="margin: 0; font-size: 18px; font-weight: 600; line-height: 1.6">H3 · កិច្ចប្រជុំថ្ងៃនេះ</p>
+        <p style="margin: 0; font-size: 15px; line-height: 1.75">Body 15 · បន្ទប់អង្គរ ជាន់ទី ៣ ផ្ទុកបាន ១២ នាក់</p>
+        <p style="margin: 0; font-size: 13px; line-height: 1.6; color: #5B6470">Caption 13 · កែប្រែចុងក្រោយ ១០:៣០ ព្រឹក</p>
+      </div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 14px">
+      <h2 style="margin: 0; font-size: 18px; font-weight: 700">ស្ថានភាពបន្ទប់ (Status chips)</h2>
+      <p style="margin: 0; font-size: 13px; color: #5B6470">មិនប្រើពណ៌តែម្យ៉ាង — មានចំណុច + អក្សរជានិច្ច</p>
+      <div style="display: flex; flex-wrap: wrap; gap: 10px; padding: 18px; border: 1px solid #E3E7EA; border-radius: 12px">
+        <span style="display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; background: #EAF3E5; color: #2F5E1D; font-size: 14px; font-weight: 600"><span style="width: 8px; height: 8px; border-radius: 50%; background: #3E7B27"></span>ទំនេរ</span>
+        <span style="display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; background: #FBEEE3; color: #8F4510; font-size: 14px; font-weight: 600"><span style="width: 8px; height: 8px; border-radius: 50%; background: #A65015"></span>កំពុងប្រើ</span>
+        <span style="display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; background: #E3F2FA; color: #005A8C; font-size: 14px; font-weight: 600"><span style="width: 8px; height: 8px; border-radius: 50%; background: #0077B6"></span>ជិតដល់ពេល</span>
+        <span style="display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; background: #EEF1F3; color: #4B5563; font-size: 14px; font-weight: 600"><span style="width: 8px; height: 8px; border-radius: 50%; background: #8A939E"></span>បិទជួសជុល</span>
+      </div>
+    </div>
+  </section>
+
+  <section style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px">
+    <div style="display: flex; flex-direction: column; gap: 14px">
+      <h2 style="margin: 0; font-size: 18px; font-weight: 700">ប៊ូតុង (Buttons)</h2>
+      <div style="display: flex; flex-wrap: wrap; gap: 12px; padding: 18px; border: 1px solid #E3E7EA; border-radius: 12px">
+        <button type="button" style="min-height: 44px; padding: 0 20px; border: 0; border-radius: 10px; background: {{accent}}; color: #FFFFFF; font: inherit; font-size: 15px; font-weight: 600; display: inline-flex; align-items: center; gap: 8px">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>កក់បន្ទប់
+        </button>
+        <button type="button" style="min-height: 44px; padding: 0 20px; border: 1px solid #CDD3D8; border-radius: 10px; background: #FFFFFF; color: #14181F; font: inherit; font-size: 15px; font-weight: 600">បោះបង់</button>
+        <button type="button" style="min-height: 44px; padding: 0 20px; border: 0; border-radius: 10px; background: #EBEBFA; color: #14147A; font: inherit; font-size: 15px; font-weight: 600">Check-in</button>
+        <button type="button" style="min-height: 44px; padding: 0 20px; border: 0; border-radius: 10px; background: #FFFFFF; color: #C8161E; font: inherit; font-size: 15px; font-weight: 600">លុបការកក់</button>
+      </div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 14px">
+      <h2 style="margin: 0; font-size: 18px; font-weight: 700">Input fields</h2>
+      <div style="display: flex; flex-direction: column; gap: 12px; padding: 18px; border: 1px solid #E3E7EA; border-radius: 12px">
+        <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600">ចំណងជើងកិច្ចប្រជុំ
+          <input type="text" value="ពិនិត្យថវិកា Q1" style="min-height: 44px; padding: 0 14px; border: 1px solid #CDD3D8; border-radius: 10px; font: inherit; font-size: 15px; font-weight: 400; color: #14181F">
+        </label>
+        <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600">ម៉ោង
+          <input type="text" value="13:00 – 14:30" style="min-height: 44px; padding: 0 14px; border: 2px solid {{accent}}; border-radius: 10px; font: inherit; font-size: 15px; font-weight: 400; color: #14181F">
+        </label>
+      </div>
+    </div>
+  </section>
+
+  <section style="display: flex; flex-direction: column; gap: 14px">
+    <h2 style="margin: 0; font-size: 18px; font-weight: 700">Room card</h2>
+    <div style="display: flex; gap: 16px">
+      <div style="flex: 1; border: 1px solid #E3E7EA; border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 12px">
+        <div style="display: flex; justify-content: space-between; align-items: flex-start">
+          <div>
+            <p style="margin: 0; font-size: 17px; font-weight: 600">បន្ទប់អង្គរ</p>
+            <p style="margin: 2px 0 0; font-size: 13px; color: #5B6470">ជាន់ទី ៣ · ១២ នាក់</p>
+          </div>
+          <span style="display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: #EAF3E5; color: #2F5E1D; font-size: 13px; font-weight: 600"><span style="width: 7px; height: 7px; border-radius: 50%; background: #3E7B27"></span>ទំនេរ</span>
+        </div>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap">
+          <span style="padding: 3px 10px; border-radius: 6px; background: #F5F7F8; font-size: 12.5px; color: #4B5563">ទូរទស្សន៍</span>
+          <span style="padding: 3px 10px; border-radius: 6px; background: #F5F7F8; font-size: 12.5px; color: #4B5563">Video call</span>
+          <span style="padding: 3px 10px; border-radius: 6px; background: #F5F7F8; font-size: 12.5px; color: #4B5563">ក្តារខៀន</span>
+        </div>
+        <p style="margin: 0; font-size: 13px; color: #5B6470">ការកក់បន្ទាប់៖ 13:00 · ពិនិត្យថវិកា Q1</p>
+      </div>
+      <div style="flex: 1; border: 1px solid #E3E7EA; border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 12px">
+        <div style="display: flex; justify-content: space-between; align-items: flex-start">
+          <div>
+            <p style="margin: 0; font-size: 17px; font-weight: 600">បន្ទប់បាយ័ន</p>
+            <p style="margin: 2px 0 0; font-size: 13px; color: #5B6470">ជាន់ទី ២ · ៨ នាក់</p>
+          </div>
+          <span style="display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: #FBEEE3; color: #8F4510; font-size: 13px; font-weight: 600"><span style="width: 7px; height: 7px; border-radius: 50%; background: #A65015"></span>កំពុងប្រើ</span>
+        </div>
+        <div style="height: 6px; border-radius: 999px; background: #EEF1F3; overflow: hidden"><div style="width: 40%; height: 100%; background: #A65015"></div></div>
+        <p style="margin: 0; font-size: 13px; color: #5B6470">Design Review · 10:00 – 11:30 · នៅសល់ ៦០ នាទី</p>
+      </div>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#1A1A96","options":["#1A1A96","#3E7B27","#A65015","#0077B6"]},"$preview":{"width":960,"height":1280}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      accent: this.props.accent ?? '#1A1A96',
+      colors: [
+        { name: 'Primary · NIS Navy', hex: '#1A1A96', use: 'ប៊ូតុង, Menu' },
+        { name: 'Ink', hex: '#14181F', use: 'អក្សរចម្បង' },
+        { name: 'Muted', hex: '#5B6470', use: 'អក្សររង' },
+        { name: 'Background', hex: '#F5F7F8', use: 'ផ្ទៃខាងក្រោយ' },
+        { name: 'Busy · NIS Orange', hex: '#A65015', use: 'កំពុងប្រើ' },
+        { name: 'Upcoming · NIS Sky', hex: '#0077B6', use: 'ជិតដល់ពេល' },
+        { name: 'Free · NIS Green', hex: '#3E7B27', use: 'ទំនេរ' },
+        { name: 'Danger · NIS Red', hex: '#C8161E', use: 'លុប, កំហុស' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

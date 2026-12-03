@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="km">
+<head>
+<meta charset="utf-8">
+<title>App Find Room</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#1A1A96}a:hover{color:#14147A}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: #F5F7F8; color: #14181F; font-family: 'Kantumruy Pro', system-ui, sans-serif">
+  <div style="height: 760px; overflow-y: auto; box-sizing: border-box; padding: 20px 20px 24px; display: flex; flex-direction: column; gap: 16px">
+    <h1 style="margin: 0; font-size: 22px; font-weight: 700; line-height: 1.5">កក់បន្ទប់</h1>
+    <div role="group" style="display: flex; gap: 4px; padding: 4px; background: #E9EDF0; border-radius: 12px"><sc-for list="{{formats}}" as="o" hint-placeholder-count="4"><button type="button" aria-pressed="{{o.aria}}" onClick="{{o.pick}}" style="flex: 1 1 0; min-width: 0; min-height: 40px; padding: 0 6px; border: 0; border-radius: 9px; background: {{o.bg}}; color: {{o.fg}}; font: inherit; font-size: 13px; font-weight: {{o.weight}}">{{o.label}}</button></sc-for></div>
+    <p style="margin: -8px 0 0; font-size: 12.5px; color: #5B6470">{{formatNote}}</p>
+
+    <div style="display: flex; gap: 8px; overflow-x: auto; margin: 0 -20px; padding: 0 20px 2px">
+      <sc-for list="{{dates}}" as="d" hint-placeholder-count="5"><button type="button" aria-pressed="{{d.aria}}" onClick="{{d.pick}}" style="flex: none; min-width: 64px; min-height: 58px; border-radius: 14px; border: 1px solid {{d.line}}; background: {{d.bg}}; color: {{d.fg}}; font: inherit; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.4"><span style="font-size: 12px">{{d.w}}</span><span style="font-size: 17px; font-weight: 700">{{d.n}}</span></button></sc-for>
+    </div>
+    <div style="display: grid; grid-template-columns: 1fr 1fr 96px; gap: 8px">
+      <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600">ចាប់ផ្តើម<input type="text" value="15:00" style="min-height: 46px; box-sizing: border-box; padding: 0 12px; border: 1px solid #CDD3D8; border-radius: 12px; font: inherit; font-size: 15px; background: #FFFFFF; color: #14181F; width: 100%"></label>
+      <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600">បញ្ចប់<input type="text" value="16:30" style="min-height: 46px; box-sizing: border-box; padding: 0 12px; border: 1px solid #CDD3D8; border-radius: 12px; font: inherit; font-size: 15px; background: #FFFFFF; color: #14181F; width: 100%"></label>
+      <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600">ចំនួន<input type="number" value="16" style="min-height: 46px; box-sizing: border-box; padding: 0 12px; border: 1px solid #CDD3D8; border-radius: 12px; font: inherit; font-size: 15px; background: #FFFFFF; color: #14181F; width: 100%"></label>
+    </div>
+    <div style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{equip}}" as="e" hint-placeholder-count="4"><button type="button" aria-pressed="{{e.aria}}" onClick="{{e.toggle}}" style="min-height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid {{e.line}}; background: {{e.bg}}; color: {{e.fg}}; font: inherit; font-size: 13px; font-weight: 500">{{e.label}}</button></sc-for></div>
+
+    <div style="display: flex; justify-content: space-between; align-items: baseline"><h2 style="margin: 0; font-size: 16px; font-weight: 700">បន្ទប់ណែនាំ</h2><span style="font-size: 12px; color: #5B6470">ជ្រើសតាមទំហំ និងឧបករណ៍</span></div>
+    <sc-for list="{{rooms}}" as="r" hint-placeholder-count="5">
+      <article style="background: #FFFFFF; border: 1px solid #E3E7EA; border-radius: 16px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; border-color: {{r.line}}; opacity: {{r.op}}">
+        <div style="display: flex; align-items: center; gap: 8px">
+          <span style="flex: 1; min-width: 0"><span style="display: block; font-size: 16px; font-weight: 700">{{r.name}}</span><span style="display: block; font-size: 12.5px; color: #5B6470">{{r.info}}</span></span>
+          <span style="display: inline-flex; align-items: center; gap: 6px; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; background: {{r.bg}}; color: {{r.fg}}">{{r.tag}}</span>
+        </div>
+        <div aria-hidden="true" style="position: relative; height: 12px; border-radius: 6px; background: #EAF3E5">
+          <sc-for list="{{r.busy}}" as="b" hint-placeholder-count="2"><span style="position: absolute; top: 0; bottom: 0; left: {{b.l}}; width: {{b.w}}; border-radius: 6px; background: {{b.c}}"></span></sc-for>
+          <span style="position: absolute; top: -3px; bottom: -3px; left: 72.7%; width: 13.6%; border-radius: 6px; border: 2px solid {{accent}}; box-sizing: border-box"></span>
+        </div>
+        <div style="display: flex; justify-content: space-between; font-size: 11px; color: #8A939E"><span>07:00</span><span>12:00</span><span>18:00</span></div>
+        <sc-if value="{{r.canBook}}" hint-placeholder-val="{{ true }}"><a href="BookForm.dc.html" style="min-height: 44px; border-radius: 12px; background: {{r.btnBg}}; color: {{r.btnFg}}; border: 1px solid {{r.btnLine}}; text-decoration: none; font-size: 14.5px; font-weight: 600; display: flex; align-items: center; justify-content: center">{{r.btn}}</a></sc-if>
+        <sc-if value="{{r.hasNote}}" hint-placeholder-val="{{ false }}"><p style="margin: 0; font-size: 12.5px; line-height: 1.7; color: #5C2D0B; background: #FBEEE3; padding: 8px 10px; border-radius: 10px">{{r.note}}</p></sc-if>
+      </article>
+    </sc-for>
+
+  </div>
+  <nav aria-label="ម៉ឺនុយ" style="position: absolute; left: 0; right: 0; bottom: 0; height: 84px; box-sizing: border-box; padding: 8px 6px 20px; background: #FFFFFF; border-top: 1px solid #E3E7EA; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr))">
+    <sc-for list="{{tabbar}}" as="t" hint-placeholder-count="5">
+      <a href="{{t.href}}" aria-current="{{t.cur}}" style="position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; text-decoration: none; font-size: 11.5px; font-weight: {{t.weight}}; color: {{t.fg}}">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{t.d}}"></path></svg>{{t.label}}
+        <sc-if value="{{t.dot}}" hint-placeholder-val="{{ false }}"><span style="position: absolute; top: 2px; left: 50%; margin-left: 6px; min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; border-radius: 999px; background: #C8161E; color: #FFFFFF; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center">៤</span></sc-if>
+      </a>
+    </sc-for>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent": {"editor": "color", "default": "#1A1A96", "options": ["#1A1A96", "#3E7B27", "#A65015", "#0077B6"]}, "$preview": {"width": 390, "height": 844}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { format: 'room', day: 0, equip: { screen: true, mic: true } }; }
+  renderVals() {
+    const accent = this.props.accent ?? '#1A1A96';
+    const st = this.state;
+    const tabbar = [{ href: "Home.dc.html", label: "ទំព័រដើម", d: "M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z" }, { href: "Schedule.dc.html", label: "កាលវិភាគ", d: "M3 5h18v16H3zM3 10h18M8 3v4M16 3v4" }, { href: "FindRoom.dc.html", label: "កក់", d: "M12 5v14M5 12h14" }, { href: "Notifications.dc.html", label: "ជូនដំណឹង", d: "M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0" }, { href: "Account.dc.html", label: "គណនី", d: "M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8" }].map(t => ({ ...t, cur: t.href === "FindRoom.dc.html" ? 'page' : 'false', fg: t.href === "FindRoom.dc.html" ? accent : '#5B6470', weight: t.href === "FindRoom.dc.html" ? 700 : 500, dot: t.href === 'Notifications.dc.html' }));
+    const segOf = (key, opts) => opts.map(([id, label]) => { const on = st[key] === id; return { label, aria: on ? 'true' : 'false', bg: on ? '#FFFFFF' : 'transparent', fg: on ? '#14181F' : '#4B5563', weight: on ? 600 : 500, pick: () => this.setState({ [key]: id }) }; });
+    const formats = segOf('format', [['room', 'ផ្ទាល់'], ['online', 'អនឡាញ'], ['hybrid', 'ចម្រុះ'], ['out', 'ក្រៅ NIS']]);
+    const formatNote = st.format === 'online' || st.format === 'out' ? 'មិនត្រូវការបន្ទប់ និងមិនត្រូវការការអនុម័ត។' : 'ការកក់បន្ទប់ត្រូវការ Admin អនុម័ត (លើកលែងប្រធាន និងនាយក)។';
+    const dates = [['ព្រហ', '៣'], ['សុក្រ', '៤'], ['ច័ន្ទ', '៧'], ['អង្គារ', '៨'], ['ពុធ', '៩']].map(([w, n], i) => { const on = st.day === i;
+      return { w, n, aria: on ? 'true' : 'false', bg: on ? accent : '#FFFFFF', fg: on ? '#FFFFFF' : '#14181F', line: on ? accent : '#E3E7EA', pick: () => this.setState({ day: i }) }; });
+    const eq = st.equip;
+    const equip = [['screen', 'អេក្រង់'], ['mic', 'មីក្រូ'], ['vc', 'Video conference'], ['board', 'ក្តារខៀន']].map(([id, label]) => { const on = !!eq[id];
+      return { label, aria: on ? 'true' : 'false', bg: on ? '#EBEBFA' : '#FFFFFF', fg: on ? '#14147A' : '#3B434D', line: on ? '#BFC0EC' : '#E3E7EA', toggle: () => this.setState({ equip: { ...eq, [id]: !on } }) }; });
+    const P = (a, b, c) => ({ l: ((a - 7) / 11 * 100).toFixed(1) + '%', w: ((b - a) / 11 * 100).toFixed(1) + '%', c: c || '#E7B48C' });
+    const K = { best: ['#EAF3E5', '#2F5E1D', 'សមបំផុត'], free: ['#EAF3E5', '#2F5E1D', 'ទំនេរ'], busy: ['#FBEEE3', '#8F4510', 'ជាប់ម៉ោងនេះ'], small: ['#EEF1F3', '#4B5563', 'តូចពេក'], block: ['#EEF1F3', '#4B5563', 'Admin បិទ'] };
+    const rooms = [
+      { name: 'អង្គរ', info: 'ជាន់ ៣ · ២០ កៅអី · អេក្រង់ មីក្រូ', k: 'best', busy: [P(8, 9.5)], btn: 'ជ្រើសបន្ទប់នេះ' },
+      { name: 'បាយ័ន', info: 'ជាន់ ២ · ២៤ កៅអី · Video conference', k: 'busy', busy: [P(9, 11.5), P(14, 16)], btn: 'ស្នើយកបន្ទប់', note: 'កក់ដោយប្រធាននាយកដ្ឋានស្ថិតិប្រជាសាស្ត្រ។ បើអ្នកមានឋានៈខ្ពស់ជាង អាចស្នើយក ហើយ Admin បញ្ជាក់ជាមុន។' },
+      { name: 'មេគង្គ', info: 'ជាន់ ១ · ៤០ កៅអី · ធំពេកសម្រាប់ ១៦ នាក់', k: 'free', busy: [P(10.5, 12), P(13.5, 15, '#CDD3D8')], btn: 'ជ្រើសបន្ទប់នេះ' },
+      { name: 'ព្រះវិហារ', info: 'ជាន់ ៣ · ៨ កៅអី', k: 'small', busy: [P(8, 9), P(15.5, 17)] },
+      { name: 'តាព្រហ្ម', info: 'ជាន់ ២ · ១៤ កៅអី', k: 'block', busy: [P(7, 18, '#CDD3D8')], note: 'ជួសជុលម៉ាស៊ីនត្រជាក់ ដល់ ៤ ធ្នូ' }
+    ].map(r => ({ ...r, bg: K[r.k][0], fg: K[r.k][1], tag: K[r.k][2], canBook: !!r.btn, btn: r.btn || '', note: r.note || '', hasNote: !!r.note,
+      line: r.k === 'best' ? '#BFC0EC' : '#E3E7EA', op: r.k === 'small' || r.k === 'block' ? '0.7' : '1',
+      btnBg: r.k === 'busy' ? '#FFFFFF' : (r.k === 'best' ? accent : '#FFFFFF'), btnFg: r.k === 'best' ? '#FFFFFF' : '#14181F', btnLine: r.k === 'best' ? accent : '#CDD3D8' }));
+    const vals = { formats, formatNote, dates, equip, rooms };
+    return Object.assign({ accent, tabbar }, vals);
+  }
+}
+</script>
+</body>
+</html>

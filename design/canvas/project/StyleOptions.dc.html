@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="km">
+<head>
+<meta charset="utf-8">
+<title>Style Directions</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@400;500;600;700&amp;family=Noto+Sans+Khmer:wght@400;500;600;700&amp;family=Moul&amp;family=Battambang:wght@400;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#0F766E}a:hover{color:#0B5E57}
+</style>
+</helmet>
+<div style="width: 1440px; height: 1280px; box-sizing: border-box; padding: 56px 64px; background: #FFFFFF; color: #14181F; font-family: 'Kantumruy Pro', system-ui, sans-serif; display: flex; flex-direction: column; gap: 28px">
+  <header>
+    <p style="margin: 0; font-size: 13px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #5B6470">Style directions</p>
+    <h1 style="margin: 4px 0 0; font-size: 32px; line-height: 1.4; font-weight: 700">ជម្រើសរចនាបថ — បានជ្រើស D · NIS Brand</h1>
+    <p style="margin: 6px 0 0; font-size: 15px; line-height: 1.75; color: #5B6470">ប្លង់ និងលំហូរនៅដដែល មានតែពណ៌ ពុម្ពអក្សរ និងអារម្មណ៍រួមដែលប្តូរ។ ជម្រើស D ទាញពណ៌ចេញពី Logo វិទ្យាស្ថានជាតិស្ថិតិ ហើយឥឡូវប្រើលើគ្រប់អេក្រង់។</p>
+  </header>
+
+  <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; flex: 1; min-height: 0">
+    <sc-for list="{{options}}" as="o" hint-placeholder-count="4">
+      <section style="border: 1px solid #E3E7EA; border-radius: 20px; overflow: hidden; display: flex; flex-direction: column">
+        <div style="padding: 22px 24px 18px; display: flex; flex-direction: column; gap: 8px">
+          <div style="display: flex; justify-content: space-between; align-items: center">
+            <span style="width: 36px; height: 36px; border-radius: 10px; background: #14181F; color: #FFFFFF; font-size: 17px; font-weight: 700; display: flex; align-items: center; justify-content: center">{{o.letter}}</span>
+            <sc-if value="{{o.current}}" hint-placeholder-val="{{ false }}">
+              <span style="padding: 3px 10px; border-radius: 999px; background: #EEF1F3; color: #4B5563; font-size: 12.5px; font-weight: 600">កំពុងប្រើបច្ចុប្បន្ន</span>
+            </sc-if>
+          </div>
+          <h2 style="margin: 0; font-size: 22px; font-weight: 700; line-height: 1.5">{{o.name}}</h2>
+          <p style="margin: 0; font-size: 14px; line-height: 1.75; color: #5B6470">{{o.mood}}</p>
+          <div style="display: flex; gap: 6px; margin-top: 4px">
+            <sc-for list="{{o.swatches}}" as="s" hint-placeholder-count="5">
+              <span title="{{s}}" style="width: 36px; height: 36px; border-radius: 10px; background: {{s}}; border: 1px solid rgba(20,24,31,0.12)"></span>
+            </sc-for>
+          </div>
+          <p style="margin: 0; font-size: 12.5px; color: #5B6470">អក្សរ៖ {{o.fontLabel}}</p>
+        </div>
+
+        <div style="flex: 1; background: {{o.bg}}; padding: 22px 24px; display: flex; flex-direction: column; gap: 14px; font-family: {{o.body}}; color: {{o.ink}}">
+          <div style="display: flex; align-items: center; justify-content: space-between; background: {{o.surface}}; border: 1px solid {{o.line}}; border-radius: 14px; padding: 12px 14px">
+            <div style="display: flex; align-items: center; gap: 10px">
+              <span style="width: 30px; height: 30px; border-radius: 8px; background: {{o.primary}}"></span>
+              <span style="font-family: {{o.head}}; font-size: 15px; font-weight: 700">ប្រព័ន្ធកក់បន្ទប់ប្រជុំ</span>
+            </div>
+            <span style="padding: 6px 12px; border-radius: 8px; background: {{o.primary}}; color: {{o.onPrimary}}; font-size: 13px; font-weight: 600">+ កក់បន្ទប់</span>
+          </div>
+
+          <div style="background: {{o.hero}}; color: {{o.onHero}}; border-radius: 18px; padding: 16px 18px; display: flex; flex-direction: column; gap: 8px">
+            <span style="font-size: 12.5px; opacity: 0.85">ប្រជុំបន្ទាប់របស់អ្នក · ក្នុង ២៥ នាទី</span>
+            <span style="font-family: {{o.head}}; font-size: 18px; font-weight: 700; line-height: 1.6">ប្រជុំជាមួយអតិថិជន</span>
+            <span style="font-size: 13px; opacity: 0.85">11:00 – 12:00 · បន្ទប់តាព្រហ្ម</span>
+            <span style="align-self: flex-start; margin-top: 4px; padding: 8px 16px; border-radius: 10px; background: {{o.primary}}; color: {{o.onPrimary}}; font-size: 14px; font-weight: 600">Check-in</span>
+          </div>
+
+          <div style="background: {{o.surface}}; border: 1px solid {{o.line}}; border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 10px">
+            <div style="display: flex; justify-content: space-between; align-items: center">
+              <span style="font-size: 15px; font-weight: 600">បន្ទប់អង្គរ</span>
+              <span style="padding: 3px 10px; border-radius: 999px; background: {{o.freeBg}}; color: {{o.freeFg}}; font-size: 12px; font-weight: 600">● ទំនេរ</span>
+            </div>
+            <div style="display: flex; justify-content: space-between; align-items: center">
+              <span style="font-size: 15px; font-weight: 600">បន្ទប់បាយ័ន</span>
+              <span style="padding: 3px 10px; border-radius: 999px; background: {{o.busyBg}}; color: {{o.busyFg}}; font-size: 12px; font-weight: 600">● កំពុងប្រើ</span>
+            </div>
+            <div style="height: 6px; border-radius: 999px; background: {{o.line}}; overflow: hidden"><div style="width: 68%; height: 100%; background: {{o.primary}}"></div></div>
+            <span style="font-size: 12.5px; color: {{o.muted}}">អត្រាប្រើប្រាស់សប្តាហ៍នេះ ៦៨%</span>
+          </div>
+
+          <div style="margin-top: auto; padding: 12px 14px; border-radius: 12px; background: {{o.surface}}; border: 1px dashed {{o.line}}">
+            <p style="margin: 0; font-size: 13px; line-height: 1.7; color: {{o.muted}}"><strong style="color: {{o.ink}}">សមស្រប៖</strong> {{o.fit}}</p>
+          </div>
+        </div>
+      </section>
+    </sc-for>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1280}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      options: [
+        {
+          letter: 'A', current: false, name: 'Calm Teal Workspace',
+          mood: 'ស្ងប់ ស្អាត ទំនើប — ពណ៌បៃតងខៀវលើផ្ទៃប្រផេះស្រាល។ អានស្រួល មិនធុញភ្នែកពេលប្រើយូរ។',
+          swatches: ['#0F766E', '#14181F', '#F5F7F8', '#C2410C', '#1D4ED8'],
+          fontLabel: 'Kantumruy Pro',
+          head: "'Kantumruy Pro', sans-serif", body: "'Kantumruy Pro', sans-serif",
+          primary: '#0F766E', onPrimary: '#FFFFFF', bg: '#F5F7F8', surface: '#FFFFFF', line: '#E3E7EA', ink: '#14181F', muted: '#5B6470',
+          hero: '#14181F', onHero: '#FFFFFF', freeBg: '#E6F4F2', freeFg: '#0B5E57', busyBg: '#FDEEE6', busyFg: '#9A3412',
+          fit: 'ក្រុមហ៊ុនបច្ចេកវិទ្យា Startup និងការិយាល័យទំនើប'
+        },
+        {
+          letter: 'B', current: false, name: 'Corporate Navy',
+          mood: 'ផ្លូវការ គួរឲ្យទុកចិត្ត — ពណ៌ខៀវចាស់ (Navy) ជាមួយពណ៌លឿងទឹកឃ្មុំសម្រាប់ចំណុចសំខាន់។',
+          swatches: ['#1E3A8A', '#0F172A', '#F1F5F9', '#B45309', '#047857'],
+          fontLabel: 'Noto Sans Khmer',
+          head: "'Noto Sans Khmer', sans-serif", body: "'Noto Sans Khmer', sans-serif",
+          primary: '#1E3A8A', onPrimary: '#FFFFFF', bg: '#F1F5F9', surface: '#FFFFFF', line: '#DCE3EC', ink: '#0F172A', muted: '#475569',
+          hero: '#1E3A8A', onHero: '#FFFFFF', freeBg: '#E3F4EC', freeFg: '#065F46', busyBg: '#FDF0DC', busyFg: '#92400E',
+          fit: 'ធនាគារ ស្ថាប័នរដ្ឋ ក្រុមហ៊ុនធំ និងអង្គការ'
+        },
+        {
+          letter: 'C', current: false, name: 'Angkor Warm',
+          mood: 'កក់ក្តៅ មានអត្តសញ្ញាណខ្មែរ — ពណ៌ក្រហមឈាមជ្រូក និងមាស លើផ្ទៃពណ៌ក្រែម។ ចំណងជើងប្រើអក្សរមូល។',
+          swatches: ['#7F1D1D', '#2B1A14', '#FBF7F0', '#A16207', '#365314'],
+          fontLabel: 'Moul (ចំណងជើង) + Battambang',
+          head: "'Moul', serif", body: "'Battambang', sans-serif",
+          primary: '#7F1D1D', onPrimary: '#FFFFFF', bg: '#FBF7F0', surface: '#FFFFFF', line: '#EADFCF', ink: '#2B1A14', muted: '#6B5A4E',
+          hero: '#2B1A14', onHero: '#FBF7F0', freeBg: '#EEF3E2', freeFg: '#365314', busyBg: '#FBEBD0', busyFg: '#854D0E',
+          fit: 'សណ្ឋាគារ ស្ថាប័នវប្បធម៌ សាលា និងម៉ាកយីហោខ្មែរ'
+        },
+        {
+          letter: 'D', current: true, name: 'NIS Brand',
+          mood: 'ទាញពីស្លាកសញ្ញា NIS — ខៀវចាស់ជាពណ៌ចម្បង បៃតង ទឹកក្រូច មាស និងខៀវផ្ទៃមេឃពីក្រាហ្វ ហើយក្រហមពីស៊ុម។',
+          swatches: ['#1A1A96', '#3E7B27', '#A65015', '#D99A35', '#0077B6', '#C8161E'],
+          fontLabel: 'Kantumruy Pro',
+          head: "'Kantumruy Pro', sans-serif", body: "'Kantumruy Pro', sans-serif",
+          primary: '#1A1A96', onPrimary: '#FFFFFF', bg: '#F5F7F8', surface: '#FFFFFF', line: '#E3E7EA', ink: '#14181F', muted: '#5B6470',
+          hero: '#10106E', onHero: '#FFFFFF', freeBg: '#EAF3E5', freeFg: '#2F5E1D', busyBg: '#FBEEE3', busyFg: '#8F4510',
+          fit: 'វិទ្យាស្ថានជាតិស្ថិតិ — ស្របតាមអត្តសញ្ញាណស្ថាប័ន'
+        }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

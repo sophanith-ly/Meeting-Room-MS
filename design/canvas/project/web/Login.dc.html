@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="km">
+<head>
+<meta charset="utf-8">
+<title>Web Login</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#1A1A96}a:hover{color:#14147A}
+</style>
+</helmet>
+<div style="min-height: 100vh; display: flex; flex-wrap: wrap; background: #FFFFFF; color: #14181F; font-family: 'Kantumruy Pro', system-ui, sans-serif">
+  <section style="flex: 1 1 480px; min-width: 0; box-sizing: border-box; background: {{accent}}; color: #FFFFFF; padding: 56px 64px; display: flex; flex-direction: column; justify-content: space-between; gap: 40px">
+    <div style="display: flex; align-items: center; gap: 16px">
+      <img src="/_blob/03bdf033fbd37908d09baa8f0dd5acc6" alt="Logo វិទ្យាស្ថានជាតិស្ថិតិ" style="width: 96px; height: 96px; object-fit: contain; background: #FFFFFF; border-radius: 16px; padding: 6px; box-sizing: border-box">
+      <div>
+        <p style="margin: 0; font-size: 20px; font-weight: 700; line-height: 1.6">វិទ្យាស្ថានជាតិស្ថិតិ</p>
+        <p style="margin: 0; font-size: 14px; opacity: 0.85">National Institute of Statistics</p>
+      </div>
+    </div>
+    <div style="max-width: 540px">
+      <h1 style="margin: 0; font-size: 38px; line-height: 1.55; font-weight: 700">{{t.hero}}</h1>
+      <p style="margin: 14px 0 0; font-size: 17px; line-height: 1.8; opacity: 0.9">{{t.heroSub}}</p>
+    </div>
+    <ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; max-width: 460px">
+      <sc-for list="{{perks}}" as="p" hint-placeholder-count="3">
+        <li style="display: flex; align-items: center; gap: 12px; background: rgba(255,255,255,0.12); border-radius: 14px; padding: 12px 16px; font-size: 15px; font-weight: 500; line-height: 1.6">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="{{p.d}}"></path></svg>{{p.label}}
+        </li>
+      </sc-for>
+    </ul>
+  </section>
+
+  <section style="flex: 1 1 480px; min-width: 0; box-sizing: border-box; padding: 40px 24px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px">
+    <div role="group" aria-label="ភាសា / Language" style="align-self: flex-end; display: flex; gap: 4px; padding: 4px; background: #F5F7F8; border-radius: 10px">
+      <button type="button" onClick="{{setKm}}" style="min-height: 36px; padding: 0 12px; border: 0; border-radius: 8px; background: {{kmBg}}; font: inherit; font-size: 13px; font-weight: 600; color: #14181F">ខ្មែរ</button>
+      <button type="button" onClick="{{setEn}}" style="min-height: 36px; padding: 0 12px; border: 0; border-radius: 8px; background: {{enBg}}; font: inherit; font-size: 13px; font-weight: 600; color: #14181F">English</button>
+    </div>
+
+    <div style="width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 16px">
+      <sc-if value="{{isPhone}}" hint-placeholder-val="{{ true }}">
+        <div style="display: flex; flex-direction: column; gap: 16px">
+          <div>
+            <h2 style="margin: 0; font-size: 28px; line-height: 1.5; font-weight: 700">{{t.title}}</h2>
+            <p style="margin: 4px 0 0; font-size: 15px; line-height: 1.7; color: #5B6470">{{t.sub}}</p>
+          </div>
+          <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600">{{t.phone}}
+            <span style="display: flex; align-items: stretch; border: 1px solid #CDD3D8; border-radius: 10px; overflow: hidden">
+              <span style="display: flex; align-items: center; padding: 0 12px; background: #F5F7F8; border-right: 1px solid #CDD3D8; font-size: 15px; font-weight: 500; color: #3B434D">+855</span>
+              <input type="tel" inputmode="numeric" value="12 345 678" style="flex: 1; min-width: 0; min-height: 48px; padding: 0 14px; border: 0; font: inherit; font-size: 16px; font-weight: 400; letter-spacing: 0.5px">
+            </span>
+          </label>
+          <button type="button" onClick="{{sendCode}}" style="min-height: 50px; border: 0; border-radius: 10px; background: {{accent}}; color: #FFFFFF; font: inherit; font-size: 16px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 10px">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"></path></svg>{{t.send}}
+          </button>
+          <p style="margin: 0; font-size: 13px; line-height: 1.7; color: #5B6470">{{t.sendHint}}</p>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{isCode}}" hint-placeholder-val="{{ false }}">
+        <div style="display: flex; flex-direction: column; gap: 16px">
+          <button type="button" onClick="{{back}}" style="align-self: flex-start; min-height: 40px; padding: 0 10px 0 4px; border: 0; background: transparent; font: inherit; font-size: 14px; font-weight: 600; color: #1A1A96; display: flex; align-items: center; gap: 4px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>{{t.change}}</button>
+          <div>
+            <h2 style="margin: 0; font-size: 28px; line-height: 1.5; font-weight: 700">{{t.codeTitle}}</h2>
+            <p style="margin: 4px 0 0; font-size: 15px; line-height: 1.7; color: #5B6470">{{t.codeSub}} <strong style="color: #14181F">+855 12 345 678</strong></p>
+          </div>
+          <div role="group" aria-label="{{t.codeTitle}}" style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px">
+            <sc-for list="{{digits}}" as="d" hint-placeholder-count="6">
+              <input type="text" inputmode="numeric" maxlength="1" value="{{d.v}}" aria-label="{{d.label}}" style="min-width: 0; height: 58px; box-sizing: border-box; border: 1.5px solid {{d.line}}; border-radius: 12px; text-align: center; font: inherit; font-size: 24px; font-weight: 700; color: #14181F">
+            </sc-for>
+          </div>
+          <div style="display: flex; justify-content: space-between; align-items: center; font-size: 14px; color: #5B6470">
+            <span>{{t.expires}} <strong style="color: #14181F">04:32</strong></span>
+            <button type="button" style="min-height: 40px; padding: 0 4px; border: 0; background: transparent; font: inherit; font-size: 14px; font-weight: 600; color: #8A939E" disabled>{{t.resend}} 0:45</button>
+          </div>
+          <label style="display: flex; align-items: center; gap: 10px; font-size: 14px; min-height: 40px"><input type="checkbox" checked style="width: 18px; height: 18px; accent-color: {{accent}}">{{t.remember}}</label>
+          <a href="Dashboard.dc.html" style="min-height: 50px; border-radius: 10px; background: {{accent}}; color: #FFFFFF; text-decoration: none; font-size: 16px; font-weight: 600; display: flex; align-items: center; justify-content: center">{{t.login}}</a>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{isEmail}}" hint-placeholder-val="{{ false }}">
+        <div style="display: flex; flex-direction: column; gap: 16px">
+          <button type="button" onClick="{{back}}" style="align-self: flex-start; min-height: 40px; padding: 0 10px 0 4px; border: 0; background: transparent; font: inherit; font-size: 14px; font-weight: 600; color: #1A1A96; display: flex; align-items: center; gap: 4px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>{{t.useTg}}</button>
+          <div>
+            <h2 style="margin: 0; font-size: 28px; line-height: 1.5; font-weight: 700">{{t.emailTitle}}</h2>
+            <p style="margin: 4px 0 0; font-size: 15px; line-height: 1.7; color: #5B6470">{{t.emailSub}}</p>
+          </div>
+          <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600">{{t.email}}
+            <input type="email" placeholder="name@nis.gov.kh" style="min-height: 48px; padding: 0 14px; border: 1px solid #CDD3D8; border-radius: 10px; font: inherit; font-size: 15px; font-weight: 400">
+          </label>
+          <button type="button" onClick="{{sendCode}}" style="min-height: 50px; border: 0; border-radius: 10px; background: {{accent}}; color: #FFFFFF; font: inherit; font-size: 16px; font-weight: 600">{{t.sendEmail}}</button>
+          <div style="display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 12px; background: #F5F7F8; font-size: 13px; line-height: 1.7; color: #4B5563">
+            <svg style="flex: none; margin-top: 3px" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5B6470" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M12 16v-4M12 8h.01"></path></svg>
+            <span>{{t.noTg}}</span>
+          </div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{notEmail}}" hint-placeholder-val="{{ true }}">
+        <div style="display: flex; flex-direction: column; gap: 14px">
+          <div style="display: flex; align-items: center; gap: 12px; font-size: 13px; color: #5B6470"><span style="flex: 1; height: 1px; background: #E3E7EA"></span>{{t.or}}<span style="flex: 1; height: 1px; background: #E3E7EA"></span></div>
+          <button type="button" onClick="{{toEmail}}" style="min-height: 46px; border: 1px solid #CDD3D8; border-radius: 10px; background: #FFFFFF; color: #14181F; font: inherit; font-size: 14px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#14181F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4zM4 8l8 5 8-5"></path></svg>{{t.viaEmail}}
+          </button>
+        </div>
+      </sc-if>
+
+      <section aria-labelledby="first-time" style="margin-top: 6px; border: 1px solid #E3E7EA; border-radius: 16px; padding: 16px 18px; display: flex; gap: 16px; align-items: flex-start; background: #FAFBFC">
+        <svg width="104" height="104" viewBox="-10 -10 230 230" role="img" aria-label="QR បើក Telegram Bot" style="background: #FFFFFF; border-radius: 8px; flex: none; border: 1px solid #E3E7EA"><sc-for list="{{qr}}" as="c" hint-placeholder-count="200"><rect x="{{c.x}}" y="{{c.y}}" width="10" height="10" fill="#14181F"></rect></sc-for></svg>
+        <div style="min-width: 0">
+          <h3 id="first-time" style="margin: 0; font-size: 15px; font-weight: 700; line-height: 1.6">{{t.firstTitle}}</h3>
+          <ol style="margin: 6px 0 0; padding-left: 20px; font-size: 13px; line-height: 1.75; color: #3B434D">
+            <sc-for list="{{steps}}" as="s" hint-placeholder-count="3"><li>{{s}}</li></sc-for>
+          </ol>
+          <a href="#" style="display: inline-flex; align-items: center; min-height: 36px; font-size: 13.5px; font-weight: 600; text-decoration: none">@NIS_Meeting_Bot</a>
+        </div>
+      </section>
+      <p style="margin: 0; font-size: 13px; line-height: 1.7; color: #5B6470; text-align: center">{{t.help}}</p>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#1A1A96","options":["#1A1A96","#3E7B27","#A65015","#0077B6"]},"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { lang: 'km', step: 'phone' }; }
+  renderVals() {
+    const accent = this.props.accent ?? '#1A1A96';
+    const st = this.state;
+    const KM = {
+      hero: 'កក់បន្ទប់ រៀបចំកិច្ចប្រជុំ និងកត់ត្រាកំណត់ហេតុ នៅកន្លែងតែមួយ',
+      heroSub: 'សម្រាប់ថ្នាក់ដឹកនាំ និងមន្ត្រីគ្រប់នាយកដ្ឋាននៃវិទ្យាស្ថានជាតិស្ថិតិ',
+      title: 'ចូលប្រព័ន្ធ', sub: 'បញ្ចូលលេខទូរស័ព្ទដែលបានចុះក្នុងបញ្ជីបុគ្គលិក',
+      phone: 'លេខទូរស័ព្ទ', send: 'ផ្ញើលេខកូដតាម Telegram',
+      sendHint: 'លេខកូដ ៦ ខ្ទង់ នឹងផ្ញើទៅ Telegram របស់អ្នក។ មិនចាំបាច់ចាំពាក្យសម្ងាត់ទេ។',
+      change: 'ប្តូរលេខទូរស័ព្ទ', codeTitle: 'បញ្ចូលលេខកូដ', codeSub: 'យើងបានផ្ញើលេខកូដ ៦ ខ្ទង់ តាម Telegram ទៅ',
+      expires: 'លេខកូដផុតកំណត់ក្នុង', resend: 'ផ្ញើម្តងទៀត', remember: 'ចងចាំឧបករណ៍នេះ ៣០ ថ្ងៃ', login: 'ចូលប្រព័ន្ធ',
+      or: 'ឬ', viaEmail: 'ចូលដោយលេខកូដតាម Email', useTg: 'ចូលតាម Telegram វិញ',
+      emailTitle: 'ចូលដោយ Email', emailSub: 'ប្រើ Email ផ្លូវការរបស់អ្នក ពេលមិនអាចប្រើ Telegram',
+      email: 'Email ផ្លូវការ', sendEmail: 'ផ្ញើលេខកូដតាម Email',
+      noTg: 'គ្មាន Telegram ឬ Email? សូមទាក់ទង Admin (នាយកដ្ឋានរដ្ឋបាល និងហិរញ្ញវត្ថុ) ដើម្បីកំណត់ពាក្យសម្ងាត់ផ្ទាល់ខ្លួន។',
+      firstTitle: 'ប្រើជាលើកដំបូង? ភ្ជាប់ Telegram ជាមុនសិន',
+      help: 'មានបញ្ហា? ទូរស័ព្ទមក Admin ឬចុច «រាយការណ៍បញ្ហា» ក្នុងប្រព័ន្ធ'
+    };
+    const EN = {
+      hero: 'Book rooms, run meetings and keep minutes in one place',
+      heroSub: 'For leaders and officers of every department at the National Institute of Statistics',
+      title: 'Sign in', sub: 'Enter the phone number listed in the staff register',
+      phone: 'Phone number', send: 'Send code via Telegram',
+      sendHint: 'A 6-digit code will be sent to your Telegram. No password to remember.',
+      change: 'Change number', codeTitle: 'Enter the code', codeSub: 'We sent a 6-digit code on Telegram to',
+      expires: 'Code expires in', resend: 'Resend', remember: 'Remember this device for 30 days', login: 'Sign in',
+      or: 'or', viaEmail: 'Sign in with an email code', useTg: 'Use Telegram instead',
+      emailTitle: 'Sign in with email', emailSub: 'Use your official email when Telegram is not available',
+      email: 'Official email', sendEmail: 'Send code by email',
+      noTg: 'No Telegram or email? Contact the Admin (Administration & Finance) to set a personal password.',
+      firstTitle: 'First time? Connect Telegram first',
+      help: 'Need help? Call the Admin or use "Report a problem" inside the system'
+    };
+    const t = st.lang === 'en' ? EN : KM;
+    const steps = st.lang === 'en'
+      ? ['Scan the QR or open the NIS bot', 'Tap "Share phone number"', 'The bot matches you to the staff list and you can sign in']
+      : ['ស្កេន QR ឬបើក Bot របស់ NIS', 'ចុច «ចែករំលែកលេខទូរស័ព្ទ»', 'ប្រព័ន្ធផ្ទៀងផ្ទាត់ជាមួយបញ្ជីបុគ្គលិក រួចអ្នកអាចចូលបាន'];
+    const perks = (st.lang === 'en'
+      ? ['See free rooms and book in minutes', 'Invitations, agenda and QR attendance', 'Minutes approved by the chair, shared securely']
+      : ['មើលបន្ទប់ទំនេរ ហើយកក់បានក្នុងពីរបីនាទី', 'លិខិតអញ្ជើញ របៀបវារៈ និងវត្តមានតាម QR', 'កំណត់ហេតុអនុម័តដោយអធិបតី ចែកចាយដោយសុវត្ថិភាព'])
+      .map((label, i) => ({ label, d: ['M3 5h18v16H3zM3 10h18M8 3v4M16 3v4', 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM18 18h3v3h-3z', 'M14 3H6v18h12V7zM14 3v4h4M9 14l2 2 4-4'][i] }));
+    const filled = ['4', '8', '2', '0', '', ''];
+    const digits = filled.map((v, i) => ({ v, label: (st.lang === 'en' ? 'Digit ' : 'ខ្ទង់ទី ') + (i + 1), line: i === 4 ? accent : (v ? '#8A939E' : '#CDD3D8') }));
+    const qr = []; let s = 77;
+    for (let y = 0; y < 21; y++) for (let x = 0; x < 21; x++) {
+      const finder = (x < 7 && y < 7) || (x > 13 && y < 7) || (x < 7 && y > 13);
+      let on;
+      if (finder) { const fx = x > 13 ? x - 14 : x, fy = y > 13 ? y - 14 : y; on = fx === 0 || fx === 6 || fy === 0 || fy === 6 || (fx > 1 && fx < 5 && fy > 1 && fy < 5); }
+      else { s = (s * 9301 + 49297) % 233280; on = s / 233280 > 0.52; }
+      if (on) qr.push({ x: x * 10, y: y * 10 });
+    }
+    return {
+      accent, t, steps, perks, digits, qr,
+      isPhone: st.step === 'phone', isCode: st.step === 'code', isEmail: st.step === 'email', notEmail: st.step !== 'email',
+      sendCode: () => this.setState({ step: 'code' }), back: () => this.setState({ step: 'phone' }), toEmail: () => this.setState({ step: 'email' }),
+      setKm: () => this.setState({ lang: 'km' }), setEn: () => this.setState({ lang: 'en' }),
+      kmBg: st.lang === 'km' ? '#FFFFFF' : 'transparent', enBg: st.lang === 'en' ? '#FFFFFF' : 'transparent'
+    };
+  }
+}
+</script>
+</body>
+</html>

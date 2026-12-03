@@ -1,0 +1,281 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-03T09:40:00Z"
+ },
+ "title": "Meeting Room Booking UX/UI",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 1440,
+   "title": "UX Overview — គោលដៅ តួនាទី និងលំហូរ"
+  },
+  "StyleGuide.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 960,
+   "h": 1280,
+   "title": "Style Guide — NIS Brand"
+  },
+  "web/Dashboard.dc.html": {
+   "x": 1520,
+   "y": 1880,
+   "w": 1440,
+   "h": 1240,
+   "title": "Web · ផ្ទាំងគ្រប់គ្រង (Dashboard)",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "web/Booking.dc.html": {
+   "x": 4560,
+   "y": 1880,
+   "w": 1440,
+   "h": 1500,
+   "title": "Web · ប្រតិទិន & កក់បន្ទប់",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "web/Meeting.dc.html": {
+   "x": 6080,
+   "y": 1880,
+   "w": 1440,
+   "h": 1200,
+   "title": "Web · កិច្ចប្រជុំ (អញ្ជើញ · របៀបវារៈ · QR · កំណត់ហេតុ)",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "web/Rooms.dc.html": {
+   "x": 10640,
+   "y": 1880,
+   "w": 1440,
+   "h": 1000,
+   "title": "Web · បន្ទប់ & ការកំណត់ (Admin)",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "StyleOptions.dc.html": {
+   "x": 2560,
+   "y": 0,
+   "w": 1440,
+   "h": 1280,
+   "title": "ជម្រើសរចនាបថ — D · NIS Brand (បានជ្រើស)"
+  },
+  "web/Login.dc.html": {
+   "x": 0,
+   "y": 1880,
+   "w": 1440,
+   "h": 1000,
+   "title": "Web · ចូលប្រព័ន្ធ (លេខទូរស័ព្ទ + កូដ Telegram)",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "web/Users.dc.html": {
+   "x": 12160,
+   "y": 1880,
+   "w": 1440,
+   "h": 1000,
+   "title": "Web · អ្នកប្រើប្រាស់ & សិទ្ធិ",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "web/Reports.dc.html": {
+   "x": 13680,
+   "y": 1880,
+   "w": 1440,
+   "h": 1000,
+   "title": "Web · របាយការណ៍ (ដំណាក់កាល ២)",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "web/MySchedule.dc.html": {
+   "x": 3040,
+   "y": 1880,
+   "w": 1440,
+   "h": 1500,
+   "title": "Web · កាលវិភាគរបស់ខ្ញុំ (ថ្មី)",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "web/Leaders.dc.html": {
+   "x": 7600,
+   "y": 1880,
+   "w": 1440,
+   "h": 1100,
+   "title": "Web · ប្រតិទិនថ្នាក់ដឹកនាំ (ថ្មី)",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "web/Docs.dc.html": {
+   "x": 9120,
+   "y": 1880,
+   "w": 1440,
+   "h": 1700,
+   "title": "Web · ឯកសារផ្លូវការ (ថ្មី)",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "mobile/Login.dc.html": {
+   "x": 0,
+   "y": 4000,
+   "w": 390,
+   "h": 844,
+   "title": "App · ចូលប្រព័ន្ធ (Telegram OTP)",
+   "is_interactive": true
+  },
+  "mobile/Home.dc.html": {
+   "x": 470,
+   "y": 4000,
+   "w": 390,
+   "h": 844,
+   "title": "App · ទំព័រដើម",
+   "is_interactive": true
+  },
+  "mobile/FindRoom.dc.html": {
+   "x": 940,
+   "y": 4000,
+   "w": 390,
+   "h": 844,
+   "title": "App · កក់បន្ទប់",
+   "is_interactive": true
+  },
+  "mobile/BookForm.dc.html": {
+   "x": 1410,
+   "y": 4000,
+   "w": 390,
+   "h": 844,
+   "title": "App · ព័ត៌មានកិច្ចប្រជុំ (ជំហាន ២)",
+   "is_interactive": true
+  },
+  "mobile/Confirm.dc.html": {
+   "x": 1880,
+   "y": 4000,
+   "w": 390,
+   "h": 844,
+   "title": "App · ពិនិត្យ & ដាក់ស្នើ (ជំហាន ៣)",
+   "is_interactive": true
+  },
+  "mobile/Schedule.dc.html": {
+   "x": 2350,
+   "y": 4000,
+   "w": 390,
+   "h": 844,
+   "title": "App · កាលវិភាគរបស់ខ្ញុំ",
+   "is_interactive": true
+  },
+  "mobile/LogMeeting.dc.html": {
+   "x": 2820,
+   "y": 4000,
+   "w": 390,
+   "h": 844,
+   "title": "App · កត់ត្រាកិច្ចប្រជុំ (ថ្មី)",
+   "is_interactive": true
+  },
+  "mobile/Invitation.dc.html": {
+   "x": 3290,
+   "y": 4000,
+   "w": 390,
+   "h": 844,
+   "title": "App · លិខិតអញ្ជើញ & QR (ថ្មី)",
+   "is_interactive": true
+  },
+  "mobile/CheckIn.dc.html": {
+   "x": 3760,
+   "y": 4000,
+   "w": 390,
+   "h": 844,
+   "title": "App · ស្កេនវត្តមាន QR",
+   "is_interactive": true
+  },
+  "mobile/MeetingNotes.dc.html": {
+   "x": 4230,
+   "y": 4000,
+   "w": 390,
+   "h": 844,
+   "title": "App · កំណត់ហេតុ (អ្នកកត់ត្រា)",
+   "is_interactive": true
+  },
+  "mobile/Approvals.dc.html": {
+   "x": 4700,
+   "y": 4000,
+   "w": 390,
+   "h": 844,
+   "title": "App · សំណើរង់ចាំអនុម័ត (ថ្មី)",
+   "is_interactive": true
+  },
+  "mobile/Notifications.dc.html": {
+   "x": 5170,
+   "y": 4000,
+   "w": 390,
+   "h": 844,
+   "title": "App · ការជូនដំណឹង",
+   "is_interactive": true
+  },
+  "mobile/Account.dc.html": {
+   "x": 5640,
+   "y": 4000,
+   "w": 390,
+   "h": 844,
+   "title": "App · គណនី & ការកំណត់",
+   "is_interactive": true
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "StyleGuide.dc.html",
+  "StyleOptions.dc.html",
+  "web/Login.dc.html",
+  "web/Dashboard.dc.html",
+  "web/MySchedule.dc.html",
+  "web/Booking.dc.html",
+  "web/Meeting.dc.html",
+  "web/Leaders.dc.html",
+  "web/Docs.dc.html",
+  "web/Rooms.dc.html",
+  "web/Users.dc.html",
+  "web/Reports.dc.html",
+  "mobile/Login.dc.html",
+  "mobile/Home.dc.html",
+  "mobile/FindRoom.dc.html",
+  "mobile/BookForm.dc.html",
+  "mobile/Confirm.dc.html",
+  "mobile/Schedule.dc.html",
+  "mobile/LogMeeting.dc.html",
+  "mobile/Invitation.dc.html",
+  "mobile/CheckIn.dc.html",
+  "mobile/MeetingNotes.dc.html",
+  "mobile/Approvals.dc.html",
+  "mobile/Notifications.dc.html",
+  "mobile/Account.dc.html"
+ ],
+ "notes": {
+  "row1": {
+   "x": 0,
+   "y": -300,
+   "text": "១. UX Overview & Style Guide",
+   "kind": "title1",
+   "maxW": 4000
+  },
+  "row2": {
+   "x": 0,
+   "y": 1580,
+   "text": "២. Website — ធ្វើបច្ចុប្បន្នភាពតាមឯកសារតម្រូវការ (៣ ធ្នូ ២០២៦)",
+   "kind": "title1",
+   "maxW": 15120
+  },
+  "row3": {
+   "x": 0,
+   "y": 3700,
+   "text": "៣. Mobile App — ធ្វើបច្ចុប្បន្នភាពតាមឯកសារតម្រូវការ (៣ ធ្នូ ២០២៦)",
+   "kind": "title1",
+   "maxW": 6030
+  }
+ },
+ "designSystems": []
+}

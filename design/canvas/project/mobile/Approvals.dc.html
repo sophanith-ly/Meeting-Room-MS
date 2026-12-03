@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="km">
+<head>
+<meta charset="utf-8">
+<title>App Approvals</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#1A1A96}a:hover{color:#14147A}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: #F5F7F8; color: #14181F; font-family: 'Kantumruy Pro', system-ui, sans-serif">
+  <div style="height: 844px; overflow-y: auto; box-sizing: border-box; padding: 20px 20px 24px; display: flex; flex-direction: column; gap: 16px">
+    <header style="display: flex; align-items: center; gap: 12px">
+      <a href="Home.dc.html" aria-label="ត្រលប់ក្រោយ" style="width: 44px; height: 44px; flex: none; box-sizing: border-box; border-radius: 12px; background: #FFFFFF; border: 1px solid #E3E7EA; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#14181F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg></a>
+      <div style="flex: 1; min-width: 0"><p style="margin: 0; font-size: 12.5px; color: #5B6470">រំលឹកក្រោយ ៤ ម៉ោង រួចបញ្ជូនអ្នកបម្រុង</p><h1 style="margin: 0; font-size: 20px; font-weight: 700; line-height: 1.5">សំណើរង់ចាំអនុម័ត</h1></div>
+    </header>
+    <sc-for list="{{reqs}}" as="a" hint-placeholder-count="5">
+      <article style="background: #FFFFFF; border: 1px solid #E3E7EA; border-radius: 16px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; border-color: {{a.line}}; background: {{a.bg}}">
+        <div style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{a.chips}}" as="c" hint-placeholder-count="2"><span style="display: inline-flex; align-items: center; gap: 6px; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; background: {{c.bg}}; color: {{c.fg}}">{{c.label}}</span></sc-for></div>
+        <h2 style="margin: 0; font-size: 15.5px; font-weight: 700; line-height: 1.55">{{a.title}}</h2>
+        <p style="margin: 0; font-size: 13px; line-height: 1.65; color: #3B434D">{{a.meta}}</p>
+        <p style="margin: 0; font-size: 12.5px; line-height: 1.65; color: #5B6470">{{a.who}}</p>
+        <sc-if value="{{a.hasNote}}" hint-placeholder-val="{{ false }}"><p style="margin: 0; padding: 8px 10px; border-radius: 10px; border: 1px dashed #CDD3D8; background: #FFFFFF; font-size: 12.5px; line-height: 1.65">{{a.note}}</p></sc-if>
+        <sc-if value="{{a.canAct}}" hint-placeholder-val="{{ true }}">
+          <div style="display: flex; gap: 8px">
+            <button type="button" onClick="{{a.reject}}" style="min-height: 50px; border: 1px solid #CDD3D8; border-radius: 14px; background: #FFFFFF; color: #14181F; text-decoration: none; font: inherit; font-size: 15px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px; flex: 1; min-height: 46px; color: #C8161E">បដិសេធ</button>
+            <button type="button" onClick="{{a.approve}}" style="min-height: 50px; border: 0; border-radius: 14px; background: {{accent}}; color: #FFFFFF; text-decoration: none; font: inherit; font-size: 15px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px; flex: 2; min-height: 46px">{{a.ok}}</button>
+          </div>
+        </sc-if>
+        <sc-if value="{{a.isOwn}}" hint-placeholder-val="{{ false }}"><p style="margin: 0; font-size: 12.5px; color: #5B6470">ការកក់របស់អ្នកផ្ទាល់ · អ្នកអនុម័តផ្សេងត្រូវសម្រេច</p></sc-if>
+        <sc-if value="{{a.isDone}}" hint-placeholder-val="{{ false }}"><span style="display: inline-flex; align-items: center; gap: 6px; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; align-self: flex-start; padding: 6px 12px; background: {{a.dbg}}; color: {{a.dfg}}">{{a.dlabel}}</span></sc-if>
+      </article>
+    </sc-for>
+
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent": {"editor": "color", "default": "#1A1A96", "options": ["#1A1A96", "#3E7B27", "#A65015", "#0077B6"]}, "$preview": {"width": 390, "height": 844}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { decided: {} }; }
+  renderVals() {
+    const accent = this.props.accent ?? '#1A1A96';
+    const st = this.state;
+    const tabbar = [];
+    const d = st.decided;
+    const CH = { urgent: ['#FDE8E8', '#A3121A', 'បន្ទាន់ · ក្នុង ២ ម៉ោង'], late: ['#FBEEE3', '#8F4510', 'រង់ចាំ ៥ ម៉ោង'], take: ['#EBEBFA', '#14147A', 'សំណើយកបន្ទប់'],
+      secret: ['#EEF1F3', '#3B434D', 'ប្រជុំសម្ងាត់'], own: ['#E3F2FA', '#005A8C', 'ការកក់របស់អ្នក'], multi: ['#F5F7F8', '#4B5563', '៣ ថ្ងៃ'] };
+    const raw = [
+      { id: 'a1', chips: ['urgent'], title: 'ពិនិត្យលទ្ធផលជំរឿនពាក់កណ្តាលឆ្នាំ', meta: 'បាយ័ន · ថ្ងៃនេះ 14:00–16:00 · ១៨ នាក់ · ទឹក មីក្រូ', who: 'កក់ដោយ សុខា · ជំនួស ប្រធាននាយកដ្ឋានស្ថិតិប្រជាសាស្ត្រ' },
+      { id: 'a2', chips: ['take'], title: 'កិច្ចប្រជុំនាយករងជាមួយ UNFPA', meta: 'មេគង្គ · សុក្រ ៤ ធ្នូ 09:00–11:00 · ១២ នាក់', who: 'ស្នើដោយ នាយករង · បន្ទប់កំពុងកក់ដោយ ប្រធាននាយកដ្ឋានស្ថិតិសេដ្ឋកិច្ច', note: 'ពេលបញ្ជាក់ អ្នកកក់មុនទទួលដំណឹង និងបន្ទប់ណែនាំ៖ អង្គរ តាព្រហ្ម', ok: 'បញ្ជាក់ការយក' },
+      { id: 'a3', chips: ['late', 'secret'], title: 'ប្រជុំសម្ងាត់', meta: 'អង្គរ · ច័ន្ទ ៧ ធ្នូ 08:30–10:00 · ៦ នាក់', who: 'កក់ដោយ ប្រធាននាយកដ្ឋានព័ត៌មានវិទ្យា' },
+      { id: 'a4', chips: ['own'], title: 'ប្រជុំក្រុមរដ្ឋបាលប្រចាំខែ', meta: 'តាព្រហ្ម · អង្គារ ៨ ធ្នូ 14:00–15:00 · ១០ នាក់', who: 'កក់ដោយ អ្នក', own: true },
+      { id: 'a5', chips: ['multi'], title: 'វគ្គបណ្តុះបណ្តាលសន្ទស្សន៍តម្លៃ', meta: 'មេគង្គ · ១៤–១៦ ធ្នូ 08:00–17:00 · ៣០ នាក់', who: 'កក់ដោយ ប្រធាននាយកដ្ឋានស្ថិតិសេដ្ឋកិច្ច' }
+    ];
+    const reqs = raw.map(a => { const res = d[a.id]; const urgent = a.chips.includes('urgent');
+      return { ...a, chips: a.chips.map(k => ({ bg: CH[k][0], fg: CH[k][1], label: CH[k][2] })), note: a.note || '', hasNote: !!a.note, ok: a.ok || 'អនុម័ត',
+        canAct: !a.own && !res, isOwn: !!a.own, isDone: !!res,
+        dlabel: res === 'ok' ? 'បានអនុម័ត · បានជូនដំណឹង' : 'បានបដិសេធ', dbg: res === 'ok' ? '#EAF3E5' : '#FDE8E8', dfg: res === 'ok' ? '#2F5E1D' : '#A3121A',
+        bg: urgent ? '#FFFBFA' : '#FFFFFF', line: urgent ? '#F2C4C6' : '#E3E7EA',
+        approve: () => this.setState({ decided: { ...d, [a.id]: 'ok' } }), reject: () => this.setState({ decided: { ...d, [a.id]: 'no' } }) }; });
+    const vals = { reqs };
+    return Object.assign({ accent, tabbar }, vals);
+  }
+}
+</script>
+</body>
+</html>

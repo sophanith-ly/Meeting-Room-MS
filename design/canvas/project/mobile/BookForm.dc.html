@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="km">
+<head>
+<meta charset="utf-8">
+<title>App Booking Form</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#1A1A96}a:hover{color:#14147A}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: #F5F7F8; color: #14181F; font-family: 'Kantumruy Pro', system-ui, sans-serif">
+  <div style="height: 750px; overflow-y: auto; box-sizing: border-box; padding: 20px 20px 24px; display: flex; flex-direction: column; gap: 16px">
+    <header style="display: flex; align-items: center; gap: 12px">
+      <a href="FindRoom.dc.html" aria-label="ត្រលប់ក្រោយ" style="width: 44px; height: 44px; flex: none; box-sizing: border-box; border-radius: 12px; background: #FFFFFF; border: 1px solid #E3E7EA; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#14181F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg></a>
+      <div style="flex: 1; min-width: 0"><p style="margin: 0; font-size: 12.5px; color: #5B6470">ជំហាន ២ នៃ ៣ · បន្ទប់អង្គរ · ព្រហ ៣ ធ្នូ 15:00–16:30</p><h1 style="margin: 0; font-size: 20px; font-weight: 700; line-height: 1.5">ព័ត៌មានកិច្ចប្រជុំ</h1></div>
+    </header>
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px"><span style="height: 4px; border-radius: 4px; background: {{accent}}"></span><span style="height: 4px; border-radius: 4px; background: {{accent}}"></span><span style="height: 4px; border-radius: 4px; background: #D5DAE0"></span></div>
+
+    <section style="background: #FFFFFF; border: 1px solid #E3E7EA; border-radius: 16px; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px">
+      <h2 style="margin: 0; font-size: 16px; font-weight: 700">មូលដ្ឋាន</h2>
+      <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600">ចំណងជើង *<input type="text" value="ពិនិត្យផែនការការងារឆ្នាំ ២០២៧" style="min-height: 46px; box-sizing: border-box; padding: 0 12px; border: 1px solid #CDD3D8; border-radius: 12px; font: inherit; font-size: 15px; background: #FFFFFF; color: #14181F; width: 100%"></label>
+      <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600">ប្រភេទ<select style="min-height: 46px; box-sizing: border-box; padding: 0 12px; border: 1px solid #CDD3D8; border-radius: 12px; font: inherit; font-size: 15px; background: #FFFFFF; color: #14181F; width: 100%"><option>ប្រជុំប្រចាំ</option><option>ប្រជុំបច្ចេកទេស</option><option>សិក្ខាសាលា</option><option>វគ្គបណ្តុះបណ្តាល</option></select></label>
+      <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600">គោលបំណង<textarea rows="2" style="min-height: 46px; box-sizing: border-box; padding: 0 12px; border: 1px solid #CDD3D8; border-radius: 12px; font: inherit; font-size: 15px; background: #FFFFFF; color: #14181F; width: 100%; padding: 10px 12px; line-height: 1.7">ឯកភាពលើអាទិភាពឆ្នាំ ២០២៧</textarea></label>
+      <span style="font-size: 13px; font-weight: 600">កម្រិត</span>
+      <div role="group" style="display: flex; gap: 4px; padding: 4px; background: #E9EDF0; border-radius: 12px"><sc-for list="{{levels}}" as="o" hint-placeholder-count="2"><button type="button" aria-pressed="{{o.aria}}" onClick="{{o.pick}}" style="flex: 1 1 0; min-width: 0; min-height: 40px; padding: 0 6px; border: 0; border-radius: 9px; background: {{o.bg}}; color: {{o.fg}}; font: inherit; font-size: 13px; font-weight: {{o.weight}}">{{o.label}}</button></sc-for></div>
+      <sc-if value="{{secret}}" hint-placeholder-val="{{ false }}"><p style="margin: 0; font-size: 12.5px; line-height: 1.7; color: #5B6470">Admin ឃើញត្រឹម អ្នកកក់ បន្ទប់ ម៉ោង ចំនួនមនុស្ស និង «ប្រជុំសម្ងាត់»។</p></sc-if>
+    </section>
+
+    <section style="background: #FFFFFF; border: 1px solid #E3E7EA; border-radius: 16px; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px">
+      <h2 style="margin: 0; font-size: 16px; font-weight: 700">អ្នកចូលរួម</h2>
+      <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600">អធិបតី<select style="min-height: 46px; box-sizing: border-box; padding: 0 12px; border: 1px solid #CDD3D8; border-radius: 12px; font: inherit; font-size: 15px; background: #FFFFFF; color: #14181F; width: 100%"><option>ឯកឧត្តម នាយកវិទ្យាស្ថាន</option></select></label>
+      <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600">កក់ក្នុងនាម<select style="min-height: 46px; box-sizing: border-box; padding: 0 12px; border: 1px solid #CDD3D8; border-radius: 12px; font: inherit; font-size: 15px; background: #FFFFFF; color: #14181F; width: 100%"><option>ជំនួស នាយកវិទ្យាស្ថាន</option><option>ខ្ញុំផ្ទាល់</option><option>នាយកដ្ឋានរដ្ឋបាល និងហិរញ្ញវត្ថុ</option></select></label>
+      <sc-for list="{{people}}" as="p" hint-placeholder-count="4">
+        <div style="display: flex; align-items: center; gap: 10px; padding-top: 10px; border-top: 1px solid #EEF1F3">
+          <span style="width: 34px; height: 34px; border-radius: 50%; background: #EBEBFA; color: #14147A; font-size: 12.5px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex: none">{{p.ini}}</span>
+          <span style="flex: 1; min-width: 0"><span style="display: block; font-size: 14px; font-weight: 600">{{p.name}}</span><span style="display: block; font-size: 12px; color: #5B6470">{{p.rank}}</span></span>
+          <span style="display: inline-flex; align-items: center; gap: 6px; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; background: {{p.bg}}; color: {{p.fg}}">{{p.role}}</span>
+        </div>
+      </sc-for>
+      <div style="display: flex; gap: 8px"><button type="button" style="min-height: 50px; border: 1px solid #CDD3D8; border-radius: 14px; background: #FFFFFF; color: #14181F; text-decoration: none; font: inherit; font-size: 15px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px; flex: 1; min-height: 42px; font-size: 13.5px">+ បុគ្គលិក NIS</button><button type="button" style="min-height: 50px; border: 1px solid #CDD3D8; border-radius: 14px; background: #FFFFFF; color: #14181F; text-decoration: none; font: inherit; font-size: 15px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px; flex: 1; min-height: 42px; font-size: 13.5px">+ ភ្ញៀវខាងក្រៅ</button></div>
+      <p style="margin: 0; font-size: 12.5px; color: #5B6470">សរុប ១២ នាក់ · ភ្ញៀវ ១ (UNFPA)</p>
+    </section>
+
+    <section style="background: #FFFFFF; border: 1px solid #E3E7EA; border-radius: 16px; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px">
+      <div style="display: flex; justify-content: space-between; align-items: center"><h2 style="margin: 0; font-size: 16px; font-weight: 700">របៀបវារៈ</h2><span style="display: inline-flex; align-items: center; gap: 6px; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #EAF3E5; color: #2F5E1D">៨០ / ៩០ នាទី</span></div>
+      <sc-for list="{{agenda}}" as="a" hint-placeholder-count="3">
+        <div style="display: grid; grid-template-columns: 46px 1fr 56px; gap: 8px; align-items: center; font-size: 13.5px"><span style="font-weight: 700">{{a.t}}</span><span style="line-height: 1.5">{{a.topic}}</span><span style="text-align: right; color: #5B6470">{{a.m}}</span></div>
+      </sc-for>
+      <button type="button" style="min-height: 50px; border: 1px solid #CDD3D8; border-radius: 14px; background: #FFFFFF; color: #14181F; text-decoration: none; font: inherit; font-size: 15px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px; font-size: 13.5px">+ បន្ថែមចំណុច</button>
+    </section>
+
+    <section style="background: #FFFFFF; border: 1px solid #E3E7EA; border-radius: 16px; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px">
+      <h2 style="margin: 0; font-size: 16px; font-weight: 700">ការរៀបចំ & សេវា</h2>
+      <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600">សម្លៀកបំពាក់<input type="text" value="ឯកសណ្ឋានផ្លូវការ" style="min-height: 46px; box-sizing: border-box; padding: 0 12px; border: 1px solid #CDD3D8; border-radius: 12px; font: inherit; font-size: 15px; background: #FFFFFF; color: #14181F; width: 100%"></label>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px">
+        <sc-for list="{{services}}" as="v" hint-placeholder-count="6"><button type="button" onClick="{{v.toggle}}" aria-pressed="{{v.aria}}" style="display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 10px; border: 1px solid #E3E7EA; border-radius: 12px; background: #FFFFFF; font: inherit; font-size: 13.5px; text-align: left"><span aria-hidden="true" style="width: 20px; height: 20px; box-sizing: border-box; border-radius: 6px; background: {{v.box}}; border: {{v.line}}; display: flex; align-items: center; justify-content: center; flex: none"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg></span>{{v.label}}</button></sc-for>
+      </div>
+      <button type="button" style="min-height: 50px; border: 1px solid #CDD3D8; border-radius: 14px; background: #FFFFFF; color: #14181F; text-decoration: none; font: inherit; font-size: 15px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; font-size: 13.5px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.4 11.1 12.2 20.3a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"></path></svg>ភ្ជាប់ឯកសារ (≤ ២០ MB)</button>
+    </section>
+
+  </div>
+  <div style="position: absolute; left: 0; right: 0; bottom: 0; height: 94px; box-sizing: border-box; padding: 12px 20px 26px; background: #FFFFFF; border-top: 1px solid #E3E7EA; display: flex; gap: 10px; align-items: stretch">
+    <a href="FindRoom.dc.html" style="min-height: 50px; border: 1px solid #CDD3D8; border-radius: 14px; background: #FFFFFF; color: #14181F; text-decoration: none; font: inherit; font-size: 15px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px; flex: 1">ថយក្រោយ</a><a href="Confirm.dc.html" style="min-height: 50px; border: 0; border-radius: 14px; background: {{accent}}; color: #FFFFFF; text-decoration: none; font: inherit; font-size: 15px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px; flex: 2">បន្ទាប់៖ ពិនិត្យ</a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent": {"editor": "color", "default": "#1A1A96", "options": ["#1A1A96", "#3E7B27", "#A65015", "#0077B6"]}, "$preview": {"width": 390, "height": 844}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { level: 'normal', sv: { water: true, coffee: true, mic: true } }; }
+  renderVals() {
+    const accent = this.props.accent ?? '#1A1A96';
+    const st = this.state;
+    const tabbar = [];
+    const segOf = (key, opts) => opts.map(([id, label]) => { const on = st[key] === id; return { label, aria: on ? 'true' : 'false', bg: on ? '#FFFFFF' : 'transparent', fg: on ? '#14181F' : '#4B5563', weight: on ? 600 : 500, pick: () => this.setState({ [key]: id }) }; });
+    const levels = segOf('level', [['normal', 'ធម្មតា'], ['secret', 'សម្ងាត់']]);
+    const R = { chair: ['#EBEBFA', '#14147A', 'អធិបតី'], note: ['#FBEEE3', '#8F4510', 'អ្នកកត់ត្រា'], att: ['#EAF3E5', '#2F5E1D', 'អ្នកចុះវត្តមាន'], pres: ['#E3F2FA', '#005A8C', 'បទបង្ហាញ'] };
+    const people = [
+      { ini: 'ឯក', name: 'ឯកឧត្តម នាយកវិទ្យាស្ថាន', rank: 'នាយកវិទ្យាស្ថាន', k: 'chair' },
+      { ini: 'សុ', name: 'សុខា', rank: 'ប្រធាននាយកដ្ឋានស្ថិតិប្រជាសាស្ត្រ', k: 'pres' },
+      { ini: 'ចា', name: 'ចាន់ធី', rank: 'មន្ត្រី រដ្ឋបាល', k: 'note' },
+      { ini: 'រ៉ា', name: 'រតនា', rank: 'ជំនួយការ រដ្ឋបាល', k: 'att' }
+    ].map(p => ({ ...p, bg: R[p.k][0], fg: R[p.k][1], role: R[p.k][2] }));
+    const agenda = [{ t: '15:00', topic: 'បើកកិច្ចប្រជុំ', m: '១០ នាទី' }, { t: '15:10', topic: 'បទបង្ហាញផែនការនាយកដ្ឋាន', m: '៥០ នាទី' }, { t: '16:00', topic: 'ឯកភាពអាទិភាព', m: '២០ នាទី' }];
+    const sv = st.sv;
+    const services = [['water', 'ទឹកសុទ្ធ'], ['coffee', 'កាហ្វេ / តែ'], ['mic', 'មីក្រូ'], ['plate', 'ស្លាកឈ្មោះ'], ['table', 'រៀបតុ U'], ['banner', 'បដា']].map(([id, label]) => { const on = !!sv[id];
+      return { label, aria: on ? 'true' : 'false', box: on ? accent : '#FFFFFF', line: on ? '1.5px solid ' + accent : '1.5px solid #8A939E', toggle: () => this.setState({ sv: { ...sv, [id]: !on } }) }; });
+    const vals = { levels, secret: st.level === 'secret', people, agenda, services };
+    return Object.assign({ accent, tabbar }, vals);
+  }
+}
+</script>
+</body>
+</html>
