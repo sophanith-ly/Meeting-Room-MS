@@ -31,7 +31,7 @@ BODY = '''    <h1 style="margin: 0; font-size: 22px; font-weight: 700; line-heig
     <section style="display: flex; flex-direction: column; gap: 8px">
       <h2 style="''' + H + '''">ការជូនដំណឹង</h2>
       <div style="''' + ROWBOX + '''">
-        <sc-for list="{{toggles}}" as="t" hint-placeholder-count="4">
+        <sc-for list="{{toggles}}" as="t" hint-placeholder-count="5">
           <div style="display: flex; align-items: center; gap: 12px; min-height: 58px; padding: 0 14px; border-bottom: 1px solid #EEF1F3">
             <span style="flex: 1; min-width: 0"><span style="display: block; font-size: 14.5px; font-weight: 500">{{t.label}}</span><span style="display: block; font-size: 12px; color: #5B6470">{{t.hint}}</span></span>
             <button type="button" role="switch" aria-checked="{{t.aria}}" aria-label="{{t.label}}" onClick="{{t.toggle}}" style="flex: none; width: 50px; height: 30px; border: 0; border-radius: 999px; padding: 3px; background: {{t.track}}; display: flex; justify-content: {{t.justify}}; opacity: {{t.op}}"><span style="width: 24px; height: 24px; border-radius: 50%; background: #FFFFFF; box-shadow: 0 1px 2px rgba(20,24,31,0.2)"></span></button>
@@ -48,6 +48,7 @@ BODY = '''    <h1 style="margin: 0; font-size: 22px; font-weight: 700; line-heig
       <h2 style="''' + H + '''">ជំនួយ</h2>
       <div style="''' + ROWBOX + '''">
         <a href="#" style="''' + LINK + '''; border-top: 0">ផ្តល់សិទ្ធិមើលប្រតិទិនរបស់ខ្ញុំ''' + CHEV + '''</a>
+        <a href="#" style="''' + LINK + '''"><span>ពាក្យបញ្ជា Bot<br><span style="font-size: 12px; color: #5B6470">/today /tomorrow /week /nextweek /month</span></span>''' + CHEV + '''</a>
         <a href="#" style="''' + LINK + '''">មគ្គុទ្ទេសក៍ & វីដេអូខ្លីៗ''' + CHEV + '''</a>
         <a href="#" style="''' + LINK + '''">រាយការណ៍បញ្ហា / ផ្តល់យោបល់''' + CHEV + '''</a>
       </div>
@@ -65,13 +66,14 @@ JS = SEG_JS + '''    const langs = segOf('lang', [['km', 'ខ្មែរ'], ['e
     const toggles = [
       sw('tg', 'Telegram', 'ផ្លូវចម្បង · មិនអាចបិទបាន', true),
       sw('push', 'Push notification', 'ការជូនដំណឹងក្នុងកម្មវិធី'),
-      sw('digest', 'សារសង្ខេប ០៦:០០', 'កាលវិភាគ និងការងារប្រចាំថ្ងៃ'),
+      sw('digest', 'សារសង្ខេប ០៦:០០', 'កាលវិភាគ និងការងារថ្ងៃនេះ'),
+      sw('eve', 'សារសង្ខេប ១៨:០០', 'កម្មវិធីថ្ងៃស្អែក'),
       sw('mail', 'Email', 'ផ្លូវបម្រុង បើ Telegram មិនដំណើរការ')
     ];
     const rm = st.rem;
-    const reminders = [['30', '៣០ នាទី'], ['60', '១ ម៉ោង'], ['120', '២ ម៉ោង'], ['1440', '១ ថ្ងៃ']].map(([id, label]) => { const v = !!rm[id];
+    const reminders = [['6', '០៦:០០ ថ្ងៃកម្មវិធី'], ['30', '៣០ នាទី'], ['60', '១ ម៉ោង'], ['1440', '១ ថ្ងៃ']].map(([id, label]) => { const v = !!rm[id];
       return { label, aria: v ? 'true' : 'false', bg: v ? '#EBEBFA' : '#FFFFFF', fg: v ? '#14147A' : '#3B434D', line: v ? '#BFC0EC' : '#E3E7EA', toggle: () => this.setState({ rem: { ...rm, [id]: !v } }) }; });
     const perms = ['Admin', 'អ្នកអនុម័ត', 'កក់ជំនួសនាយក', 'មើលព័ត៌មានឯកជន'];
     const vals = { langs, view, toggles, reminders, perms };
 '''
-print(screen("Account.dc.html", "App Account and Settings", BODY, JS, state="{ lang: 'km', on: { tg: true, push: true, digest: true, mail: false, big: false }, rem: { '30': true } }", tab="Account.dc.html"))
+print(screen("Account.dc.html", "App Account and Settings", BODY, JS, state="{ lang: 'km', on: { tg: true, push: true, digest: true, eve: true, mail: false, big: false }, rem: { '6': true, '60': true } }", tab="Account.dc.html"))

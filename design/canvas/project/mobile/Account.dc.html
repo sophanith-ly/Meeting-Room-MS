@@ -42,7 +42,7 @@ a{color:#1A1A96}a:hover{color:#14147A}
     <section style="display: flex; flex-direction: column; gap: 8px">
       <h2 style="margin: 0; font-size: 13px; font-weight: 600; color: #5B6470">ការជូនដំណឹង</h2>
       <div style="background: #FFFFFF; border: 1px solid #E3E7EA; border-radius: 16px; overflow: hidden">
-        <sc-for list="{{toggles}}" as="t" hint-placeholder-count="4">
+        <sc-for list="{{toggles}}" as="t" hint-placeholder-count="5">
           <div style="display: flex; align-items: center; gap: 12px; min-height: 58px; padding: 0 14px; border-bottom: 1px solid #EEF1F3">
             <span style="flex: 1; min-width: 0"><span style="display: block; font-size: 14.5px; font-weight: 500">{{t.label}}</span><span style="display: block; font-size: 12px; color: #5B6470">{{t.hint}}</span></span>
             <button type="button" role="switch" aria-checked="{{t.aria}}" aria-label="{{t.label}}" onClick="{{t.toggle}}" style="flex: none; width: 50px; height: 30px; border: 0; border-radius: 999px; padding: 3px; background: {{t.track}}; display: flex; justify-content: {{t.justify}}; opacity: {{t.op}}"><span style="width: 24px; height: 24px; border-radius: 50%; background: #FFFFFF; box-shadow: 0 1px 2px rgba(20,24,31,0.2)"></span></button>
@@ -59,6 +59,7 @@ a{color:#1A1A96}a:hover{color:#14147A}
       <h2 style="margin: 0; font-size: 13px; font-weight: 600; color: #5B6470">ជំនួយ</h2>
       <div style="background: #FFFFFF; border: 1px solid #E3E7EA; border-radius: 16px; overflow: hidden">
         <a href="#" style="display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 54px; padding: 0 14px; border-top: 1px solid #EEF1F3; text-decoration: none; color: #14181F; font-size: 14.5px; border-top: 0">ផ្តល់សិទ្ធិមើលប្រតិទិនរបស់ខ្ញុំ<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8A939E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></a>
+        <a href="#" style="display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 54px; padding: 0 14px; border-top: 1px solid #EEF1F3; text-decoration: none; color: #14181F; font-size: 14.5px"><span>ពាក្យបញ្ជា Bot<br><span style="font-size: 12px; color: #5B6470">/today /tomorrow /week /nextweek /month</span></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8A939E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></a>
         <a href="#" style="display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 54px; padding: 0 14px; border-top: 1px solid #EEF1F3; text-decoration: none; color: #14181F; font-size: 14.5px">មគ្គុទ្ទេសក៍ & វីដេអូខ្លីៗ<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8A939E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></a>
         <a href="#" style="display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 54px; padding: 0 14px; border-top: 1px solid #EEF1F3; text-decoration: none; color: #14181F; font-size: 14.5px">រាយការណ៍បញ្ហា / ផ្តល់យោបល់<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8A939E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></a>
       </div>
@@ -79,7 +80,7 @@ a{color:#1A1A96}a:hover{color:#14147A}
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"accent": {"editor": "color", "default": "#1A1A96", "options": ["#1A1A96", "#3E7B27", "#A65015", "#0077B6"]}, "$preview": {"width": 390, "height": 844}}'>
 class Component extends DCLogic {
-  constructor(props) { super(props); this.state = { lang: 'km', on: { tg: true, push: true, digest: true, mail: false, big: false }, rem: { '30': true } }; }
+  constructor(props) { super(props); this.state = { lang: 'km', on: { tg: true, push: true, digest: true, eve: true, mail: false, big: false }, rem: { '6': true, '60': true } }; }
   renderVals() {
     const accent = this.props.accent ?? '#1A1A96';
     const st = this.state;
@@ -94,11 +95,12 @@ class Component extends DCLogic {
     const toggles = [
       sw('tg', 'Telegram', 'ផ្លូវចម្បង · មិនអាចបិទបាន', true),
       sw('push', 'Push notification', 'ការជូនដំណឹងក្នុងកម្មវិធី'),
-      sw('digest', 'សារសង្ខេប ០៦:០០', 'កាលវិភាគ និងការងារប្រចាំថ្ងៃ'),
+      sw('digest', 'សារសង្ខេប ០៦:០០', 'កាលវិភាគ និងការងារថ្ងៃនេះ'),
+      sw('eve', 'សារសង្ខេប ១៨:០០', 'កម្មវិធីថ្ងៃស្អែក'),
       sw('mail', 'Email', 'ផ្លូវបម្រុង បើ Telegram មិនដំណើរការ')
     ];
     const rm = st.rem;
-    const reminders = [['30', '៣០ នាទី'], ['60', '១ ម៉ោង'], ['120', '២ ម៉ោង'], ['1440', '១ ថ្ងៃ']].map(([id, label]) => { const v = !!rm[id];
+    const reminders = [['6', '០៦:០០ ថ្ងៃកម្មវិធី'], ['30', '៣០ នាទី'], ['60', '១ ម៉ោង'], ['1440', '១ ថ្ងៃ']].map(([id, label]) => { const v = !!rm[id];
       return { label, aria: v ? 'true' : 'false', bg: v ? '#EBEBFA' : '#FFFFFF', fg: v ? '#14147A' : '#3B434D', line: v ? '#BFC0EC' : '#E3E7EA', toggle: () => this.setState({ rem: { ...rm, [id]: !v } }) }; });
     const perms = ['Admin', 'អ្នកអនុម័ត', 'កក់ជំនួសនាយក', 'មើលព័ត៌មានឯកជន'];
     const vals = { langs, view, toggles, reminders, perms };

@@ -93,8 +93,9 @@ MAIN = '''    <header style="display: flex; flex-wrap: wrap; align-items: center
 
     <sc-if value="{{tHolidays}}" hint-placeholder-val="{{ false }}">
       <section style="''' + CARD + '''; display: flex; flex-direction: column; gap: 6px">
-        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px"><h2 style="''' + H2 + '''; flex: 1">{{t.holidays}}</h2><button type="button" style="''' + BTN_GHOST + '''; min-height: 40px">{{t.importH}}</button><button type="button" style="''' + BTN_PRIMARY + '''; min-height: 40px">{{t.addH}}</button></div>
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px"><h2 style="''' + H2 + '''; flex: 1">{{t.holidays}}</h2><button type="button" style="''' + BTN_GHOST + '''; min-height: 40px">{{t.copyH}}</button><button type="button" style="''' + BTN_GHOST + '''; min-height: 40px">{{t.importH}}</button><button type="button" style="''' + BTN_PRIMARY + '''; min-height: 40px">{{t.addH}}</button></div>
         <p style="margin: 0 0 6px; font-size: 13px; color: #5B6470">{{t.hNote}}</p>
+        <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600">{{t.pasteH}}<textarea rows="2" placeholder="{{t.pasteEx}}" style="box-sizing: border-box; padding: 10px 12px; border: 1px solid #CDD3D8; border-radius: 10px; font: inherit; font-size: 14px; font-weight: 400; line-height: 1.7"></textarea></label>
         <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 8px">
           <sc-for list="{{holidays}}" as="h" hint-placeholder-count="10"><div style="display: flex; gap: 12px; align-items: center; padding: 10px 12px; border: 1px solid #E3E7EA; border-radius: 12px"><span style="width: 92px; flex: none; font-size: 13.5px; font-weight: 700; color: #8F4510">{{h.d}}</span><span style="font-size: 14px; line-height: 1.6">{{h.n}}</span></div></sc-for>
         </div>
@@ -111,8 +112,8 @@ JS = r'''
       fRule: 'Who can book', save: 'Save room', blocks: 'Room blocks', addBlock: '+ Block a room',
       blockNote: 'Blocked rooms cannot be booked. People with bookings in that time are told and offered other rooms.',
       rulesH: 'Booking rules', approvers: 'Approvers', apNote: 'Every booking needs approval except for the Chairman and the Director General. An approver can never approve their own booking.',
-      addApprover: '+ Add approver', holidays: 'Public holidays 2027', importH: 'Import from Excel', addH: '+ Add holiday',
-      hNote: 'Bookings are closed on these days. Dates with lunar calendar holidays are entered by the Admin each year; please check the list.'
+      addApprover: '+ Add approver', holidays: 'Public holidays 2027', importH: 'Import Excel, PDF or photo', copyH: 'Copy from last year', pasteH: 'Paste a list (one line each)', pasteEx: '14-15-16 April 2027 Khmer New Year', addH: '+ Add holiday',
+      hNote: 'Bookings are closed on these days, and everyone sees them in schedules, calendars, forms and Telegram. Lunar calendar holidays are entered by the Admin each year from the sub-decree; please check the list. Imported lists are shown for review before saving.'
     } : {
       title: 'បន្ទប់ & ការកំណត់', sub: 'សម្រាប់ Admin៖ បន្ទប់ ការបិទបន្ទប់ វិធានការកក់ និងថ្ងៃឈប់សម្រាក', edit: 'កែប្រែ',
       qrNote: 'QR ផែនទីបង្កើតពីតំណ Map របស់បន្ទប់ ហើយបង្ហាញក្នុងលិខិតអញ្ជើញ។', newRoom: 'បង្កើតបន្ទប់ថ្មី', fName: 'ឈ្មោះបន្ទប់', phName: 'ឧ. អង្គរ',
@@ -120,8 +121,8 @@ JS = r'''
       fRule: 'អ្នកដែលអាចកក់', save: 'រក្សាទុកបន្ទប់', blocks: 'ការបិទបន្ទប់', addBlock: '+ បិទបន្ទប់',
       blockNote: 'បន្ទប់ដែលបិទ មិនអាចកក់បានទេ។ អ្នកដែលមានការកក់ក្នុងពេលនោះ នឹងទទួលការជូនដំណឹង និងបន្ទប់ផ្សេងដែលណែនាំ។',
       rulesH: 'វិធានការកក់', approvers: 'អ្នកអនុម័ត', apNote: 'ការកក់ទាំងអស់ត្រូវការការអនុម័ត លើកលែងប្រធានក្រុមប្រឹក្សាភិបាល និងនាយកវិទ្យាស្ថាន។ អ្នកអនុម័តមិនអាចអនុម័តការកក់របស់ខ្លួនឯងបានទេ។',
-      addApprover: '+ បន្ថែមអ្នកអនុម័ត', holidays: 'ថ្ងៃឈប់សម្រាកឆ្នាំ ២០២៧', importH: 'នាំចូលពី Excel', addH: '+ បន្ថែមថ្ងៃឈប់',
-      hNote: 'មិនអាចកក់បន្ទប់នៅថ្ងៃទាំងនេះ។ ថ្ងៃបុណ្យតាមចន្ទគតិ Admin បញ្ចូលរៀងរាល់ឆ្នាំ សូមពិនិត្យបញ្ជីឡើងវិញ។'
+      addApprover: '+ បន្ថែមអ្នកអនុម័ត', holidays: 'ថ្ងៃឈប់សម្រាកឆ្នាំ ២០២៧', importH: 'នាំចូល Excel, PDF ឬរូបថត', copyH: 'ចម្លងពីឆ្នាំមុន', pasteH: 'បិទភ្ជាប់បញ្ជី (មួយបន្ទាត់មួយថ្ងៃ)', pasteEx: '១៤-១៥-១៦ មេសា ២០២៧ ពិធីបុណ្យចូលឆ្នាំថ្មី', addH: '+ បន្ថែមថ្ងៃឈប់',
+      hNote: 'មិនអាចកក់បន្ទប់នៅថ្ងៃទាំងនេះ ហើយអ្នកប្រើទាំងអស់ឃើញក្នុងកាលវិភាគ ប្រតិទិន ទម្រង់ និង Telegram។ ថ្ងៃបុណ្យតាមចន្ទគតិ Admin បញ្ចូលរៀងរាល់ឆ្នាំតាមអនុក្រឹត្យ សូមពិនិត្យបញ្ជីឡើងវិញ។ បញ្ជីដែលនាំចូល បង្ហាញឲ្យពិនិត្យមុនរក្សាទុក។'
     };
 TABS_PLACEHOLDER
     const qrOf = (seed) => { const out = []; let s = seed; for (let y = 0; y < 21; y++) for (let x = 0; x < 21; x++) {

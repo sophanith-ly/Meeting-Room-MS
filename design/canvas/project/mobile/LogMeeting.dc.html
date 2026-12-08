@@ -20,15 +20,36 @@ a{color:#1A1A96}a:hover{color:#14147A}
       <a href="Schedule.dc.html" aria-label="ត្រលប់ក្រោយ" style="width: 44px; height: 44px; flex: none; box-sizing: border-box; border-radius: 12px; background: #FFFFFF; border: 1px solid #E3E7EA; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#14181F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg></a>
       <div style="flex: 1; min-width: 0"><h1 style="margin: 0; font-size: 20px; font-weight: 700; line-height: 1.5">កត់ត្រាកិច្ចប្រជុំ</h1></div>
     </header>
+    <button type="button" onClick="{{scan}}" style="min-height: 52px; border: 1.5px dashed #8FA6C9; border-radius: 14px; background: #EEF3FA; color: #14147A; font: inherit; font-size: 14.5px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8"></path></svg>{{scanLabel}}</button>
+    <sc-if value="{{scanned}}" hint-placeholder-val="{{ true }}">
+      <div style="padding: 12px; border-radius: 12px; background: #FFF6D6; color: #5C4300; font-size: 12.5px; line-height: 1.7; display: flex; flex-direction: column; gap: 8px">
+        <span>អានបាន ៧ វាល (ពណ៌លឿង)៖ ប្រធានបទ ថ្ងៃ ម៉ោង ទីកន្លែង អធិបតី សម្លៀកបំពាក់ អ្នកសម្របសម្រួល។ សូមពិនិត្យ ជាពិសេសថ្ងៃ និងម៉ោង មុនរក្សាទុក។</span>
+        <button type="button" onClick="{{toggleAttach}}" style="display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0; border: 0; background: transparent; font: inherit; font-size: 13.5px; font-weight: 600; color: #14181F; text-align: left"><span style="width: 20px; height: 20px; flex: none; box-sizing: border-box; border-radius: 5px; border: {{attachLine}}; background: {{attachBox}}"></span>ភ្ជាប់លិខិតនេះជាឯកសារ (បើមិនធីក មិនរក្សាទុកទេ)</button>
+      </div>
+    </sc-if>
+    <sc-if value="{{hasCopied}}" hint-placeholder-val="{{ false }}"><p style="margin: 0; padding: 10px 12px; border-radius: 12px; background: #EBEBFA; color: #14147A; font-size: 13px; line-height: 1.7">{{copiedNote}}</p></sc-if>
     <section style="background: #FFFFFF; border: 1px solid #E3E7EA; border-radius: 16px; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px">
       <span style="font-size: 13px; font-weight: 600">ប្រភេទ</span>
       <div role="group" style="display: flex; gap: 4px; padding: 4px; background: #E9EDF0; border-radius: 12px"><sc-for list="{{types}}" as="o" hint-placeholder-count="4"><button type="button" aria-pressed="{{o.aria}}" onClick="{{o.pick}}" style="flex: 1 1 0; min-width: 0; min-height: 40px; padding: 0 6px; border: 0; border-radius: 9px; background: {{o.bg}}; color: {{o.fg}}; font: inherit; font-size: 13px; font-weight: {{o.weight}}">{{o.label}}</button></sc-for></div>
       <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600">កត់ត្រាសម្រាប់<select style="min-height: 46px; box-sizing: border-box; padding: 0 12px; border: 1px solid #CDD3D8; border-radius: 12px; font: inherit; font-size: 15px; background: #FFFFFF; color: #14181F; width: 100%"><option>ឯកឧត្តម នាយកវិទ្យាស្ថាន</option><option>ខ្ញុំផ្ទាល់</option></select></label>
       <p style="margin: -4px 0 0; font-size: 12.5px; color: #5B6470">ថ្នាក់ដឹកនាំនឹងទទួលសារ Telegram។</p>
-      <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600">ប្រធានបទ *<input type="text" value="សិក្ខាសាលាផែនការស្ថិតិជាតិ ២០២៧" style="min-height: 46px; box-sizing: border-box; padding: 0 12px; border: 1px solid #CDD3D8; border-radius: 12px; font: inherit; font-size: 15px; background: #FFFFFF; color: #14181F; width: 100%"></label>
+      <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600">ប្រធានបទ *<input type="text" value="សិក្ខាសាលាផែនការស្ថិតិជាតិ ២០២៧" style="min-height: 46px; box-sizing: border-box; padding: 0 12px; border: 1px solid #CDD3D8; border-radius: 12px; font: inherit; font-size: 15px; background: #FFFFFF; color: #14181F; width: 100%; background: {{fb}}"></label>
       <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px">
-        <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600">ថ្ងៃ<input type="text" value="ច័ន្ទ ៧ ធ្នូ" style="min-height: 46px; box-sizing: border-box; padding: 0 12px; border: 1px solid #CDD3D8; border-radius: 12px; font: inherit; font-size: 15px; background: #FFFFFF; color: #14181F; width: 100%"></label>
-        <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600">ម៉ោង<input type="text" value="14:00–16:00" style="min-height: 46px; box-sizing: border-box; padding: 0 12px; border: 1px solid #CDD3D8; border-radius: 12px; font: inherit; font-size: 15px; background: #FFFFFF; color: #14181F; width: 100%"></label>
+        <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600">ថ្ងៃ<input type="text" value="ច័ន្ទ ៧ ធ្នូ" style="min-height: 46px; box-sizing: border-box; padding: 0 12px; border: 1px solid #CDD3D8; border-radius: 12px; font: inherit; font-size: 15px; background: #FFFFFF; color: #14181F; width: 100%; background: {{fb}}"></label>
+        <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600">ដល់ថ្ងៃ (ច្រើនថ្ងៃ)<input type="text" placeholder="មិនបង្ខំ" style="min-height: 46px; box-sizing: border-box; padding: 0 12px; border: 1px solid #CDD3D8; border-radius: 12px; font: inherit; font-size: 15px; background: #FFFFFF; color: #14181F; width: 100%"></label>
+        <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600">ម៉ោង<input type="text" value="14:00" style="min-height: 46px; box-sizing: border-box; padding: 0 12px; border: 1px solid #CDD3D8; border-radius: 12px; font: inherit; font-size: 15px; background: #FFFFFF; color: #14181F; width: 100%; background: {{fb}}"></label>
+        <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600">ដល់ម៉ោង<input type="text" value="16:00" style="min-height: 46px; box-sizing: border-box; padding: 0 12px; border: 1px solid #CDD3D8; border-radius: 12px; font: inherit; font-size: 15px; background: #FFFFFF; color: #14181F; width: 100%; background: {{fb}}"></label>
+      </div>
+      <div style="padding: 12px; border-radius: 12px; border: 1.5px solid {{clashLine}}; background: #F8F9FA; display: flex; flex-direction: column; gap: 6px">
+        <strong style="font-size: 13.5px">មានកម្មវិធីរួចហើយ · ច័ន្ទ ៧ ធ្នូ</strong>
+        <sc-for list="{{dayGroups}}" as="g" hint-placeholder-count="2">
+          <div style="display: flex; flex-direction: column; gap: 4px">
+            <span style="font-size: 12px; font-weight: 700; color: #5B6470">{{g.label}}</span>
+            <sc-for list="{{g.items}}" as="x" hint-placeholder-count="2"><span style="font-size: 13px; line-height: 1.6; color: {{x.ink}}; display: flex; flex-wrap: wrap; gap: 6px; align-items: center"><sc-if value="{{x.hasTag}}" hint-placeholder-val="{{ false }}"><span style="display: inline-flex; align-items: center; gap: 6px; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; background: {{x.tagBg}}; color: {{x.tagFg}}">{{x.tagLabel}}</span></sc-if>{{x.time}} · {{x.title}}</span></sc-for>
+          </div>
+        </sc-for>
+        <span style="font-size: 12px; line-height: 1.6; color: #5B6470">គ្មានម៉ោងបញ្ចប់ សន្មតថា ៦០ នាទី។ កម្មវិធីដែលចាត់តំណាង ឬមិនចូលរួម មិនរាប់ជាជាន់ម៉ោងទេ។</span>
+        <sc-if value="{{warned}}" hint-placeholder-val="{{ false }}"><span role="alert" style="font-size: 13px; font-weight: 600; color: #A3121A">ម៉ោងនេះជាន់នឹង «ជួបពិភាក្សាជាមួយដៃគូអភិវឌ្ឍន៍»។ ចុចម្តងទៀត បើពិតជាចង់រក្សាទុក។</span></sc-if>
       </div>
       <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600">ធ្វើម្តងទៀត<select style="min-height: 46px; box-sizing: border-box; padding: 0 12px; border: 1px solid #CDD3D8; border-radius: 12px; font: inherit; font-size: 15px; background: #FFFFFF; color: #14181F; width: 100%"><option>មិនធ្វើម្តងទៀត</option><option>រៀងរាល់សប្តាហ៍</option><option>រៀងរាល់ខែ</option></select></label>
     </section>
@@ -48,7 +69,8 @@ a{color:#1A1A96}a:hover{color:#14147A}
       <h2 style="margin: 0; font-size: 16px; font-weight: 700">ទីកន្លែង & ទំនាក់ទំនង</h2>
       <sc-if value="{{isExternal}}" hint-placeholder-val="{{ true }}">
         <div style="display: flex; flex-direction: column; gap: 12px">
-          <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600">អាសយដ្ឋាន<input type="text" value="ក្រសួងផែនការ សាល B" style="min-height: 46px; box-sizing: border-box; padding: 0 12px; border: 1px solid #CDD3D8; border-radius: 12px; font: inherit; font-size: 15px; background: #FFFFFF; color: #14181F; width: 100%"></label>
+          <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600">អាសយដ្ឋាន<input type="text" value="ក្រសួងផែនការ សាល B" style="min-height: 46px; box-sizing: border-box; padding: 0 12px; border: 1px solid #CDD3D8; border-radius: 12px; font: inherit; font-size: 15px; background: #FFFFFF; color: #14181F; width: 100%; background: {{fb}}"></label>
+          <div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center"><span style="font-size: 12px; color: #5B6470">ធ្លាប់ប្រើ៖</span><sc-for list="{{placeSug}}" as="x" hint-placeholder-count="3"><button type="button" style="min-height: 34px; padding: 0 10px; border-radius: 999px; border: 1px solid #E3E7EA; background: #F5F7F8; color: #3B434D; font: inherit; font-size: 12.5px">{{x.v}}</button></sc-for></div>
           <div style="display: flex; gap: 10px; align-items: flex-end">
             <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; flex: 1">Google Map<input type="url" value="https://maps.app.goo.gl/..." style="min-height: 46px; box-sizing: border-box; padding: 0 12px; border: 1px solid #CDD3D8; border-radius: 12px; font: inherit; font-size: 15px; background: #FFFFFF; color: #14181F; width: 100%"></label>
             <span style="border: 1px solid #E3E7EA; border-radius: 8px"><svg width="64" height="64" viewBox="-10 -10 230 230" role="img" aria-label="QR ផែនទី" style="flex: none; background: #FFFFFF; border-radius: 8px"><sc-for list="{{qr}}" as="c" hint-placeholder-count="200"><rect x="{{c.x}}" y="{{c.y}}" width="10" height="10" fill="#14181F"></rect></sc-for></svg></span>
@@ -56,8 +78,10 @@ a{color:#1A1A96}a:hover{color:#14147A}
         </div>
       </sc-if>
       <sc-if value="{{isOnline}}" hint-placeholder-val="{{ false }}"><label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600">តំណអនឡាញ<input type="url" value="https://meet.google.com/abc-defg-hij" style="min-height: 46px; box-sizing: border-box; padding: 0 12px; border: 1px solid #CDD3D8; border-radius: 12px; font: inherit; font-size: 15px; background: #FFFFFF; color: #14181F; width: 100%"></label></sc-if>
-      <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600">អ្នកសម្របសម្រួល<input type="text" value="លោក រិទ្ធ · 012 888 456" style="min-height: 46px; box-sizing: border-box; padding: 0 12px; border: 1px solid #CDD3D8; border-radius: 12px; font: inherit; font-size: 15px; background: #FFFFFF; color: #14181F; width: 100%"></label>
-      <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600">សម្លៀកបំពាក់<input type="text" value="ឯកសណ្ឋានផ្លូវការ" style="min-height: 46px; box-sizing: border-box; padding: 0 12px; border: 1px solid #CDD3D8; border-radius: 12px; font: inherit; font-size: 15px; background: #FFFFFF; color: #14181F; width: 100%"></label>
+      <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600">ក្រោមអធិបតីភាព<input type="text" value="ឯកឧត្តម រដ្ឋមន្ត្រីក្រសួងផែនការ" style="min-height: 46px; box-sizing: border-box; padding: 0 12px; border: 1px solid #CDD3D8; border-radius: 12px; font: inherit; font-size: 15px; background: #FFFFFF; color: #14181F; width: 100%; background: {{fb}}"></label>
+      <div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center"><span style="font-size: 12px; color: #5B6470">ធ្លាប់ប្រើ៖</span><sc-for list="{{chairSug}}" as="x" hint-placeholder-count="3"><button type="button" style="min-height: 34px; padding: 0 10px; border-radius: 999px; border: 1px solid #E3E7EA; background: #F5F7F8; color: #3B434D; font: inherit; font-size: 12.5px">{{x.v}}</button></sc-for></div>
+      <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600">អ្នកសម្របសម្រួល (ដាក់បានច្រើនលេខ)<input type="text" value="លោក រិទ្ធ · 012 888 456, 098 765 432" style="min-height: 46px; box-sizing: border-box; padding: 0 12px; border: 1px solid #CDD3D8; border-radius: 12px; font: inherit; font-size: 15px; background: #FFFFFF; color: #14181F; width: 100%; background: {{fb}}"></label>
+      <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600">សម្លៀកបំពាក់<input type="text" value="ឯកសណ្ឋានផ្លូវការ" style="min-height: 46px; box-sizing: border-box; padding: 0 12px; border: 1px solid #CDD3D8; border-radius: 12px; font: inherit; font-size: 15px; background: #FFFFFF; color: #14181F; width: 100%; background: {{fb}}"></label>
       <span style="font-size: 13px; font-weight: 600">អ្នកចូលរួម</span>
       <sc-for list="{{guests}}" as="g" hint-placeholder-count="2"><div style="display: grid; grid-template-columns: 110px 1fr; gap: 8px"><select aria-label="គោរមងារ" style="min-height: 46px; box-sizing: border-box; padding: 0 12px; border: 1px solid #CDD3D8; border-radius: 12px; font: inherit; font-size: 15px; background: #FFFFFF; color: #14181F; width: 100%"><option>{{g.h}}</option><option>ឯកឧត្តម</option><option>លោកជំទាវ</option><option>លោក</option><option>លោកស្រី</option></select><input type="text" value="{{g.n}}" aria-label="ឈ្មោះ" style="min-height: 46px; box-sizing: border-box; padding: 0 12px; border: 1px solid #CDD3D8; border-radius: 12px; font: inherit; font-size: 15px; background: #FFFFFF; color: #14181F; width: 100%"></div></sc-for>
     </section>
@@ -67,19 +91,20 @@ a{color:#1A1A96}a:hover{color:#14147A}
       <sc-for list="{{check}}" as="c" hint-placeholder-count="3"><label style="display: flex; align-items: center; gap: 10px; min-height: 40px; font-size: 14px"><input type="checkbox" style="width: 20px; height: 20px; accent-color: {{accent}}">{{c}}</label></sc-for>
       <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600">ឯកសារ ឬតំណ Drive<input type="url" value="https://drive.google.com/..." style="min-height: 46px; box-sizing: border-box; padding: 0 12px; border: 1px solid #CDD3D8; border-radius: 12px; font: inherit; font-size: 15px; background: #FFFFFF; color: #14181F; width: 100%"></label>
       <p style="margin: -4px 0 0; padding: 8px 10px; border-radius: 10px; background: #FBEEE3; color: #5C2D0B; font-size: 12.5px; line-height: 1.7">សូមពិនិត្យថាតំណ Drive បានចែករំលែកជាមួយអ្នកចូលរួម។</p>
-      <span style="font-size: 13px; font-weight: 600">រំលឹកខ្ញុំ</span>
+      <span style="font-size: 13px; font-weight: 600">ជូនដំណឹងតាម Telegram</span>
       <div style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{reminders}}" as="r" hint-placeholder-count="4"><button type="button" aria-pressed="{{r.aria}}" onClick="{{r.toggle}}" style="min-height: 38px; padding: 0 12px; border-radius: 999px; border: 1px solid {{r.line}}; background: {{r.bg}}; color: {{r.fg}}; font: inherit; font-size: 13px">{{r.label}}</button></sc-for></div>
+      <p style="margin: 0; font-size: 12px; line-height: 1.7; color: #5B6470">{{tgNote}}</p>
     </section>
 
   </div>
   <div style="position: absolute; left: 0; right: 0; bottom: 0; height: 94px; box-sizing: border-box; padding: 12px 20px 26px; background: #FFFFFF; border-top: 1px solid #E3E7EA; display: flex; gap: 10px; align-items: stretch">
-    <a href="Schedule.dc.html" style="min-height: 50px; border: 1px solid #CDD3D8; border-radius: 14px; background: #FFFFFF; color: #14181F; text-decoration: none; font: inherit; font-size: 15px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px; flex: 1">បោះបង់</a><a href="Schedule.dc.html" style="min-height: 50px; border: 0; border-radius: 14px; background: {{accent}}; color: #FFFFFF; text-decoration: none; font: inherit; font-size: 15px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px; flex: 2">រក្សាទុក</a>
+    <a href="Schedule.dc.html" style="min-height: 50px; border: 1px solid #CDD3D8; border-radius: 14px; background: #FFFFFF; color: #14181F; text-decoration: none; font: inherit; font-size: 15px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px; flex: 1">បោះបង់</a><button type="button" onClick="{{save}}" style="min-height: 50px; border: 0; border-radius: 14px; background: {{accent}}; color: #FFFFFF; text-decoration: none; font: inherit; font-size: 15px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px; flex: 2; background: {{saveBg}}; font-size: 14px">{{saveLabel}}</button>
   </div>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"accent": {"editor": "color", "default": "#1A1A96", "options": ["#1A1A96", "#3E7B27", "#A65015", "#0077B6"]}, "$preview": {"width": 390, "height": 844}}'>
 class Component extends DCLogic {
-  constructor(props) { super(props); this.state = { type: 'EX', priv: 'dept', depts: { eco: true, pop: true }, rem: { '60': true, '1440': true } }; }
+  constructor(props) { super(props); this.state = { type: 'EX', priv: 'dept', depts: { eco: true, pop: true }, scanned: true, attach: false, warned: false, copied: '', rem: { '6': true, '60': true } }; }
   renderVals() {
     const accent = this.props.accent ?? '#1A1A96';
     const st = this.state;
@@ -90,6 +115,35 @@ class Component extends DCLogic {
       let on; if (finder) { const fx = x > 13 ? x - 14 : x, fy = y > 13 ? y - 14 : y; on = fx === 0 || fx === 6 || fy === 0 || fy === 6 || (fx > 1 && fx < 5 && fy > 1 && fy < 5); }
       else { s = (s * 9301 + 49297) % 233280; on = s / 233280 > 0.52; }
       if (on) out.push({ x: x * 10, y: y * 10 }); } return out; };
+    const L = (k) => k;
+
+    const scanned = !!st.scanned;
+    const fb = scanned ? '#FFF6D6' : '#FFFFFF';
+    const scan = () => this.setState({ scanned: !scanned, attach: false });
+    const attachBox = st.attach ? '#3E7B27' : '#FFFFFF', attachLine = st.attach ? '1.5px solid #3E7B27' : '1.5px solid #8A939E';
+    const toggleAttach = () => this.setState({ attach: !st.attach });
+    const copiedNote = st.copied ? L('បានចម្លងពី «' + st.copied + '»។ សូមជ្រើសថ្ងៃថ្មី។', 'Copied from "' + st.copied + '". Choose the new date.') : '';
+    const dayGroups = [
+      { label: L('ពេលព្រឹក', 'Morning'), items: [{ time: '08:30–10:00', title: L('ប្រជុំក្រុមរដ្ឋបាល', 'Administration team meeting'), tag: '' }] },
+      { label: L('ពេលរសៀល', 'Afternoon'), items: [
+        { time: '13:30–15:00', title: L('ជួបពិភាក្សាជាមួយដៃគូអភិវឌ្ឍន៍', 'Meeting with development partners'), tag: 'over' },
+        { time: '16:30', title: L('ពិធីចុះហត្ថលេខា MoU', 'MoU signing'), tag: 'same' } ] }
+    ].map(g => ({ ...g, items: g.items.map(x => ({ ...x, hasTag: !!x.tag, tagLabel: x.tag === 'over' ? L('ជាន់ម៉ោង', 'Time clash') : L('ពេលរសៀលដដែល', 'Same afternoon'),
+      tagBg: x.tag === 'over' ? '#FDE8E8' : '#FFF4D6', tagFg: x.tag === 'over' ? '#A3121A' : '#7A5300', ink: x.tag === 'over' ? '#A3121A' : '#14181F' })) }));
+    const warned = !!st.warned;
+    const clashLine = warned ? '#C8161E' : '#E3E7EA';
+    const saveLabel = warned ? L('រក្សាទុក ទោះម៉ោងជាន់គ្នា', 'Save despite the clash') : L('រក្សាទុក', 'Save');
+    const saveBg = warned ? '#C8161E' : accent;
+    const save = () => this.setState({ warned: true });
+    const sug = (arr) => arr.map(v => ({ v }));
+    const placeSug = sug([L('ក្រសួងផែនការ សាល B', 'Ministry of Planning, hall B'), L('ទីស្តីការគណៈរដ្ឋមន្ត្រី', 'Office of the Council of Ministers'), L('វិទ្យាស្ថានជាតិស្ថិតិ សាលធំ', 'NIS main hall')]);
+    const chairSug = sug([L('ឯកឧត្តម រដ្ឋមន្ត្រី', 'H.E. the Minister'), L('ឯកឧត្តម រដ្ឋលេខាធិការ', 'H.E. the Secretary of State')]);
+    const rm = st.rem;
+    const reminders = [['6', L('០៦:០០ ថ្ងៃកម្មវិធី', '06:00 on the day')], ['60', L('មុន ១ ម៉ោង', '1 hour before')], ['30', L('មុន ៣០ នាទី', '30 min before')], ['1440', L('មុន ១ ថ្ងៃ', '1 day before')]].map(([id, label]) => {
+      const on = !!rm[id]; return { label, aria: on ? 'true' : 'false', bg: on ? '#EBEBFA' : '#FFFFFF', fg: on ? '#14147A' : '#3B434D', line: on ? '#BFC0EC' : '#E3E7EA', toggle: () => this.setState({ rem: { ...rm, [id]: !on } }) }; });
+    const tgNote = L('សារ ១៨:០០ «កម្មវិធីថ្ងៃស្អែក» ផ្ញើជារៀងរាល់ថ្ងៃ។ ពេលប្តូរថ្ងៃ ម៉ោង ទីកន្លែង លុប លើកពេល ឬចាត់តំណាង អ្នកពាក់ព័ន្ធទទួលដំណឹងភ្លាម។ សារ Bot មិនអាច forward បានទេ។',
+      'A 18:00 "Tomorrow" summary is sent every day. When the date, time or place changes, or the entry is deleted, postponed or delegated, the people involved are told at once. Bot messages cannot be forwarded.');
+    const scanLabel = scanned ? L('បានអានលិខិត · ស្កេនម្តងទៀត', 'Letter read · scan again') : L('ស្កេនលិខិតអញ្ជើញ (បំពេញស្វ័យប្រវត្តិ)', 'Scan the invitation letter (auto-fill)');
     const types = segOf('type', [['IN', 'ក្នុង'], ['EX', 'ខាងក្រៅ'], ['ON', 'អនឡាញ'], ['PB', 'ផ្ទាល់ខ្លួន']]);
     const privacy = segOf('priv', [['pub', 'ផ្ទៃក្នុង'], ['dept', 'នាយកដ្ឋានជ្រើស'], ['sec', 'សម្ងាត់']]);
     const DL = [['adm', (false) ? 'Admin & Finance' : 'រដ្ឋបាល និងហិរញ្ញវត្ថុ'], ['eco', (false) ? 'Economic Statistics' : 'ស្ថិតិសេដ្ឋកិច្ច'], ['pop', (false) ? 'Demographic Statistics' : 'ស្ថិតិប្រជាសាស្ត្រ'], ['soc', (false) ? 'Social Statistics' : 'ស្ថិតិសង្គម'], ['ict', (false) ? 'ICT' : 'ព័ត៌មានវិទ្យា']];
@@ -100,10 +154,7 @@ class Component extends DCLogic {
     const privNote = { pub: 'បុគ្គលិក NIS ទាំងអស់ឃើញប្រធានបទ និងម៉ោង។', dept: 'មានតែនាយកដ្ឋានដែលបានជ្រើស ទើបឃើញលម្អិត។ អគ្គនាយក និងអគ្គនាយករងដែលគ្រប់គ្រងនាយកដ្ឋានទាំងនោះ ឃើញជានិច្ច។', sec: 'អ្នកដទៃឃើញត្រឹម «រវល់»។ អ្នកមានសិទ្ធិមើលព័ត៌មានឯកជន ទើបឃើញលម្អិត។' }[st.priv];
     const guests = [{ h: 'ឯកឧត្តម', n: 'រដ្ឋលេខាធិការ ក្រសួងផែនការ' }, { h: 'លោក', n: 'ប្រធាននាយកដ្ឋានផែនការ' }];
     const check = ['យកសៀវភៅស្ថិតិប្រចាំឆ្នាំ', 'រៀបចំមតិសំខាន់ៗ ៣ ចំណុច', 'បញ្ជាក់អ្នកបើកបរ 13:15'];
-    const rm = st.rem;
-    const reminders = [['30', 'មុន ៣០ នាទី'], ['60', 'មុន ១ ម៉ោង'], ['120', 'មុន ២ ម៉ោង'], ['1440', 'មុន ១ ថ្ងៃ']].map(([id, label]) => { const on = !!rm[id];
-      return { label, aria: on ? 'true' : 'false', bg: on ? '#EBEBFA' : '#FFFFFF', fg: on ? '#14147A' : '#3B434D', line: on ? '#BFC0EC' : '#E3E7EA', toggle: () => this.setState({ rem: { ...rm, [id]: !on } }) }; });
-    const vals = { types, privacy, privNote, depts, mine, guests, check, reminders, qr: qrOf(59),
+    const vals = { types, privacy, privNote, depts, mine, guests, check, qr: qrOf(59), scanned, fb, scan, attachBox, attachLine, toggleAttach, copiedNote, hasCopied: !!st.copied, dayGroups, clashLine, warned, saveLabel, saveBg, save, placeSug, chairSug, reminders, tgNote, scanLabel,
       deptOnly: st.priv === 'dept', isExternal: st.type === 'EX', isOnline: st.type === 'ON' };
     return Object.assign({ accent, tabbar }, vals);
   }
