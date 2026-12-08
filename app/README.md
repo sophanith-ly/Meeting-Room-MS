@@ -13,6 +13,25 @@ Local work uses the Firebase emulators and the `demo-nis` project, so no real Fi
 ```bash
 cd web && npm install && npm run dev          # web app (copy .env.example to .env.local)
 cd functions && npm install && npm run build  # functions
-firebase emulators:start                      # from app/: auth, firestore, storage, functions, UI on :4000
+firebase emulators:start                      # from app/: auth, firestore, storage, functions, UI on :4100
+cd functions && npm test                      # unit tests (phone, one-time code)
 cd tests && npm install && npm run rules      # rules tests
+cd tests && npm run e2e                       # Telegram sign-in, end to end on the emulators
+```
+
+## Telegram sign-in (M1)
+
+1. Staff open the NIS Telegram Bot, tap "Share phone number". `telegramWebhook` matches the number to `users.phone` (E.164, `+855...`) and saves the chat id.
+2. On the web: phone number -> `requestCode` sends a 6-digit code by Telegram (5 minutes, 5 tries, 1 resend a minute, stored hashed in `loginCodes`).
+3. `verifyCode` checks it and returns a custom token with the role claims `admin`, `rank`, `dept`, `perms`.
+
+Locally `functions/.secret.local` holds `TELEGRAM_BOT_TOKEN=dev`, so messages are written to the emulator log instead of sent.
+Copy it from `.secret.local.example`.
+
+For the real project (once NIS creates it), set the secrets and register the webhook:
+
+```bash
+firebase functions:secrets:set TELEGRAM_BOT_TOKEN
+firebase functions:secrets:set TELEGRAM_WEBHOOK_SECRET
+curl "https://api.telegram.org/bot<TOKEN>/setWebhook?url=<telegramWebhook URL>&secret_token=<WEBHOOK_SECRET>"
 ```

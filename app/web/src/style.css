@@ -25,3 +25,7 @@ main { padding: 24px 20px; }
 .hint { color: var(--muted); margin: 0; }
 label { display: grid; gap: 6px; font-weight: 500; }
 input { font: inherit; min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; }
+.spacer { flex: 1; }
+.stack { display: grid; gap: 16px; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; }
+.error { margin: 0; padding: 12px; border-radius: 8px; background: #FBEEE3; color: #8F4510; }
