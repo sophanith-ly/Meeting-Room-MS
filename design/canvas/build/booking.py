@@ -166,6 +166,7 @@ MAIN = '''    <header style="display: flex; flex-wrap: wrap; align-items: center
                 </div>
               </sc-for>
               <p style="margin: 0; font-size: 12.5px; color: #5B6470">{{t.guestNote}}</p>
+              <button type="button" onClick="{{toggleSec}}" aria-pressed="{{secAria}}" style="display: flex; align-items: flex-start; gap: 10px; min-height: 44px; padding: 10px 12px; border: 1px solid #E3E7EA; border-radius: 12px; background: #FFFFFF; font: inherit; text-align: left; cursor: pointer"><span aria-hidden="true" style="width: 18px; height: 18px; margin-top: 3px; box-sizing: border-box; border-radius: 5px; background: {{secBox}}; border: {{secLine}}; display: flex; align-items: center; justify-content: center; flex: none"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg></span><span style="flex: 1"><span style="display: block; font-size: 14px; font-weight: 600">{{t.secH}}</span><span style="display: block; font-size: 12.5px; color: #5B6470; line-height: 1.6">{{t.secNote}}</span></span></button>
             </div>
           </div>
         </sc-if>
@@ -174,9 +175,27 @@ MAIN = '''    <header style="display: flex; flex-wrap: wrap; align-items: center
           <div style="display: flex; flex-direction: column; gap: 14px">
             <div style="''' + GRID2 + '''">
               <label style="''' + LABEL + '''">{{t.fDress}}<input type="text" value="{{t.vDress}}" style="''' + INPUT + '''"></label>
-              <label style="''' + LABEL + '''">{{t.fLayout}}<select style="''' + INPUT + '''"><sc-for list="{{layouts}}" as="o" hint-placeholder-count="4"><option>{{o}}</option></sc-for></select></label>
             </div>
             <label style="''' + LABEL + '''">{{t.fPrep}}<textarea rows="2" style="''' + INPUT + '''; padding: 10px 12px; line-height: 1.7">{{t.vPrep}}</textarea></label>
+            <div style="display: flex; flex-direction: column; gap: 8px">
+              <span style="font-size: 13px; font-weight: 600">{{t.fLayout}}</span>
+              <div role="radiogroup" aria-label="{{t.fLayout}}" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px">
+                <sc-for list="{{layouts}}" as="o" hint-placeholder-count="5"><button type="button" role="radio" aria-checked="{{o.aria}}" onClick="{{o.pick}}" style="display: flex; flex-direction: column; align-items: center; gap: 6px; min-height: 92px; padding: 10px; border: {{o.line}}; border-radius: 12px; background: {{o.bg}}; color: {{o.fg}}; font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer"><svg width="56" height="40" viewBox="0 0 56 40" aria-hidden="true"><sc-for list="{{o.dots}}" as="d" hint-placeholder-count="8"><rect x="{{d.x}}" y="{{d.y}}" width="{{d.w}}" height="{{d.h}}" rx="2" fill="{{d.f}}"></rect></sc-for></svg>{{o.label}}</button></sc-for>
+              </div>
+              <p style="margin: 0; font-size: 12.5px; color: #5B6470">{{t.layoutNote}}</p>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 8px">
+              <span style="font-size: 13px; font-weight: 600">{{t.fPortable}}</span>
+              <sc-for list="{{portable}}" as="q" hint-placeholder-count="3">
+                <div style="display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 6px 12px; border: 1px solid #E3E7EA; border-radius: 12px">
+                  <span style="flex: 1; min-width: 0"><span style="display: block; font-size: 14px; font-weight: 600">{{q.label}}</span><span style="display: block; font-size: 12.5px; color: {{q.hc}}">{{q.hint}}</span></span>
+                  <button type="button" onClick="{{q.minus}}" aria-label="{{t.less}} {{q.label}}" style="width: 44px; height: 44px; border: 1px solid #CDD3D8; border-radius: 10px; background: #FFFFFF; font: inherit; font-size: 18px; cursor: pointer">−</button>
+                  <span aria-live="polite" style="width: 28px; text-align: center; font-size: 15px; font-weight: 700">{{q.n}}</span>
+                  <button type="button" onClick="{{q.plus}}" aria-label="{{t.more}} {{q.label}}" style="width: 44px; height: 44px; border: 1px solid #CDD3D8; border-radius: 10px; background: #FFFFFF; font: inherit; font-size: 18px; cursor: pointer">+</button>
+                </div>
+              </sc-for>
+              <p style="margin: 0; font-size: 12.5px; color: #5B6470">{{t.portNote}}</p>
+            </div>
             <div style="display: flex; flex-direction: column; gap: 8px">
               <span style="font-size: 13px; font-weight: 600">{{t.fServices}}</span>
               <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px">
@@ -228,7 +247,7 @@ JS = r'''
       fNis: 'NIS attendees (12)', addPeople: '+ Add people', role: 'Role', fGuests: 'External guests (no account)', addGuest: '+ Add guest',
       gName: 'Name', gTitle: 'Title', gOrg: 'Organization', gContact: 'Email / phone',
       guestNote: 'Guests receive an invitation card (image, link and QR) that you share with them.',
-      fDress: 'Dress code', vDress: 'Official uniform', fLayout: 'Table layout', fPrep: 'Preparation notes',
+      fDress: 'Dress code', vDress: 'Official uniform', fLayout: 'Room layout', layoutNote: 'Administration sets the room up this way before the meeting.', fPortable: 'Portable equipment (borrowed from ICT)', portNote: 'ICT brings the items to the room 15 min before and collects them after. Ask by the day before.', less: 'Fewer', more: 'More', secH: 'Send the guest list to the security post', secNote: 'Security gets names, organisation and arrival time by Telegram the day before, and again if the list changes.', fPrep: 'Preparation notes',
       vPrep: 'Each department brings a 5-slide summary.', fServices: 'Services (sent to Administration & Finance)',
       svNote: 'The team sees requests on their dashboard and marks them ready.', upload: 'Attach files',
       uploadNote: 'PDF, Word, Excel, PowerPoint, JPG, PNG · up to 20 MB each', pick: 'Choose files', summary: 'Summary', draft: 'Save as draft'
@@ -250,7 +269,7 @@ JS = r'''
       fNis: 'អ្នកចូលរួមក្នុង NIS (១២)', addPeople: '+ បន្ថែមអ្នកចូលរួម', role: 'តួនាទី', fGuests: 'ភ្ញៀវខាងក្រៅ (គ្មានគណនី)', addGuest: '+ បន្ថែមភ្ញៀវ',
       gName: 'ឈ្មោះ', gTitle: 'តួនាទី', gOrg: 'ស្ថាប័ន', gContact: 'Email / ទូរស័ព្ទ',
       guestNote: 'ភ្ញៀវទទួលកាតអញ្ជើញ (រូបភាព តំណ និង QR) ដែលអ្នកចែករំលែកទៅពួកគេ។',
-      fDress: 'សម្លៀកបំពាក់', vDress: 'ឯកសណ្ឋានផ្លូវការ', fLayout: 'ការរៀបតុ', fPrep: 'កំណត់ចំណាំសម្រាប់ការរៀបចំ',
+      fDress: 'សម្លៀកបំពាក់', vDress: 'ឯកសណ្ឋានផ្លូវការ', fLayout: 'ការរៀបបន្ទប់', layoutNote: 'រដ្ឋបាលរៀបបន្ទប់តាមរបៀបនេះ មុនកិច្ចប្រជុំ។', fPortable: 'សម្ភារៈចល័ត (ខ្ចីពីក្រុមព័ត៌មានវិទ្យា)', portNote: 'ក្រុមព័ត៌មានវិទ្យាយកមកដាក់ក្នុងបន្ទប់ ១៥ នាទីមុន ហើយយកត្រឡប់ក្រោយប្រជុំ។ សូមស្នើយ៉ាងយូរត្រឹមមួយថ្ងៃមុន។', less: 'បន្ថយ', more: 'បន្ថែម', secH: 'ផ្ញើបញ្ជីភ្ញៀវទៅប៉ុស្តិ៍សន្តិសុខ', secNote: 'សន្តិសុខទទួលឈ្មោះ ស្ថាប័ន និងម៉ោងមកដល់ តាម Telegram មួយថ្ងៃមុន និងម្តងទៀតពេលបញ្ជីប្រែប្រួល។', fPrep: 'កំណត់ចំណាំសម្រាប់ការរៀបចំ',
       vPrep: 'នាយកដ្ឋាននីមួយៗ យកសេចក្តីសង្ខេប ៥ ស្លាយ។', fServices: 'សេវាកម្ម (ផ្ញើទៅនាយកដ្ឋានរដ្ឋបាល និងហិរញ្ញវត្ថុ)',
       svNote: 'ក្រុមការងារឃើញសំណើនៅផ្ទាំងគ្រប់គ្រង ហើយសម្គាល់ថារួចរាល់។', upload: 'ភ្ជាប់ឯកសារ',
       uploadNote: 'PDF, Word, Excel, PowerPoint, JPG, PNG · មិនលើស ២០ MB ក្នុងមួយឯកសារ', pick: 'ជ្រើសឯកសារ', summary: 'សង្ខេប', draft: 'រក្សាទុកជាព្រាង'
@@ -300,7 +319,24 @@ JS = r'''
       { ini: 'រ៉ា', name: en ? 'Rathana' : 'រតនា', rank: en ? 'Assistant, Administration' : 'ជំនួយការ រដ្ឋបាល', role: en ? 'Attendance officer' : 'អ្នកចុះវត្តមាន' }
     ];
     const guests = [{ n: 'Ms. Anna Lee', ti: 'Programme Officer', o: 'UNFPA Cambodia', c: 'anna.lee@example.org' }, { n: '', ti: '', o: '', c: '' }];
-    const layouts = en ? ['U-shape', 'Boardroom', 'Classroom', 'Theatre'] : ['រាងអក្សរ U', 'តុប្រជុំវែង', 'ថ្នាក់រៀន', 'រោងមហោស្រព'];
+    const T = '#8A939E', C = '#14147A';
+    const sh = {
+      u: [[6,4,44,6,T],[6,10,6,26,T],[44,10,6,26,T],[24,32,8,5,C]],
+      round: [[16,10,24,20,T],[24,3,8,5,C],[24,32,8,5,C],[8,17,5,6,C],[43,17,5,6,C]],
+      class: [[6,4,44,5,C],[8,14,16,5,T],[32,14,16,5,T],[8,23,16,5,T],[32,23,16,5,T],[8,32,16,5,T],[32,32,16,5,T]],
+      board: [[10,12,36,16,T],[4,17,4,6,C],[48,17,4,6,C],[14,5,6,4,C],[25,5,6,4,C],[36,5,6,4,C],[14,31,6,4,C],[36,31,6,4,C]],
+      theatre: [[6,4,44,5,C],[8,14,40,4,T],[8,22,40,4,T],[8,30,40,4,T]]
+    };
+    const lay = st.lay || 'u';
+    const layouts = [['u', en ? 'U-shape' : 'រាងអក្សរ U'], ['round', en ? 'Round table' : 'តុមូល'], ['class', en ? 'Classroom' : 'ថ្នាក់រៀន'], ['board', en ? 'Boardroom' : 'តុប្រជុំវែង'], ['theatre', en ? 'Theatre' : 'រោងមហោស្រព']].map(([id, label]) => { const on = lay === id;
+      return { label, aria: on ? 'true' : 'false', bg: on ? '#F7F7FD' : '#FFFFFF', fg: on ? '#14147A' : '#3B434D', line: on ? '2px solid ' + accent : '1px solid #E3E7EA', pick: () => this.setState({ lay: id }),
+        dots: sh[id].map(([x, y, w, h, f]) => ({ x, y, w, h, f })) }; });
+    const kn = (n) => en ? String(n) : String(n).replace(/\d/g, d => '០១២៣៤៥៦៧៨៩'[d]);
+    const pq = st.port || {};
+    const portable = [['proj', en ? 'Projector' : 'ម៉ាស៊ីនបញ្ចាំង', 2], ['spk', en ? 'Portable speaker' : 'ឧបករណ៍បំពងសំឡេងចល័ត', 1], ['lap', en ? 'Laptop' : 'កុំព្យូទ័រយួរដៃ', 3]].map(([id, label, free]) => { const n = pq[id] || 0;
+      const set = (v) => this.setState({ port: { ...pq, [id]: Math.max(0, Math.min(free, v)) } });
+      return { label, n: kn(n), hint: free === 0 ? (en ? 'None free at this time' : 'គ្មានទំនេរម៉ោងនេះ') : (en ? free + ' free at this time' : 'ទំនេរ ' + kn(free) + ' ម៉ោងនេះ'), hc: n >= free ? '#8F4510' : '#2F5E1D', minus: () => set(n - 1), plus: () => set(n + 1) }; });
+    const sec = st.sec !== false;
     const services = [['water', en ? 'Drinking water' : 'ទឹកសុទ្ធ', true], ['coffee', en ? 'Coffee / tea' : 'កាហ្វេ / តែ', true], ['mic', en ? 'Microphones' : 'មីក្រូ', true], ['plates', en ? 'Nameplates' : 'ស្លាកឈ្មោះ', false], ['banner', en ? 'Banner' : 'បដា', false], ['print', en ? 'Printed documents' : 'បោះពុម្ពឯកសារ', false]].map(([id, label, on]) => ({ label, box: on ? accent : '#FFFFFF', line: on ? '1.5px solid ' + accent : '1.5px solid #8A939E' }));
     const noApproval = st.format === 'online' || st.format === 'outside';
     const flow = noApproval
@@ -311,9 +347,12 @@ JS = r'''
       { k: en ? 'When' : 'ពេល', v: en ? 'Thu 3 Dec · 15:00–16:30' : 'ព្រហ ៣ ធ្នូ · 15:00–16:30' },
       { k: en ? 'Chair' : 'អធិបតី', v: en ? 'Director General' : 'នាយកវិទ្យាស្ថាន' },
       { k: en ? 'People' : 'អ្នកចូលរួម', v: en ? '12 NIS · 1 guest' : '១២ NIS · ភ្ញៀវ ១' },
-      { k: en ? 'Services' : 'សេវា', v: en ? 'Water, coffee, mic' : 'ទឹក កាហ្វេ មីក្រូ' }
+      { k: en ? 'Services' : 'សេវា', v: en ? 'Water, coffee, mic' : 'ទឹក កាហ្វេ មីក្រូ' },
+      { k: en ? 'Layout' : 'ការរៀបបន្ទប់', v: layouts.find(o => o.aria === 'true').label },
+      { k: en ? 'Borrowed' : 'សម្ភារៈចល័ត', v: portable.filter(q => q.n !== '0' && q.n !== '០').map(q => q.label + ' ' + q.n).join(', ') || (en ? 'None' : 'គ្មាន') }
     ];
-    const vals = { t, tabs, legend, hours, rows, levels, formats, types, repeats, equip, suggest, people, guests, layouts, services, flow, sum,
+    const vals = { t, tabs, legend, hours, rows, levels, formats, types, repeats, equip, suggest, people, guests, layouts, portable, services, flow, sum,
+      secAria: sec ? 'true' : 'false', secBox: sec ? accent : '#FFFFFF', secLine: sec ? '1.5px solid ' + accent : '1.5px solid #8A939E', toggleSec: () => this.setState({ sec: !sec }),
       tabBasic: st.tab === 'basic', tabPlace: st.tab === 'place', tabPeople: st.tab === 'people', tabPrep: st.tab === 'prep',
       multi: !!st.multi, toggleMulti: () => this.setState({ multi: !st.multi }), secret: st.level === 'secret',
       needRoom: st.format === 'room' || st.format === 'hybrid', needLink: st.format === 'online' || st.format === 'hybrid', outside: st.format === 'outside',
@@ -325,4 +364,4 @@ tj = tj.replace("].map(t =>", "].map(x => (en ? { ...x, label: { basic: '1 Basic
 JS = JS.replace("TABS_PLACEHOLDER", tj)
 
 print(page("Booking.dc.html", "Web Booking", MAIN, JS,
-           state="{ tab: 'basic', level: 'normal', format: 'room', multi: false, take: true, equip: { screen: true, mic: true } }", height=1500))
+           state="{ tab: 'basic', level: 'normal', format: 'room', multi: false, take: true, equip: { screen: true, mic: true }, lay: 'u', port: { proj: 1 }, sec: true }", height=1500))

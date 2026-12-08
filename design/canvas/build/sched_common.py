@@ -106,9 +106,25 @@ FORM_JS = r'''
     const tgNote = L('សារ ១៨:០០ «កម្មវិធីថ្ងៃស្អែក» ផ្ញើជារៀងរាល់ថ្ងៃ។ ពេលប្តូរថ្ងៃ ម៉ោង ទីកន្លែង លុប លើកពេល ឬចាត់តំណាង អ្នកពាក់ព័ន្ធទទួលដំណឹងភ្លាម។ សារ Bot មិនអាច forward បានទេ។',
       'A 18:00 "Tomorrow" summary is sent every day. When the date, time or place changes, or the entry is deleted, postponed or delegated, the people involved are told at once. Bot messages cannot be forwarded.');
     const scanLabel = scanned ? L('បានអានលិខិត · ស្កេនម្តងទៀត', 'Letter read · scan again') : L('ស្កេនលិខិតអញ្ជើញ (បំពេញស្វ័យប្រវត្តិ)', 'Scan the invitation letter (auto-fill)');
+    const RK = [['ddg', L('អគ្គនាយករងទាំងអស់', 'All Deputy DGs')], ['head', L('ប្រធាននាយកដ្ឋាន', 'Heads of department')], ['dhead', L('អនុប្រធាននាយកដ្ឋាន', 'Deputy heads')], ['staff', L('មន្ត្រីផ្សេងទៀត', 'Other staff')]];
+    const rkSel = st.ranks || {};
+    const ranks = RK.map(([id, label]) => { const v = !!rkSel[id];
+      return { label, aria: v ? 'true' : 'false', bg: v ? '#EBEBFA' : '#FFFFFF', fg: v ? '#14147A' : '#3B434D', line: v ? '#BFC0EC' : '#E3E7EA', toggle: () => this.setState({ ranks: { ...rkSel, [id]: !v } }) }; });
+    const leadersOnly = () => this.setState({ ranks: { ddg: true, head: true, dhead: true, staff: false } });
+    const ddgOnly = () => this.setState({ ranks: { ddg: true, head: false, dhead: false, staff: false } });
+    const kmn = (n) => L(String(n).replace(/\d/g, d => '០១២៣៤៥៦៧៨៩'[d]), String(n));
+    const nDept = Object.values(st.depts || {}).filter(Boolean).length;
+    const inDept = st.priv === 'dept';
+    const who = [L('អគ្គនាយក', 'the DG')];
+    if (rkSel.ddg) who.push(L('អគ្គនាយករងទាំងអស់', 'all Deputy DGs')); else if (inDept) who.push(L('អគ្គនាយករងដែលគ្រប់គ្រងនាយកដ្ឋានទាំងនោះ', 'the Deputy DGs over those departments'));
+    const lower = RK.slice(1).filter(([id]) => rkSel[id]).map(([, l]) => l);
+    if (lower.length) who.push(lower.join(L(' ', ', ')) + (inDept ? L(' ក្នុងនាយកដ្ឋាន ' + kmn(nDept) + ' ដែលជ្រើស', ' in the ' + nDept + ' chosen departments') : L(' ទាំងអស់ក្នុង NIS', ' across NIS')));
+    const whoSees = L('អ្នកមើលឃើញលម្អិត៖ ', 'Who sees the details: ') + who.join(L(' · ', ' · ')) + (rkSel.staff && !inDept ? L('។', '.') : L('។ អ្នកផ្សេងឃើញត្រឹម «រវល់»។', '. Everyone else sees only "Busy".'));
+    const rankVals = { ranks, leadersOnly, ddgOnly, whoSees, showRanks: st.priv !== 'sec',
+      rankH: L('តួនាទីដែលមើលឃើញ', 'Ranks that can see'), leadersLbl: L('ថ្នាក់ដឹកនាំប៉ុណ្ណោះ', 'Leaders only'), ddgLbl: L('អគ្គនាយករងប៉ុណ្ណោះ', 'Deputy DGs only') };
 '''
 
-FORM_VALS = "scanned, fb, scan, attachBox, attachLine, toggleAttach, copiedNote, hasCopied: !!st.copied, dayGroups, clashLine, warned, saveLabel, saveBg, save, placeSug, chairSug, reminders, tgNote, scanLabel"
+FORM_VALS = "...rankVals, scanned, fb, scan, attachBox, attachLine, toggleAttach, copiedNote, hasCopied: !!st.copied, dayGroups, clashLine, warned, saveLabel, saveBg, save, placeSug, chairSug, reminders, tgNote, scanLabel"
 SCHED_VALS = "filters, ranges, days, postponed, hasPost: postponed.length > 0, showHoliday, hfilters, history, pendNote, hasPend: pendN > 0, trash, isUp, isHist, isTrash"
 SCHED_STATE = "filter: 'all', range: 'all', view2: 'up', hf: 'all', att: {}, post: {}, resumed: false, restored: {}"
-FORM_STATE = "scanned: true, attach: false, warned: false, copied: '', rem: { '6': true, '60': true }"
+FORM_STATE = "ranks: { ddg: true, head: true, dhead: true, staff: true }, scanned: true, attach: false, warned: false, copied: '', rem: { '6': true, '60': true }"

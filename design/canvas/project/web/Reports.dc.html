@@ -96,6 +96,19 @@ a{color:#1A1A96}a:hover{color:#14147A}
     </div>
 
     <section style="background: #FFFFFF; border: 1px solid #E3E7EA; border-radius: 16px; padding: 20px 22px; display: flex; flex-direction: column; gap: 8px">
+      <h2 style="margin: 0; font-size: 17px; font-weight: 700">{{t.noShow}}</h2>
+      <p style="margin: 0; font-size: 13px; line-height: 1.7; color: #5B6470">{{t.noShowNote}}</p>
+      <div style="display: grid; grid-template-columns: 1.6fr 1.4fr 0.8fr 1.4fr 1fr; gap: 10px; font-size: 12.5px; font-weight: 600; color: #5B6470; padding: 4px 0"><span>{{t.nsWho}}</span><span>{{t.nsDept}}</span><span>{{t.nsCount}}</span><span>{{t.nsState}}</span><span></span></div>
+      <sc-for list="{{noShows}}" as="n" hint-placeholder-count="4">
+        <div style="display: grid; grid-template-columns: 1.6fr 1.4fr 0.8fr 1.4fr 1fr; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid #EEF1F3; font-size: 13.5px">
+          <span style="font-weight: 600">{{n.name}}</span><span>{{n.dept}}</span><span style="font-weight: 700; color: {{n.c}}">{{n.count}}</span>
+          <span style="display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 600; justify-self: start; background: {{n.bg}}; color: {{n.fg}}">{{n.state}}</span>
+          <sc-if value="{{n.canLift}}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{n.lift}}" style="min-height: 44px; padding: 0 16px; border: 1px solid #CDD3D8; border-radius: 10px; background: #FFFFFF; color: #14181F; text-decoration: none; font: inherit; font-size: 14px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 38px; padding: 0 12px; font-size: 13px">{{t.lift}}</button></sc-if>
+        </div>
+      </sc-for>
+    </section>
+
+    <section style="background: #FFFFFF; border: 1px solid #E3E7EA; border-radius: 16px; padding: 20px 22px; display: flex; flex-direction: column; gap: 8px">
       <h2 style="margin: 0; font-size: 17px; font-weight: 700">{{t.later}}</h2>
       <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px">
         <sc-for list="{{later}}" as="l" hint-placeholder-count="6"><div style="padding: 12px 14px; border: 1px dashed #CDD3D8; border-radius: 12px; font-size: 13.5px; line-height: 1.7"><strong style="display: block">{{l.k}}</strong><span style="color: #5B6470">{{l.v}}</span></div></sc-for>
@@ -133,11 +146,13 @@ class Component extends DCLogic {
     const t = en ? {
       title: 'Reports', sub: 'How rooms are used and how meetings go', period: 'Period', month: 'November 2026',
       phase: 'Phase 2', phaseNote: 'Reports come in Phase 2. This page shows the planned content so it can be agreed now.',
-      use: 'Room use (working hours)', byDept: 'Meetings by department', later: 'Also planned for Phase 2'
+      use: 'Room use (working hours)', byDept: 'Meetings by department', later: 'Also planned for Phase 2',
+      noShow: 'No-shows (last 30 days)', noShowNote: 'A no-show is a booking where nobody checked in within 15 minutes. After 3 in 30 days, that person\'s bookings need approval for 30 days. They are told by Telegram after the 2nd.', nsWho: 'Booked by', nsDept: 'Department', nsCount: 'No-shows', nsState: 'Status', lift: 'Lift limit'
     } : {
       title: 'របាយការណ៍', sub: 'ការប្រើប្រាស់បន្ទប់ និងដំណើរការកិច្ចប្រជុំ', period: 'រយៈពេល', month: 'វិច្ឆិកា ២០២៦',
       phase: 'ដំណាក់កាលទី ២', phaseNote: 'របាយការណ៍នឹងមកក្នុងដំណាក់កាលទី២។ ទំព័រនេះបង្ហាញខ្លឹមសារដែលគ្រោងទុក ដើម្បីឯកភាពឥឡូវ។',
-      use: 'អត្រាប្រើប្រាស់បន្ទប់ (ម៉ោងធ្វើការ)', byDept: 'ចំនួនកិច្ចប្រជុំតាមនាយកដ្ឋាន', later: 'មុខងារផ្សេងក្នុងដំណាក់កាលទី២'
+      use: 'អត្រាប្រើប្រាស់បន្ទប់ (ម៉ោងធ្វើការ)', byDept: 'ចំនួនកិច្ចប្រជុំតាមនាយកដ្ឋាន', later: 'មុខងារផ្សេងក្នុងដំណាក់កាលទី២',
+      noShow: 'ការកក់ហើយមិនមក (៣០ ថ្ងៃចុងក្រោយ)', noShowNote: 'ការកក់ហើយមិនមក គឺគ្មាននរណាចុះវត្តមានក្នុង ១៥ នាទី។ បើ ៣ ដងក្នុង ៣០ ថ្ងៃ ការកក់របស់អ្នកនោះត្រូវការអនុម័តរយៈពេល ៣០ ថ្ងៃ។ អ្នកនោះទទួលការព្រមានតាម Telegram ក្រោយលើកទី២។', nsWho: 'អ្នកកក់', nsDept: 'នាយកដ្ឋាន', nsCount: 'ចំនួនដង', nsState: 'ស្ថានភាព', lift: 'លុបកំហិត'
     };
     const kpis = [
       { label: en ? 'Meetings' : 'កិច្ចប្រជុំ', v: '១២៤', note: en ? '+12% on October' : '+១២% ធៀបតុលា', c: '#2F5E1D' },
@@ -156,7 +171,15 @@ class Component extends DCLogic {
       { k: 'ភ្ជាប់ Google / Outlook Calendar', v: 'កិច្ចប្រជុំបង្ហាញក្នុងប្រតិទិនផ្ទាល់ខ្លួន' }, { k: 'ផ្ទាំងតាមដានការងារ', v: 'ការងារហួសកំណត់ តាមនាយកដ្ឋាន និងអ្នកទទួលខុសត្រូវ' },
       { k: 'ដោះលែងបន្ទប់ស្វ័យប្រវត្តិ', v: 'បើគ្មាននរណាចុះវត្តមានក្រោយ ១៥ នាទី បន្ទប់ត្រូវដោះលែង' }, { k: 'បញ្ជីរង់ចាំ និងអេក្រង់មាត់ទ្វារ', v: 'ចុះឈ្មោះរង់ចាំបន្ទប់ដែលជាប់ អេក្រង់នៅមាត់ទ្វារបន្ទប់' }
     ];
-    const vals = { t, kpis, use, dept, later };
+    const NS = { lim: ['#FDE8E8', '#A3121A', en ? 'Needs approval until 4 Jan' : 'ត្រូវអនុម័ត ដល់ ៤ មករា'], warn: ['#FBEEE3', '#8F4510', en ? 'Warned' : 'បានព្រមាន'], ok: ['#EEF1F3', '#4B5563', en ? 'No limit' : 'គ្មានកំហិត'], lifted: ['#EAF3E5', '#2F5E1D', en ? 'Limit lifted by Admin' : 'Admin បានលុបកំហិត'] };
+    const lifted = st.lifted || {};
+    const noShows = [
+      { id: 'a', name: en ? 'Piseth' : 'ពិសិដ្ឋ', dept: en ? 'Economic Statistics' : 'ស្ថិតិសេដ្ឋកិច្ច', count: en ? '3' : '៣', k: 'lim' },
+      { id: 'b', name: en ? 'Sreymom' : 'ស្រីមុំ', dept: en ? 'ICT' : 'ព័ត៌មានវិទ្យា', count: en ? '2' : '២', k: 'warn' },
+      { id: 'c', name: en ? 'Kosal' : 'កុសល', dept: en ? 'Demographic Statistics' : 'ស្ថិតិប្រជាសាស្ត្រ', count: en ? '1' : '១', k: 'ok' }
+    ].map(n => { const k = lifted[n.id] ? 'lifted' : n.k;
+      return { ...n, bg: NS[k][0], fg: NS[k][1], state: NS[k][2], c: n.k === 'lim' ? '#A3121A' : '#14181F', canLift: k === 'lim', lift: () => this.setState({ lifted: { ...lifted, [n.id]: true } }) }; });
+    const vals = { t, kpis, use, dept, later, noShows };
 
     return Object.assign({ accent }, shell, vals);
   }

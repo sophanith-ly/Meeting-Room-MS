@@ -62,6 +62,12 @@ a{color:#1A1A96}a:hover{color:#14147A}
               <div style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{depts}}" as="d" hint-placeholder-count="5"><button type="button" aria-pressed="{{d.aria}}" onClick="{{d.toggle}}" style="min-height: 38px; padding: 0 12px; border-radius: 999px; border: 1px solid {{d.line}}; background: {{d.bg}}; color: {{d.fg}}; font: inherit; font-size: 13px">{{d.label}}</button></sc-for></div>
               <button type="button" onClick="{{mine}}" style="align-self: flex-start; min-height: 36px; padding: 0 4px; border: 0; background: transparent; font: inherit; font-size: 13px; font-weight: 600; color: #1A1A96">ជ្រើសនាយកដ្ឋានដែលខ្ញុំគ្រប់គ្រង</button>
             </div></sc-if>
+      <sc-if value="{{showRanks}}" hint-placeholder-val="{{ true }}"><div style="display: flex; flex-direction: column; gap: 8px">
+              <span style="font-size: 13px; font-weight: 600">{{rankH}}</span>
+              <div style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{ranks}}" as="r" hint-placeholder-count="4"><button type="button" aria-pressed="{{r.aria}}" onClick="{{r.toggle}}" style="min-height: 44px; padding: 0 12px; border-radius: 999px; border: 1px solid {{r.line}}; background: {{r.bg}}; color: {{r.fg}}; font: inherit; font-size: 13px">{{r.label}}</button></sc-for></div>
+              <div style="display: flex; flex-wrap: wrap; gap: 4px 14px"><button type="button" onClick="{{leadersOnly}}" style="min-height: 44px; padding: 0 4px; border: 0; background: transparent; font: inherit; font-size: 13px; font-weight: 600; color: #1A1A96">{{leadersLbl}}</button><button type="button" onClick="{{ddgOnly}}" style="min-height: 44px; padding: 0 4px; border: 0; background: transparent; font: inherit; font-size: 13px; font-weight: 600; color: #1A1A96">{{ddgLbl}}</button></div>
+              <p role="status" style="margin: 0; padding: 8px 10px; border-radius: 10px; background: #F7F7FD; font-size: 12.5px; line-height: 1.7; color: #14147A">{{whoSees}}</p>
+            </div></sc-if>
       <p style="margin: 0; font-size: 12.5px; line-height: 1.7; color: #5B6470">{{privNote}}</p>
     </section>
 
@@ -104,7 +110,7 @@ a{color:#1A1A96}a:hover{color:#14147A}
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"accent": {"editor": "color", "default": "#1A1A96", "options": ["#1A1A96", "#3E7B27", "#A65015", "#0077B6"]}, "$preview": {"width": 390, "height": 844}}'>
 class Component extends DCLogic {
-  constructor(props) { super(props); this.state = { type: 'EX', priv: 'dept', depts: { eco: true, pop: true }, scanned: true, attach: false, warned: false, copied: '', rem: { '6': true, '60': true } }; }
+  constructor(props) { super(props); this.state = { type: 'EX', priv: 'dept', depts: { eco: true, pop: true }, ranks: { ddg: true, head: true, dhead: true, staff: true }, scanned: true, attach: false, warned: false, copied: '', rem: { '6': true, '60': true } }; }
   renderVals() {
     const accent = this.props.accent ?? '#1A1A96';
     const st = this.state;
@@ -144,6 +150,22 @@ class Component extends DCLogic {
     const tgNote = L('សារ ១៨:០០ «កម្មវិធីថ្ងៃស្អែក» ផ្ញើជារៀងរាល់ថ្ងៃ។ ពេលប្តូរថ្ងៃ ម៉ោង ទីកន្លែង លុប លើកពេល ឬចាត់តំណាង អ្នកពាក់ព័ន្ធទទួលដំណឹងភ្លាម។ សារ Bot មិនអាច forward បានទេ។',
       'A 18:00 "Tomorrow" summary is sent every day. When the date, time or place changes, or the entry is deleted, postponed or delegated, the people involved are told at once. Bot messages cannot be forwarded.');
     const scanLabel = scanned ? L('បានអានលិខិត · ស្កេនម្តងទៀត', 'Letter read · scan again') : L('ស្កេនលិខិតអញ្ជើញ (បំពេញស្វ័យប្រវត្តិ)', 'Scan the invitation letter (auto-fill)');
+    const RK = [['ddg', L('អគ្គនាយករងទាំងអស់', 'All Deputy DGs')], ['head', L('ប្រធាននាយកដ្ឋាន', 'Heads of department')], ['dhead', L('អនុប្រធាននាយកដ្ឋាន', 'Deputy heads')], ['staff', L('មន្ត្រីផ្សេងទៀត', 'Other staff')]];
+    const rkSel = st.ranks || {};
+    const ranks = RK.map(([id, label]) => { const v = !!rkSel[id];
+      return { label, aria: v ? 'true' : 'false', bg: v ? '#EBEBFA' : '#FFFFFF', fg: v ? '#14147A' : '#3B434D', line: v ? '#BFC0EC' : '#E3E7EA', toggle: () => this.setState({ ranks: { ...rkSel, [id]: !v } }) }; });
+    const leadersOnly = () => this.setState({ ranks: { ddg: true, head: true, dhead: true, staff: false } });
+    const ddgOnly = () => this.setState({ ranks: { ddg: true, head: false, dhead: false, staff: false } });
+    const kmn = (n) => L(String(n).replace(/\d/g, d => '០១២៣៤៥៦៧៨៩'[d]), String(n));
+    const nDept = Object.values(st.depts || {}).filter(Boolean).length;
+    const inDept = st.priv === 'dept';
+    const who = [L('អគ្គនាយក', 'the DG')];
+    if (rkSel.ddg) who.push(L('អគ្គនាយករងទាំងអស់', 'all Deputy DGs')); else if (inDept) who.push(L('អគ្គនាយករងដែលគ្រប់គ្រងនាយកដ្ឋានទាំងនោះ', 'the Deputy DGs over those departments'));
+    const lower = RK.slice(1).filter(([id]) => rkSel[id]).map(([, l]) => l);
+    if (lower.length) who.push(lower.join(L(' ', ', ')) + (inDept ? L(' ក្នុងនាយកដ្ឋាន ' + kmn(nDept) + ' ដែលជ្រើស', ' in the ' + nDept + ' chosen departments') : L(' ទាំងអស់ក្នុង NIS', ' across NIS')));
+    const whoSees = L('អ្នកមើលឃើញលម្អិត៖ ', 'Who sees the details: ') + who.join(L(' · ', ' · ')) + (rkSel.staff && !inDept ? L('។', '.') : L('។ អ្នកផ្សេងឃើញត្រឹម «រវល់»។', '. Everyone else sees only "Busy".'));
+    const rankVals = { ranks, leadersOnly, ddgOnly, whoSees, showRanks: st.priv !== 'sec',
+      rankH: L('តួនាទីដែលមើលឃើញ', 'Ranks that can see'), leadersLbl: L('ថ្នាក់ដឹកនាំប៉ុណ្ណោះ', 'Leaders only'), ddgLbl: L('អគ្គនាយករងប៉ុណ្ណោះ', 'Deputy DGs only') };
     const types = segOf('type', [['IN', 'ក្នុង'], ['EX', 'ខាងក្រៅ'], ['ON', 'អនឡាញ'], ['PB', 'ផ្ទាល់ខ្លួន']]);
     const privacy = segOf('priv', [['pub', 'ផ្ទៃក្នុង'], ['dept', 'នាយកដ្ឋានជ្រើស'], ['sec', 'សម្ងាត់']]);
     const DL = [['adm', (false) ? 'Admin & Finance' : 'រដ្ឋបាល និងហិរញ្ញវត្ថុ'], ['eco', (false) ? 'Economic Statistics' : 'ស្ថិតិសេដ្ឋកិច្ច'], ['pop', (false) ? 'Demographic Statistics' : 'ស្ថិតិប្រជាសាស្ត្រ'], ['soc', (false) ? 'Social Statistics' : 'ស្ថិតិសង្គម'], ['ict', (false) ? 'ICT' : 'ព័ត៌មានវិទ្យា']];
@@ -154,7 +176,7 @@ class Component extends DCLogic {
     const privNote = { pub: 'បុគ្គលិក NIS ទាំងអស់ឃើញប្រធានបទ និងម៉ោង។', dept: 'មានតែនាយកដ្ឋានដែលបានជ្រើស ទើបឃើញលម្អិត។ អគ្គនាយក និងអគ្គនាយករងដែលគ្រប់គ្រងនាយកដ្ឋានទាំងនោះ ឃើញជានិច្ច។', sec: 'អ្នកដទៃឃើញត្រឹម «រវល់»។ អ្នកមានសិទ្ធិមើលព័ត៌មានឯកជន ទើបឃើញលម្អិត។' }[st.priv];
     const guests = [{ h: 'ឯកឧត្តម', n: 'រដ្ឋលេខាធិការ ក្រសួងផែនការ' }, { h: 'លោក', n: 'ប្រធាននាយកដ្ឋានផែនការ' }];
     const check = ['យកសៀវភៅស្ថិតិប្រចាំឆ្នាំ', 'រៀបចំមតិសំខាន់ៗ ៣ ចំណុច', 'បញ្ជាក់អ្នកបើកបរ 13:15'];
-    const vals = { types, privacy, privNote, depts, mine, guests, check, qr: qrOf(59), scanned, fb, scan, attachBox, attachLine, toggleAttach, copiedNote, hasCopied: !!st.copied, dayGroups, clashLine, warned, saveLabel, saveBg, save, placeSug, chairSug, reminders, tgNote, scanLabel,
+    const vals = { types, privacy, privNote, depts, mine, guests, check, qr: qrOf(59), ...rankVals, scanned, fb, scan, attachBox, attachLine, toggleAttach, copiedNote, hasCopied: !!st.copied, dayGroups, clashLine, warned, saveLabel, saveBg, save, placeSug, chairSug, reminders, tgNote, scanLabel,
       deptOnly: st.priv === 'dept', isExternal: st.type === 'EX', isOnline: st.type === 'ON' };
     return Object.assign({ accent, tabbar }, vals);
   }

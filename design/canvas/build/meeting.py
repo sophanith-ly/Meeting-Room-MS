@@ -51,6 +51,11 @@ MAIN = '''    <a href="Dashboard.dc.html" style="align-self: flex-start; display
               <svg width="92" height="92" viewBox="-10 -10 230 230" role="img" aria-label="QR Google Map" style="flex: none; border: 1px solid #E3E7EA; border-radius: 8px"><sc-for list="{{qrMap}}" as="c" hint-placeholder-count="200"><rect x="{{c.x}}" y="{{c.y}}" width="10" height="10" fill="#14181F"></rect></sc-for></svg>
               <span style="font-size: 12.5px; line-height: 1.7; color: #3B434D">{{t.mapNote}}</span>
             </div>
+            <div style="display: flex; gap: 10px; align-items: flex-start; padding-top: 8px; border-top: 1px solid #EEF1F3">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2F5E1D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 2px"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><path d="m9 12 2 2 4-4"></path></svg>
+              <span style="flex: 1; font-size: 12.5px; line-height: 1.7; color: #3B434D"><strong style="display: block; color: #14181F">{{t.secH}}</strong>{{secText}}</span>
+              <button type="button" onClick="{{resendSec}}" style="''' + BTN_GHOST + '''; min-height: 40px; padding: 0 12px; font-size: 13px">{{t.resend}}</button>
+            </div>
           </section>
           <section style="''' + CARD + '''; display: flex; flex-direction: column; gap: 8px">
             <h2 style="''' + H3 + '''">{{t.changes}}</h2>
@@ -201,7 +206,7 @@ JS = r'''
     const en = st.lang === 'en';
     const t = en ? {
       back: 'Back', title: 'Weekly leadership meeting', card: 'Share guest card', edit: 'Edit', cancel: 'Cancel meeting',
-      replies: 'Replies', details: 'Invitation details', mapNote: 'Map QR is shown because an external guest is invited.', changes: 'Changes sent to attendees',
+      replies: 'Replies', details: 'Invitation details', mapNote: 'Map QR is shown because an external guest is invited.', secH: 'Security post informed', resend: 'Send again', changes: 'Changes sent to attendees',
       agenda: 'Agenda', copyPrev: 'Copy from last meeting', addItem: '+ Add item', sendAgenda: 'Send agenda now',
       over: 'The agenda runs 95 minutes but the room is booked for 90. Shorten an item or extend the booking.',
       cStart: 'Start', cTopic: 'Topic', cMin: 'Minutes', cPresenter: 'Presenter', cFiles: 'Files', carry: 'Carried over: unfinished task',
@@ -218,7 +223,7 @@ JS = r'''
       actNote: 'Owners get a Telegram message. Unfinished tasks appear on the next meeting\'s agenda.', cTask: 'Task', cOwner: 'Owner', cDue: 'Due', cState: 'Status'
     } : {
       back: 'ត្រលប់', title: 'ប្រជុំប្រចាំសប្តាហ៍ថ្នាក់ដឹកនាំ', card: 'ចែករំលែកកាតភ្ញៀវ', edit: 'កែប្រែ', cancel: 'បោះបង់កិច្ចប្រជុំ',
-      replies: 'ការឆ្លើយតប', details: 'ព័ត៌មានលិខិតអញ្ជើញ', mapNote: 'បង្ហាញ QR ផែនទី ព្រោះមានភ្ញៀវខាងក្រៅ។', changes: 'ការផ្លាស់ប្តូរដែលបានជូនដំណឹង',
+      replies: 'ការឆ្លើយតប', details: 'ព័ត៌មានលិខិតអញ្ជើញ', mapNote: 'បង្ហាញ QR ផែនទី ព្រោះមានភ្ញៀវខាងក្រៅ។', secH: 'បានជូនដំណឹងប៉ុស្តិ៍សន្តិសុខ', resend: 'ផ្ញើម្តងទៀត', changes: 'ការផ្លាស់ប្តូរដែលបានជូនដំណឹង',
       agenda: 'របៀបវារៈ', copyPrev: 'ចម្លងពីកិច្ចប្រជុំមុន', addItem: '+ បន្ថែមចំណុច', sendAgenda: 'ផ្ញើរបៀបវារៈឥឡូវ',
       over: 'របៀបវារៈប្រើ ៩៥ នាទី តែបន្ទប់កក់ត្រឹម ៩០ នាទី។ សូមបន្ថយចំណុចណាមួយ ឬពន្យារការកក់។',
       cStart: 'ម៉ោង', cTopic: 'ប្រធានបទ', cMin: 'នាទី', cPresenter: 'អ្នកធ្វើបទបង្ហាញ', cFiles: 'ឯកសារ', carry: 'ពីកិច្ចប្រជុំមុន៖ ការងារមិនទាន់រួច',
@@ -330,7 +335,10 @@ TABS_PLACEHOLDER
       { task: en ? 'Send room budget to the DG' : 'ផ្ញើថវិកាបន្ទប់ជូននាយក', owner: en ? 'Dara' : 'ដារ៉ា', due: en ? '30 Nov' : '៣០ វិច្ឆិកា', k: 'late' },
       { task: en ? 'Share census slides with provinces' : 'ចែកស្លាយជំរឿនទៅខេត្ត', owner: en ? 'Rathana' : 'រតនា', due: en ? '2 Dec' : '២ ធ្នូ', k: 'done' }
     ].map(a => ({ ...a, bg: XS[a.k][0], fg: XS[a.k][1], state: XS[a.k][2] }));
-    const vals = { t, tabs, badges, facts, rsvp, invitees, details, changes, qrMap, agenda, attStats, att, steps, minItems, recipients, versions, files, acts,
+    const secText = st.secAgain ? (en ? 'Guest list sent again just now: Ms. Anna Lee (UNFPA), arriving 10:15, Mekong room.' : 'បានផ្ញើបញ្ជីភ្ញៀវម្តងទៀតឥឡូវនេះ៖ Ms. Anna Lee (UNFPA) មកដល់ 10:15 បន្ទប់មេគង្គ។')
+      : (en ? 'Guest list sent by Telegram on 8 Dec, 16:00: Ms. Anna Lee (UNFPA), arriving 10:15, Mekong room.' : 'បានផ្ញើបញ្ជីភ្ញៀវតាម Telegram ៨ ធ្នូ 16:00៖ Ms. Anna Lee (UNFPA) មកដល់ 10:15 បន្ទប់មេគង្គ។');
+    const resendSec = () => this.setState({ secAgain: true });
+    const vals = { secText, resendSec, t, tabs, badges, facts, rsvp, invitees, details, changes, qrMap, agenda, attStats, att, steps, minItems, recipients, versions, files, acts,
       tInv: st.tab === 'inv', tAg: st.tab === 'ag', tAtt: st.tab === 'att', tMin: st.tab === 'min', tFiles: st.tab === 'files', tAct: st.tab === 'act',
       remind: () => this.setState({ reminded: true }), remindLabel: st.reminded ? (en ? 'Reminder sent to 3' : 'បានរំលឹក ៣ នាក់') : (en ? 'Remind 3 who have not replied' : 'រំលឹក ៣ នាក់ដែលមិនទាន់ឆ្លើយ'),
       canBack: ms > 0 && ms < 3, canNext: ms < 3, locked: ms === 3, nextLabel: nextLabels[Math.min(ms, 2)],

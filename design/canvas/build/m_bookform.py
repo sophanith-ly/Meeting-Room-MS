@@ -27,6 +27,7 @@ BODY = '''    ''' + backbar("ព័ត៌មានកិច្ចប្រជុ
       </sc-for>
       <div style="display: flex; gap: 8px"><button type="button" style="''' + BTN2 + '''; flex: 1; min-height: 42px; font-size: 13.5px">+ បុគ្គលិក NIS</button><button type="button" style="''' + BTN2 + '''; flex: 1; min-height: 42px; font-size: 13.5px">+ ភ្ញៀវខាងក្រៅ</button></div>
       <p style="margin: 0; font-size: 12.5px; color: #5B6470">សរុប ១២ នាក់ · ភ្ញៀវ ១ (UNFPA)</p>
+      <button type="button" onClick="{{sec.toggle}}" aria-pressed="{{sec.aria}}" style="display: flex; align-items: flex-start; gap: 10px; min-height: 44px; padding: 10px; border: 1px solid #E3E7EA; border-radius: 12px; background: #FFFFFF; font: inherit; text-align: left">''' + check("sec") + '''<span style="flex: 1"><span style="display: block; font-size: 13.5px; font-weight: 600">ផ្ញើបញ្ជីភ្ញៀវទៅប៉ុស្តិ៍សន្តិសុខ</span><span style="display: block; font-size: 12px; line-height: 1.6; color: #5B6470">ឈ្មោះ ស្ថាប័ន និងម៉ោងមកដល់ តាម Telegram មួយថ្ងៃមុន</span></span></button>
     </section>
 
     <section style="''' + SEC + '''">
@@ -40,6 +41,18 @@ BODY = '''    ''' + backbar("ព័ត៌មានកិច្ចប្រជុ
     <section style="''' + SEC + '''">
       <h2 style="''' + H2 + '''">ការរៀបចំ & សេវា</h2>
       <label style="''' + LABEL + '''">សម្លៀកបំពាក់<input type="text" value="ឯកសណ្ឋានផ្លូវការ" style="''' + INPUT + '''"></label>
+      <span style="font-size: 13px; font-weight: 600">ការរៀបបន្ទប់</span>
+      <div role="radiogroup" aria-label="ការរៀបបន្ទប់" style="display: flex; flex-wrap: wrap; gap: 8px"><sc-for list="{{layouts}}" as="o" hint-placeholder-count="5"><button type="button" role="radio" aria-checked="{{o.aria}}" onClick="{{o.pick}}" style="min-height: 44px; padding: 0 14px; border: {{o.line}}; border-radius: 999px; background: {{o.bg}}; color: {{o.fg}}; font: inherit; font-size: 13.5px; font-weight: 600">{{o.label}}</button></sc-for></div>
+      <span style="font-size: 13px; font-weight: 600">សម្ភារៈចល័ត (ខ្ចីពីក្រុមព័ត៌មានវិទ្យា)</span>
+      <sc-for list="{{portable}}" as="q" hint-placeholder-count="3">
+        <div style="display: flex; align-items: center; gap: 8px">
+          <span style="flex: 1; min-width: 0"><span style="display: block; font-size: 13.5px; font-weight: 600">{{q.label}}</span><span style="display: block; font-size: 12px; color: {{q.hc}}">{{q.hint}}</span></span>
+          <button type="button" onClick="{{q.minus}}" aria-label="បន្ថយ {{q.label}}" style="width: 44px; height: 44px; border: 1px solid #CDD3D8; border-radius: 10px; background: #FFFFFF; font: inherit; font-size: 18px">−</button>
+          <span style="width: 24px; text-align: center; font-weight: 700">{{q.n}}</span>
+          <button type="button" onClick="{{q.plus}}" aria-label="បន្ថែម {{q.label}}" style="width: 44px; height: 44px; border: 1px solid #CDD3D8; border-radius: 10px; background: #FFFFFF; font: inherit; font-size: 18px">+</button>
+        </div>
+      </sc-for>
+      <span style="font-size: 13px; font-weight: 600">សេវា</span>
       <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px">
         <sc-for list="{{services}}" as="v" hint-placeholder-count="6"><button type="button" onClick="{{v.toggle}}" aria-pressed="{{v.aria}}" style="display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 10px; border: 1px solid #E3E7EA; border-radius: 12px; background: #FFFFFF; font: inherit; font-size: 13.5px; text-align: left">''' + check("v") + '''{{v.label}}</button></sc-for>
       </div>
@@ -59,8 +72,17 @@ JS = SEG_JS + '''    const levels = segOf('level', [['normal', 'ធម្មត�
     ].map(p => ({ ...p, bg: R[p.k][0], fg: R[p.k][1], role: R[p.k][2] }));
     const agenda = [{ t: '15:00', topic: 'បើកកិច្ចប្រជុំ', m: '១០ នាទី' }, { t: '15:10', topic: 'បទបង្ហាញផែនការនាយកដ្ឋាន', m: '៥០ នាទី' }, { t: '16:00', topic: 'ឯកភាពអាទិភាព', m: '២០ នាទី' }];
     const sv = st.sv;
-    const services = [['water', 'ទឹកសុទ្ធ'], ['coffee', 'កាហ្វេ / តែ'], ['mic', 'មីក្រូ'], ['plate', 'ស្លាកឈ្មោះ'], ['table', 'រៀបតុ U'], ['banner', 'បដា']].map(([id, label]) => { const on = !!sv[id];
+    const services = [['water', 'ទឹកសុទ្ធ'], ['coffee', 'កាហ្វេ / តែ'], ['mic', 'មីក្រូ'], ['plate', 'ស្លាកឈ្មោះ'], ['print', 'បោះពុម្ពឯកសារ'], ['banner', 'បដា']].map(([id, label]) => { const on = !!sv[id];
       return { label, aria: on ? 'true' : 'false', box: on ? accent : '#FFFFFF', line: on ? '1.5px solid ' + accent : '1.5px solid #8A939E', toggle: () => this.setState({ sv: { ...sv, [id]: !on } }) }; });
-    const vals = { levels, secret: st.level === 'secret', people, agenda, services };
+    const lay = st.lay;
+    const layouts = [['u', 'រាងអក្សរ U'], ['round', 'តុមូល'], ['class', 'ថ្នាក់រៀន'], ['board', 'តុប្រជុំវែង'], ['theatre', 'រោងមហោស្រព']].map(([id, label]) => { const on = lay === id;
+      return { label, aria: on ? 'true' : 'false', bg: on ? '#EBEBFA' : '#FFFFFF', fg: on ? '#14147A' : '#3B434D', line: on ? '2px solid ' + accent : '1px solid #E3E7EA', pick: () => this.setState({ lay: id }) }; });
+    const kn = (n) => String(n).replace(/\\d/g, d => '០១២៣៤៥៦៧៨៩'[d]);
+    const pq = st.port;
+    const portable = [['proj', 'ម៉ាស៊ីនបញ្ចាំង', 2], ['spk', 'ឧបករណ៍បំពងសំឡេង', 1], ['lap', 'កុំព្យូទ័រយួរដៃ', 3]].map(([id, label, free]) => { const n = pq[id] || 0;
+      const set = (v) => this.setState({ port: { ...pq, [id]: Math.max(0, Math.min(free, v)) } });
+      return { label, n: kn(n), hint: 'ទំនេរ ' + kn(free) + ' ម៉ោងនេះ', hc: n >= free ? '#8F4510' : '#2F5E1D', minus: () => set(n - 1), plus: () => set(n + 1) }; });
+    const sec = { aria: st.sec ? 'true' : 'false', box: st.sec ? accent : '#FFFFFF', line: st.sec ? '1.5px solid ' + accent : '1.5px solid #8A939E', toggle: () => this.setState({ sec: !st.sec }) };
+    const vals = { levels, secret: st.level === 'secret', people, agenda, services, layouts, portable, sec };
 '''
-print(screen("BookForm.dc.html", "App Booking Form", BODY, JS, state="{ level: 'normal', sv: { water: true, coffee: true, mic: true } }", bottom=BOTTOM))
+print(screen("BookForm.dc.html", "App Booking Form", BODY, JS, state="{ level: 'normal', sv: { water: true, coffee: true, mic: true }, lay: 'u', port: { proj: 1 }, sec: true }", bottom=BOTTOM))

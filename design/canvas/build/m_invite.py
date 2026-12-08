@@ -33,6 +33,19 @@ BODY = '''    ''' + backbar("លិខិតអញ្ជើញ", "Schedule.dc.ht
     </section>
 
     <section style="''' + SEC + '''">
+      <button type="button" onClick="{{toggleRep}}" aria-expanded="{{repAria}}" style="display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0; border: 0; background: transparent; font: inherit; text-align: left; color: #14181F"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#8F4510" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h16.9a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01"></path></svg><span style="flex: 1; font-size: 15px; font-weight: 700">រាយការណ៍បញ្ហាបន្ទប់</span><span style="font-size: 12.5px; color: #5B6470">{{repHint}}</span></button>
+      <sc-if value="{{repOpen}}" hint-placeholder-val="{{ false }}">
+        <div style="display: flex; flex-direction: column; gap: 10px">
+          <div role="radiogroup" aria-label="ប្រភេទបញ្ហា" style="display: flex; flex-wrap: wrap; gap: 8px"><sc-for list="{{kinds}}" as="k" hint-placeholder-count="5"><button type="button" role="radio" aria-checked="{{k.aria}}" onClick="{{k.pick}}" style="min-height: 44px; padding: 0 12px; border: {{k.line}}; border-radius: 999px; background: {{k.bg}}; color: {{k.fg}}; font: inherit; font-size: 13px; font-weight: 600">{{k.label}}</button></sc-for></div>
+          <label style="''' + LABEL + '''">ពិពណ៌នាខ្លី<textarea rows="2" style="''' + INPUT + '''; padding: 10px 12px; line-height: 1.7">ម៉ាស៊ីនត្រជាក់មិនត្រជាក់ ខាងក្រោយបន្ទប់</textarea></label>
+          <div style="display: flex; gap: 8px"><button type="button" style="''' + BTN2 + '''; flex: 1; min-height: 44px; font-size: 13.5px">ថតរូប</button><button type="button" onClick="{{sendRep}}" style="''' + BTN + '''; flex: 1; min-height: 44px; font-size: 13.5px">ផ្ញើទៅ Admin</button></div>
+          <p style="margin: 0; font-size: 12px; line-height: 1.7; color: #5B6470">Admin បញ្ជូនទៅក្រុមជួសជុល ហើយអ្នកទទួលដំណឹងតាម Telegram ពេលជួសជុលរួច។</p>
+        </div>
+      </sc-if>
+      <sc-if value="{{repSent}}" hint-placeholder-val="{{ false }}"><p role="status" style="margin: 0; padding: 10px 12px; border-radius: 12px; background: #EAF3E5; color: #2F5E1D; font-size: 13.5px; font-weight: 600">បានផ្ញើ · បន្ទប់មេគង្គ · {{repKind}}</p></sc-if>
+    </section>
+
+    <section style="''' + SEC + '''">
       <h2 style="''' + H2 + '''">របៀបវារៈ & ឯកសារ</h2>
       <sc-for list="{{agenda}}" as="a" hint-placeholder-count="3"><div style="display: grid; grid-template-columns: 46px 1fr; gap: 8px; font-size: 13.5px; line-height: 1.6"><strong>{{a.t}}</strong><span>{{a.topic}}</span></div></sc-for>
       <a href="#" style="display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; border: 1px solid #E3E7EA; border-radius: 12px; text-decoration: none; color: #14181F; font-size: 13.5px"><span style="''' + CHIP + '''; background: #FDE8E8; color: #A3121A">PDF</span>កម្មវិធីសហប្រតិបត្តិការ ២០២៧.pdf</a>
@@ -56,6 +69,11 @@ JS = QR_JS + '''    const rows = [
     const rsvp = [['yes', 'ចូលរួម'], ['no', 'បដិសេធ'], ['del', 'ចាត់តំណាង']].map(([id, label]) => { const on = st.rsvp === id;
       return { label, aria: on ? 'true' : 'false', line: on ? C[id][0] : '#CDD3D8', bg: on ? C[id][1] : '#FFFFFF', fg: on ? C[id][2] : '#14181F', pick: () => this.setState({ rsvp: id }) }; });
     const sentText = { yes: 'បានឆ្លើយតប៖ ចូលរួម · អ្នករៀបចំបានទទួលដំណឹង', no: 'បានបដិសេធ ជាមួយមូលហេតុ', del: 'បានចាត់តំណាង · រតនា ទទួល QR' }[st.rsvp] || '';
-    const vals = { rows, agenda, rsvp, myqr: qrOf(211), mapqr: qrOf(131), isNo: st.rsvp === 'no', isDel: st.rsvp === 'del', sent: !!st.rsvp, sentText };
+    const rk = st.rk;
+    const kinds = [['ac', 'ម៉ាស៊ីនត្រជាក់'], ['light', 'ភ្លើង'], ['screen', 'អេក្រង់ / ម៉ាស៊ីនបញ្ចាំង'], ['sound', 'សំឡេង / មីក្រូ'], ['other', 'ផ្សេងៗ']].map(([id, label]) => { const on = rk === id;
+      return { label, aria: on ? 'true' : 'false', bg: on ? '#EBEBFA' : '#FFFFFF', fg: on ? '#14147A' : '#3B434D', line: on ? '2px solid ' + accent : '1px solid #E3E7EA', pick: () => this.setState({ rk: id }) }; });
+    const rep = { repOpen: !!st.rep && !st.repSent, repAria: st.rep ? 'true' : 'false', repHint: st.repSent ? 'បានផ្ញើ' : 'ម៉ាស៊ីនត្រជាក់ ភ្លើង ...', toggleRep: () => this.setState({ rep: !st.rep, repSent: false }),
+      repSent: !!st.repSent, repKind: kinds.find(k => k.aria === 'true').label, sendRep: () => this.setState({ repSent: true, rep: false }) };
+    const vals = { ...rep, kinds, rows, agenda, rsvp, myqr: qrOf(211), mapqr: qrOf(131), isNo: st.rsvp === 'no', isDel: st.rsvp === 'del', sent: !!st.rsvp, sentText };
 '''
-print(screen("Invitation.dc.html", "App Invitation", BODY, JS, state="{ rsvp: '' }", bottom=BOTTOM))
+print(screen("Invitation.dc.html", "App Invitation", BODY, JS, state="{ rsvp: '', rep: false, rk: 'ac', repSent: false }", bottom=BOTTOM))

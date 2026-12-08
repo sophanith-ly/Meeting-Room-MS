@@ -117,7 +117,7 @@ a{color:#1A1A96}a:hover{color:#14147A}
       <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
         <section style="flex: 1 1 460px; min-width: 0; background: #FFFFFF; border: 1px solid #E3E7EA; border-radius: 16px; padding: 20px 22px; display: flex; flex-direction: column; gap: 4px">
           <h2 style="margin: 0; font-size: 17px; font-weight: 700">{{t.rulesH}}</h2>
-          <sc-for list="{{settings}}" as="s" hint-placeholder-count="8">
+          <sc-for list="{{settings}}" as="s" hint-placeholder-count="11">
             <div style="display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid #EEF1F3">
               <span style="flex: 1; min-width: 0"><span style="display: block; font-size: 14.5px; font-weight: 600">{{s.k}}</span><span style="display: block; font-size: 12.5px; color: #5B6470; line-height: 1.6">{{s.hint}}</span></span>
               <input type="text" value="{{s.v}}" aria-label="{{s.k}}" style="min-height: 44px; box-sizing: border-box; padding: 0 12px; border: 1px solid #CDD3D8; border-radius: 10px; font: inherit; font-size: 14.5px; font-weight: 400; background: #FFFFFF; color: #14181F; width: 100%; width: 110px; text-align: right">
@@ -138,6 +138,38 @@ a{color:#1A1A96}a:hover{color:#14147A}
           <button type="button" style="min-height: 44px; padding: 0 16px; border: 1px solid #CDD3D8; border-radius: 10px; background: #FFFFFF; color: #14181F; text-decoration: none; font: inherit; font-size: 14px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 8px; margin-top: 8px; align-self: flex-start">{{t.addApprover}}</button>
         </section>
       </div>
+    </sc-if>
+
+    <sc-if value="{{tIssues}}" hint-placeholder-val="{{ false }}">
+      <section style="background: #FFFFFF; border: 1px solid #E3E7EA; border-radius: 16px; padding: 20px 22px; display: flex; flex-direction: column; gap: 4px">
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px"><h2 style="margin: 0; font-size: 17px; font-weight: 700; flex: 1">{{t.issues}}</h2><span style="display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 600; background: #FBEEE3; color: #8F4510">{{openCount}}</span></div>
+        <p style="margin: 0 0 6px; font-size: 13px; color: #5B6470; line-height: 1.7">{{t.issNote}}</p>
+        <sc-for list="{{issues}}" as="i" hint-placeholder-count="4">
+          <div style="display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid #EEF1F3; flex-wrap: wrap">
+            <span style="flex: 1 1 300px; min-width: 0"><span style="display: block; font-size: 14.5px; font-weight: 600">{{i.room}} · {{i.what}}</span><span style="display: block; font-size: 12.5px; color: #5B6470; line-height: 1.6">{{i.who}} · {{i.when}}</span></span>
+            <span style="display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 600; background: {{i.bg}}; color: {{i.fg}}">{{i.state}}</span>
+            <sc-if value="{{i.canSend}}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{i.send}}" style="min-height: 44px; padding: 0 18px; border: 0; border-radius: 10px; background: {{accent}}; color: #FFFFFF; text-decoration: none; font: inherit; font-size: 15px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px">{{t.sendMaint}}</button></sc-if>
+            <sc-if value="{{i.canFix}}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{i.fix}}" style="min-height: 44px; padding: 0 16px; border: 1px solid #CDD3D8; border-radius: 10px; background: #FFFFFF; color: #14181F; text-decoration: none; font: inherit; font-size: 14px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px">{{t.markFixed}}</button></sc-if>
+            <sc-if value="{{i.canSend}}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{i.block}}" style="min-height: 44px; padding: 0 16px; border: 1px solid #CDD3D8; border-radius: 10px; background: #FFFFFF; color: #14181F; text-decoration: none; font: inherit; font-size: 14px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px">{{t.blockRoom}}</button></sc-if>
+          </div>
+        </sc-for>
+      </section>
+    </sc-if>
+
+    <sc-if value="{{tEquip}}" hint-placeholder-val="{{ false }}">
+      <section style="background: #FFFFFF; border: 1px solid #E3E7EA; border-radius: 16px; padding: 20px 22px; display: flex; flex-direction: column; gap: 4px">
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px"><h2 style="margin: 0; font-size: 17px; font-weight: 700; flex: 1">{{t.equipH}}</h2><button type="button" style="min-height: 44px; padding: 0 18px; border: 0; border-radius: 10px; background: {{accent}}; color: #FFFFFF; text-decoration: none; font: inherit; font-size: 15px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px">{{t.addItem}}</button></div>
+        <p style="margin: 0 0 6px; font-size: 13px; color: #5B6470; line-height: 1.7">{{t.equipNote}}</p>
+        <div style="display: grid; grid-template-columns: 1.4fr 0.7fr 0.7fr 2fr; gap: 10px; font-size: 12.5px; font-weight: 600; color: #5B6470; padding: 4px 0"><span>{{t.item}}</span><span>{{t.total}}</span><span>{{t.freeNow}}</span><span>{{t.inUse}}</span></div>
+        <sc-for list="{{portable}}" as="q" hint-placeholder-count="3">
+          <div style="display: grid; grid-template-columns: 1.4fr 0.7fr 0.7fr 2fr; gap: 10px; align-items: center; padding: 10px 0; border-top: 1px solid #EEF1F3; font-size: 14px">
+            <span style="font-weight: 600">{{q.name}}<span style="display: block; font-size: 12px; font-weight: 400; color: #5B6470">{{q.code}}</span></span>
+            <span>{{q.total}}</span>
+            <span style="display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 600; justify-self: start; background: {{q.bg}}; color: {{q.fg}}">{{q.free}}</span>
+            <span style="font-size: 13px; color: #3B434D; line-height: 1.6">{{q.use}}</span>
+          </div>
+        </sc-for>
+      </section>
     </sc-if>
 
     <sc-if value="{{tHolidays}}" hint-placeholder-val="{{ false }}">
@@ -180,25 +212,25 @@ class Component extends DCLogic {
 
     const en = st.lang === 'en';
     const t = en ? {
-      title: 'Rooms & settings', sub: 'Admin only: rooms, room blocks, booking rules and holidays', edit: 'Edit',
+      title: 'Rooms & settings', sub: 'Admin only: rooms, problems, equipment, booking rules and holidays', edit: 'Edit',
       qrNote: 'Map QR is made from the room\'s Map link and printed on invitations.', newRoom: 'Add a room', fName: 'Room name', phName: 'e.g. Angkor',
       fFloor: 'Floor', fSeats: 'Seats', fEquip: 'Equipment', fMap: 'Google Map link', mapNote: 'The QR code is created automatically from this link.',
       fRule: 'Who can book', save: 'Save room', blocks: 'Room blocks', addBlock: '+ Block a room',
       blockNote: 'Blocked rooms cannot be booked. People with bookings in that time are told and offered other rooms.',
-      rulesH: 'Booking rules', approvers: 'Approvers', apNote: 'Every booking needs approval except for the Chairman and the Director General. An approver can never approve their own booking.',
+      rulesH: 'Booking rules', issues: 'Room problems', issNote: 'Reported by staff from the room page, the invitation or the QR at the door. Admin sends them to the maintenance team by Telegram; the reporter is told when it is fixed.', sendMaint: 'Send to maintenance', markFixed: 'Mark fixed', blockRoom: 'Block room', equipH: 'Portable equipment', addItem: '+ Add item', equipNote: 'Borrowed with a booking. ICT brings items to the room and collects them after. Items under repair cannot be booked.', item: 'Item', total: 'Total', freeNow: 'Free now', inUse: 'Today', approvers: 'Approvers', apNote: 'Every booking needs approval except for the Chairman and the Director General. An approver can never approve their own booking.',
       addApprover: '+ Add approver', holidays: 'Public holidays 2027', importH: 'Import Excel, PDF or photo', copyH: 'Copy from last year', pasteH: 'Paste a list (one line each)', pasteEx: '14-15-16 April 2027 Khmer New Year', addH: '+ Add holiday',
       hNote: 'Bookings are closed on these days, and everyone sees them in schedules, calendars, forms and Telegram. Lunar calendar holidays are entered by the Admin each year from the sub-decree; please check the list. Imported lists are shown for review before saving.'
     } : {
-      title: 'បន្ទប់ & ការកំណត់', sub: 'សម្រាប់ Admin៖ បន្ទប់ ការបិទបន្ទប់ វិធានការកក់ និងថ្ងៃឈប់សម្រាក', edit: 'កែប្រែ',
+      title: 'បន្ទប់ & ការកំណត់', sub: 'សម្រាប់ Admin៖ បន្ទប់ បញ្ហា សម្ភារៈ វិធានការកក់ និងថ្ងៃឈប់សម្រាក', edit: 'កែប្រែ',
       qrNote: 'QR ផែនទីបង្កើតពីតំណ Map របស់បន្ទប់ ហើយបង្ហាញក្នុងលិខិតអញ្ជើញ។', newRoom: 'បង្កើតបន្ទប់ថ្មី', fName: 'ឈ្មោះបន្ទប់', phName: 'ឧ. អង្គរ',
       fFloor: 'ជាន់', fSeats: 'ចំនួនកៅអី', fEquip: 'ឧបករណ៍', fMap: 'តំណ Google Map', mapNote: 'QR នឹងបង្កើតដោយស្វ័យប្រវត្តិពីតំណនេះ។',
       fRule: 'អ្នកដែលអាចកក់', save: 'រក្សាទុកបន្ទប់', blocks: 'ការបិទបន្ទប់', addBlock: '+ បិទបន្ទប់',
       blockNote: 'បន្ទប់ដែលបិទ មិនអាចកក់បានទេ។ អ្នកដែលមានការកក់ក្នុងពេលនោះ នឹងទទួលការជូនដំណឹង និងបន្ទប់ផ្សេងដែលណែនាំ។',
-      rulesH: 'វិធានការកក់', approvers: 'អ្នកអនុម័ត', apNote: 'ការកក់ទាំងអស់ត្រូវការការអនុម័ត លើកលែងប្រធានក្រុមប្រឹក្សាភិបាល និងនាយកវិទ្យាស្ថាន។ អ្នកអនុម័តមិនអាចអនុម័តការកក់របស់ខ្លួនឯងបានទេ។',
+      rulesH: 'វិធានការកក់', issues: 'បញ្ហាបន្ទប់', issNote: 'បុគ្គលិករាយការណ៍ពីទំព័របន្ទប់ លិខិតអញ្ជើញ ឬ QR នៅមាត់ទ្វារ។ Admin បញ្ជូនទៅក្រុមជួសជុលតាម Telegram ហើយអ្នករាយការណ៍ទទួលដំណឹងពេលជួសជុលរួច។', sendMaint: 'បញ្ជូនទៅក្រុមជួសជុល', markFixed: 'ជួសជុលរួច', blockRoom: 'បិទបន្ទប់', equipH: 'សម្ភារៈចល័ត', addItem: '+ បន្ថែមសម្ភារៈ', equipNote: 'ខ្ចីជាមួយការកក់។ ក្រុមព័ត៌មានវិទ្យាយកមកដាក់ក្នុងបន្ទប់ ហើយយកត្រឡប់ក្រោយប្រជុំ។ សម្ភារៈកំពុងជួសជុល មិនអាចកក់បានទេ។', item: 'សម្ភារៈ', total: 'សរុប', freeNow: 'ទំនេរឥឡូវ', inUse: 'ថ្ងៃនេះ', approvers: 'អ្នកអនុម័ត', apNote: 'ការកក់ទាំងអស់ត្រូវការការអនុម័ត លើកលែងប្រធានក្រុមប្រឹក្សាភិបាល និងនាយកវិទ្យាស្ថាន។ អ្នកអនុម័តមិនអាចអនុម័តការកក់របស់ខ្លួនឯងបានទេ។',
       addApprover: '+ បន្ថែមអ្នកអនុម័ត', holidays: 'ថ្ងៃឈប់សម្រាកឆ្នាំ ២០២៧', importH: 'នាំចូល Excel, PDF ឬរូបថត', copyH: 'ចម្លងពីឆ្នាំមុន', pasteH: 'បិទភ្ជាប់បញ្ជី (មួយបន្ទាត់មួយថ្ងៃ)', pasteEx: '១៤-១៥-១៦ មេសា ២០២៧ ពិធីបុណ្យចូលឆ្នាំថ្មី', addH: '+ បន្ថែមថ្ងៃឈប់',
       hNote: 'មិនអាចកក់បន្ទប់នៅថ្ងៃទាំងនេះ ហើយអ្នកប្រើទាំងអស់ឃើញក្នុងកាលវិភាគ ប្រតិទិន ទម្រង់ និង Telegram។ ថ្ងៃបុណ្យតាមចន្ទគតិ Admin បញ្ចូលរៀងរាល់ឆ្នាំតាមអនុក្រឹត្យ សូមពិនិត្យបញ្ជីឡើងវិញ។ បញ្ជីដែលនាំចូល បង្ហាញឲ្យពិនិត្យមុនរក្សាទុក។'
     };
-    const tabs = [{ id: "rooms", label: "បន្ទប់ប្រជុំ" }, { id: "blocks", label: "ការបិទបន្ទប់" }, { id: "settings", label: "វិធាន & អ្នកអនុម័ត" }, { id: "holidays", label: "ថ្ងៃឈប់សម្រាក" }].map(x => (en ? { ...x, label: { rooms: 'Rooms', blocks: 'Room blocks', settings: 'Rules & approvers', holidays: 'Holidays' }[x.id] } : x)).map(t => { const on = st.tab === t.id; return { ...t, aria: on ? 'true' : 'false', bg: on ? '#FFFFFF' : 'transparent', fg: on ? '#14181F' : '#4B5563', weight: on ? 600 : 500, shadow: on ? '0 1px 2px rgba(20,24,31,0.1)' : 'none', pick: () => this.setState({ tab: t.id }) }; });
+    const tabs = [{ id: "rooms", label: "បន្ទប់ប្រជុំ" }, { id: "blocks", label: "ការបិទបន្ទប់" }, { id: "issues", label: "បញ្ហាបន្ទប់" }, { id: "equip", label: "សម្ភារៈចល័ត" }, { id: "settings", label: "វិធាន & អ្នកអនុម័ត" }, { id: "holidays", label: "ថ្ងៃឈប់សម្រាក" }].map(x => (en ? { ...x, label: { rooms: 'Rooms', blocks: 'Room blocks', issues: 'Room problems', equip: 'Portable equipment', settings: 'Rules & approvers', holidays: 'Holidays' }[x.id] } : x)).map(t => { const on = st.tab === t.id; return { ...t, aria: on ? 'true' : 'false', bg: on ? '#FFFFFF' : 'transparent', fg: on ? '#14181F' : '#4B5563', weight: on ? 600 : 500, shadow: on ? '0 1px 2px rgba(20,24,31,0.1)' : 'none', pick: () => this.setState({ tab: t.id }) }; });
 
     const qrOf = (seed) => { const out = []; let s = seed; for (let y = 0; y < 21; y++) for (let x = 0; x < 21; x++) {
       const finder = (x < 7 && y < 7) || (x > 13 && y < 7) || (x < 7 && y > 13);
@@ -228,6 +260,9 @@ class Component extends DCLogic {
       { k: en ? 'Approval reminder' : 'រំលឹកអ្នកអនុម័ត', hint: en ? 'Then the request goes to the backup approver' : 'បន្ទាប់មកបញ្ជូនទៅអ្នកអនុម័តបម្រុង', v: '4', unit: en ? 'hours' : 'ម៉ោង' },
       { k: en ? 'Urgent if meeting starts within' : 'បន្ទាន់ បើកិច្ចប្រជុំចាប់ផ្តើមក្នុង', hint: en ? 'Shows the "Urgent" flag to approvers' : 'បង្ហាញស្លាក «បន្ទាន់» ដល់អ្នកអនុម័ត', v: '24', unit: en ? 'hours' : 'ម៉ោង' },
       { k: en ? 'Late after' : 'ចាត់ទុកថាយឺត ក្រោយ', hint: en ? 'Minutes after the start time' : 'នាទីក្រោយម៉ោងចាប់ផ្តើម', v: '10', unit: en ? 'min' : 'នាទី' },
+      { k: en ? 'No-show if no check-in within' : 'ចាត់ទុកថាមិនមក បើមិនចុះវត្តមានក្នុង', hint: en ? 'The room is released for others' : 'បន្ទប់ត្រូវដោះលែងឲ្យអ្នកផ្សេងកក់', v: '15', unit: en ? 'min' : 'នាទី' },
+      { k: en ? 'No-show limit' : 'ចំនួនមិនមកអតិបរមា', hint: en ? 'Times in 30 days before the limit applies' : 'ចំនួនដងក្នុង ៣០ ថ្ងៃ មុនពេលដាក់កំហិត', v: '3', unit: en ? 'times' : 'ដង' },
+      { k: en ? 'Then bookings need approval for' : 'បន្ទាប់មក ការកក់ត្រូវការអនុម័តរយៈពេល', hint: en ? 'Applies even to people who normally book without approval; Admin can lift it' : 'អនុវត្តទោះអ្នកធម្មតាមិនត្រូវការអនុម័ត Admin អាចលុបចោលបាន', v: '30', unit: en ? 'days' : 'ថ្ងៃ' },
       { k: en ? 'Daily summary' : 'សារសង្ខេបប្រចាំថ្ងៃ', hint: en ? 'Sent by Telegram every day' : 'ផ្ញើតាម Telegram រៀងរាល់ថ្ងៃ', v: '06:00', unit: '' },
       { k: en ? 'Backups kept' : 'រក្សាទុកការបម្រុងទុក', hint: en ? 'Automatic backup every day' : 'បម្រុងទុកស្វ័យប្រវត្តិរៀងរាល់ថ្ងៃ', v: '30', unit: en ? 'days' : 'ថ្ងៃ' }
     ];
@@ -245,8 +280,25 @@ class Component extends DCLogic {
       ['១ មករា', 'ទិវាចូលឆ្នាំសកល'], ['៧ មករា', 'ទិវាជ័យជម្នះលើរបបប្រល័យពូជសាសន៍'], ['៨ មីនា', 'ទិវានារីអន្តរជាតិ'], ['១៤–១៦ មេសា', 'ពិធីបុណ្យចូលឆ្នាំខ្មែរ (ពិនិត្យថ្ងៃ)'],
       ['១ ឧសភា', 'ទិវាពលកម្មអន្តរជាតិ'], ['១៤ ឧសភា', 'ព្រះរាជពិធីបុណ្យចម្រើនព្រះជន្ម'], ['២៤ កញ្ញា', 'ទិវាប្រកាសរដ្ឋធម្មនុញ្ញ'], ['២៩ តុលា', 'ព្រះរាជពិធីគ្រងព្រះបរមរាជសម្បត្តិ'], ['៩ វិច្ឆិកា', 'ពិធីបុណ្យឯករាជ្យជាតិ'], ['ចន្ទគតិ', 'ភ្ជុំបិណ្ឌ អុំទូក វិសាខបូជា (Admin បញ្ចូលថ្ងៃ)']
     ]).map(([d, n]) => ({ d, n }));
-    const vals = { t, tabs, rooms, equipOpts, rules, blocks, settings, approvers, holidays,
-      tRooms: st.tab === 'rooms', tBlocks: st.tab === 'blocks', tSettings: st.tab === 'settings', tHolidays: st.tab === 'holidays' };
+    const IS = { new: ['#FBEEE3', '#8F4510', en ? 'New' : 'ថ្មី'], sent: ['#E3F2FA', '#005A8C', en ? 'With maintenance' : 'នៅក្រុមជួសជុល'], fixed: ['#EAF3E5', '#2F5E1D', en ? 'Fixed' : 'ជួសជុលរួច'], blocked: ['#EEF1F3', '#3B434D', en ? 'Room blocked' : 'បានបិទបន្ទប់'] };
+    const iss = st.iss || {};
+    const issues = [
+      { id: 'a', room: en ? 'Bayon' : 'បាយ័ន', what: en ? 'Air-con not cooling' : 'ម៉ាស៊ីនត្រជាក់មិនត្រជាក់', who: en ? 'Reported by Sokha' : 'រាយការណ៍ដោយ សុខា', when: en ? 'Today 09:20' : 'ថ្ងៃនេះ 09:20', s: 'new' },
+      { id: 'b', room: en ? 'Angkor' : 'អង្គរ', what: en ? 'Two ceiling lights out' : 'អំពូលពិដាន ២ ខូច', who: en ? 'Reported by Chanthy' : 'រាយការណ៍ដោយ ចាន់ធី', when: en ? 'Yesterday 15:40' : 'ម្សិលមិញ 15:40', s: 'sent' },
+      { id: 'c', room: en ? 'Mekong' : 'មេគង្គ', what: en ? 'Wireless mic battery weak' : 'ថ្មមីក្រូឥតខ្សែខ្សោយ', who: en ? 'Reported by Rathana' : 'រាយការណ៍ដោយ រតនា', when: en ? '2 Dec' : '២ ធ្នូ', s: 'fixed' },
+      { id: 'd', room: en ? 'Ta Prohm' : 'តាព្រហ្ម', what: en ? 'Air-con leaking water' : 'ម៉ាស៊ីនត្រជាក់លេចទឹក', who: en ? 'Reported by Dara' : 'រាយការណ៍ដោយ ដារ៉ា', when: en ? '30 Nov' : '៣០ វិច្ឆិកា', s: 'blocked' }
+    ].map(i => { const k = iss[i.id] || i.s; const set = (v) => () => this.setState({ iss: { ...iss, [i.id]: v } });
+      return { ...i, bg: IS[k][0], fg: IS[k][1], state: IS[k][2], canSend: k === 'new', canFix: k === 'sent' || k === 'blocked', send: set('sent'), fix: set('fixed'), block: set('blocked') }; });
+    const nOpen = issues.filter(i => i.canSend || i.canFix).length;
+    const openCount = en ? nOpen + ' open' : 'មិនទាន់ដោះស្រាយ ' + '០១២៣៤៥៦៧៨៩'[nOpen];
+    const QS = { ok: ['#EAF3E5', '#2F5E1D'], low: ['#FBEEE3', '#8F4510'] };
+    const portable = [
+      { name: en ? 'Projector' : 'ម៉ាស៊ីនបញ្ចាំង', code: 'PJ-01 … PJ-03', total: en ? '3' : '៣', free: en ? '2' : '២', k: 'ok', use: en ? 'PJ-02 · Angkor 15:00–16:30' : 'PJ-02 · អង្គរ 15:00–16:30' },
+      { name: en ? 'Portable speaker' : 'ឧបករណ៍បំពងសំឡេងចល័ត', code: 'SP-01, SP-02', total: en ? '2' : '២', free: en ? '1' : '១', k: 'low', use: en ? 'SP-02 under repair until 10 Dec' : 'SP-02 កំពុងជួសជុល ដល់ ១០ ធ្នូ' },
+      { name: en ? 'Laptop' : 'កុំព្យូទ័រយួរដៃ', code: 'LT-01 … LT-04', total: en ? '4' : '៤', free: en ? '3' : '៣', k: 'ok', use: en ? 'LT-01 · Bayon 14:00–16:00' : 'LT-01 · បាយ័ន 14:00–16:00' }
+    ].map(q => ({ ...q, bg: QS[q.k][0], fg: QS[q.k][1] }));
+    const vals = { t, tabs, issues, openCount, portable, rooms, equipOpts, rules, blocks, settings, approvers, holidays,
+      tRooms: st.tab === 'rooms', tBlocks: st.tab === 'blocks', tSettings: st.tab === 'settings', tHolidays: st.tab === 'holidays', tIssues: st.tab === 'issues', tEquip: st.tab === 'equip' };
 
     return Object.assign({ accent }, shell, vals);
   }

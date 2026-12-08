@@ -155,6 +155,12 @@ MAIN = '''    <header style="display: flex; flex-wrap: wrap; align-items: center
               <div style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{depts}}" as="d" hint-placeholder-count="5"><button type="button" aria-pressed="{{d.aria}}" onClick="{{d.toggle}}" style="min-height: 38px; padding: 0 12px; border-radius: 999px; border: 1px solid {{d.line}}; background: {{d.bg}}; color: {{d.fg}}; font: inherit; font-size: 13px">{{d.label}}</button></sc-for></div>
               <button type="button" onClick="{{mine}}" style="align-self: flex-start; min-height: 36px; padding: 0 4px; border: 0; background: transparent; font: inherit; font-size: 13px; font-weight: 600; color: #1A1A96">{{t.vMine}}</button>
             </div></sc-if>
+            <sc-if value="{{showRanks}}" hint-placeholder-val="{{ true }}"><div style="display: flex; flex-direction: column; gap: 8px">
+              <span style="font-size: 13px; font-weight: 600">{{rankH}}</span>
+              <div style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{ranks}}" as="r" hint-placeholder-count="4"><button type="button" aria-pressed="{{r.aria}}" onClick="{{r.toggle}}" style="min-height: 44px; padding: 0 12px; border-radius: 999px; border: 1px solid {{r.line}}; background: {{r.bg}}; color: {{r.fg}}; font: inherit; font-size: 13px">{{r.label}}</button></sc-for></div>
+              <div style="display: flex; flex-wrap: wrap; gap: 4px 14px"><button type="button" onClick="{{leadersOnly}}" style="min-height: 44px; padding: 0 4px; border: 0; background: transparent; font: inherit; font-size: 13px; font-weight: 600; color: #1A1A96">{{leadersLbl}}</button><button type="button" onClick="{{ddgOnly}}" style="min-height: 44px; padding: 0 4px; border: 0; background: transparent; font: inherit; font-size: 13px; font-weight: 600; color: #1A1A96">{{ddgLbl}}</button></div>
+              <p role="status" style="margin: 0; padding: 8px 10px; border-radius: 10px; background: #F7F7FD; font-size: 12.5px; line-height: 1.7; color: #14147A">{{whoSees}}</p>
+            </div></sc-if>
             <p style="margin: -4px 0 0; font-size: 12.5px; line-height: 1.7; color: #5B6470">{{privNote}}</p>
 
             <h3 style="''' + SECTION_H + '''">{{t.sPlace}}</h3>
