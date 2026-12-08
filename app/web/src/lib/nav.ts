@@ -1,0 +1,21 @@
+// Main menu, same items, icons and order as the design shell (design/canvas/build/shell.py).
+export interface NavItem {
+  to: string
+  key: string
+  d: string
+  milestone: string
+  later?: boolean
+  adminOnly?: boolean
+}
+
+export const NAV: NavItem[] = [
+  { to: '/', key: 'dashboard', milestone: 'M2', d: 'M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z' },
+  { to: '/my-schedule', key: 'myschedule', milestone: 'M4', d: 'M3 5h18v16H3zM3 10h18M8 3v4M16 3v4M9 15l2 2 4-4' },
+  { to: '/booking', key: 'booking', milestone: 'M2', d: 'M3 5h18v16H3zM3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5' },
+  { to: '/meetings', key: 'meeting', milestone: 'M3', d: 'M14 3H6v18h12V7zM14 3v4h4M8 12h8M8 16h6' },
+  { to: '/leaders', key: 'leaders', milestone: 'M4', d: 'M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1' },
+  { to: '/docs', key: 'docs', milestone: 'M3', d: 'M6 2h9l5 5v15H6zM14 2v6h6M9 13h7M9 17h7' },
+  { to: '/rooms', key: 'rooms', milestone: 'M1', d: 'M4 21h16M6 21V4h12v17M14 12h.01' },
+  { to: '/users', key: 'users', milestone: 'M1', adminOnly: true, d: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75' },
+  { to: '/reports', key: 'reports', milestone: '២', later: true, d: 'M4 20V10M10 20V4M16 20v-7M22 20H2' },
+]

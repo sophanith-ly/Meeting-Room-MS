@@ -1,65 +1,97 @@
 import { createI18n } from 'vue-i18n'
 
-const messages = {
-  km: {
-    app: 'ការប្រជុំ និងការកក់បន្ទប់',
-    nav: { home: 'ទំព័រដើម', rooms: 'បន្ទប់', booking: 'កក់បន្ទប់', schedule: 'កាលវិភាគ' },
-    login: {
-      title: 'ចូលប្រព័ន្ធ',
-      phone: 'លេខទូរស័ព្ទ',
-      sendCode: 'ផ្ញើលេខកូដតាម Telegram',
-      code: 'លេខកូដ ៦ ខ្ទង់',
-      verify: 'ចូល',
-      hint: 'លើកដំបូង៖ បើក NIS Telegram Bot ហើយចុច «ចែករំលែកលេខទូរស័ព្ទ»។',
-      sentTo: 'បានផ្ញើលេខកូដទៅ Telegram របស់ {phone}។',
-      changePhone: 'ប្តូរលេខ',
-      resend: 'ផ្ញើម្តងទៀត',
-      signOut: 'ចាកចេញ',
-      err: {
-        'bad-phone': 'លេខទូរស័ព្ទមិនត្រឹមត្រូវ។',
-        'not-staff': 'រកមិនឃើញលេខនេះក្នុងបញ្ជីបុគ្គលិក។ សូមទាក់ទង Admin។',
-        'telegram-not-linked': 'គណនីមិនទាន់ភ្ជាប់ Telegram។ សូមបើក NIS Telegram Bot ហើយចុច «ចែករំលែកលេខទូរស័ព្ទ» ជាមុនសិន។',
-        'wait-before-resend': 'សូមរង់ចាំ ១ នាទី មុនស្នើលេខកូដម្តងទៀត។',
-        'bad-code': 'សូមវាយលេខកូដ ៦ ខ្ទង់។',
-        'code-wrong': 'លេខកូដមិនត្រឹមត្រូវ។',
-        'code-expired': 'លេខកូដផុតកំណត់។ សូមស្នើថ្មី។',
-        'code-locked': 'ព្យាយាមខុសច្រើនដងពេក។ សូមស្នើលេខកូដថ្មី។',
-        'code-missing': 'សូមស្នើលេខកូដថ្មី។',
-        generic: 'មានបញ្ហា។ សូមព្យាយាមម្តងទៀត។',
-      },
-    },
-    soon: 'កំពុងសាងសង់ — ដំណាក់កាល {m}',
-    lang: 'English',
+// Wording follows the design boards (design/canvas/project/web).
+const km = {
+  org: 'វិទ្យាស្ថានជាតិស្ថិតិ',
+  orgEn: 'National Institute of Statistics',
+  system: 'ប្រព័ន្ធគ្រប់គ្រងការប្រជុំ',
+  menu: 'ម៉ឺនុយចម្បង',
+  language: 'ភាសា',
+  bigText: 'ពង្រីកអក្សរ',
+  signOut: 'ចាកចេញ',
+  later: 'ដំ.២',
+  nav: {
+    dashboard: 'ផ្ទាំងគ្រប់គ្រង', myschedule: 'កាលវិភាគរបស់ខ្ញុំ', booking: 'ប្រតិទិន & កក់បន្ទប់', meeting: 'កិច្ចប្រជុំ',
+    leaders: 'ប្រតិទិនថ្នាក់ដឹកនាំ', docs: 'ឯកសារផ្លូវការ', rooms: 'បន្ទប់ & ការកំណត់', users: 'អ្នកប្រើប្រាស់', reports: 'របាយការណ៍',
   },
-  en: {
-    app: 'Meetings and room booking',
-    nav: { home: 'Home', rooms: 'Rooms', booking: 'Book a room', schedule: 'Schedule' },
-    login: {
-      title: 'Sign in',
-      phone: 'Phone number',
-      sendCode: 'Send code by Telegram',
-      code: '6-digit code',
-      verify: 'Sign in',
-      hint: 'First time: open the NIS Telegram Bot and tap "Share phone number".',
-      sentTo: 'A code was sent to the Telegram of {phone}.',
-      changePhone: 'Change number',
-      resend: 'Send again',
-      signOut: 'Sign out',
-      err: {
-        'bad-phone': 'This phone number is not valid.',
-        'not-staff': 'This number is not in the staff list. Please contact Admin.',
-        'telegram-not-linked': 'Your account is not linked to Telegram yet. Open the NIS Telegram Bot and tap "Share phone number" first.',
-        'wait-before-resend': 'Please wait 1 minute before asking for a new code.',
-        'bad-code': 'Please type the 6-digit code.',
-        'code-wrong': 'The code is not correct.',
-        'code-expired': 'The code has expired. Please ask for a new one.',
-        'code-locked': 'Too many wrong tries. Please ask for a new code.',
-        'code-missing': 'Please ask for a new code.',
-        generic: 'Something went wrong. Please try again.',
-      },
+  rank: {
+    chair: 'ប្រធានក្រុមប្រឹក្សាភិបាល', dg: 'អគ្គនាយក', ddg: 'អគ្គនាយករង', head: 'ប្រធាននាយកដ្ឋាន', dhead: 'អនុប្រធាននាយកដ្ឋាន',
+    ohead: 'ប្រធានការិយាល័យ', odhead: 'អនុប្រធានការិយាល័យ', staff: 'មន្ត្រី', assistant: 'ជំនួយការ',
+  },
+  soon: 'ទំព័រនេះកំពុងសាងសង់ — ដំណាក់កាល {m}',
+  login: {
+    hero: 'កក់បន្ទប់ រៀបចំកិច្ចប្រជុំ និងកត់ត្រាកំណត់ហេតុ នៅកន្លែងតែមួយ',
+    heroSub: 'សម្រាប់ថ្នាក់ដឹកនាំ និងមន្ត្រីគ្រប់នាយកដ្ឋាននៃវិទ្យាស្ថានជាតិស្ថិតិ',
+    perks: ['មើលបន្ទប់ទំនេរ ហើយកក់បានក្នុងពីរបីនាទី', 'លិខិតអញ្ជើញ របៀបវារៈ និងវត្តមានតាម QR', 'កំណត់ហេតុអនុម័តដោយអធិបតី ចែកចាយដោយសុវត្ថិភាព'],
+    title: 'ចូលប្រព័ន្ធ', sub: 'បញ្ចូលលេខទូរស័ព្ទដែលបានចុះក្នុងបញ្ជីបុគ្គលិក',
+    phone: 'លេខទូរស័ព្ទ', send: 'ផ្ញើលេខកូដតាម Telegram',
+    sendHint: 'លេខកូដ ៦ ខ្ទង់ នឹងផ្ញើទៅ Telegram របស់អ្នក។ មិនចាំបាច់ចាំពាក្យសម្ងាត់ទេ។',
+    change: 'ប្តូរលេខទូរស័ព្ទ', codeTitle: 'បញ្ចូលលេខកូដ', codeSub: 'យើងបានផ្ញើលេខកូដ ៦ ខ្ទង់ តាម Telegram ទៅ',
+    digit: 'ខ្ទង់ទី {n}', expires: 'លេខកូដផុតកំណត់ក្នុង', expired: 'លេខកូដផុតកំណត់ហើយ', resend: 'ផ្ញើម្តងទៀត',
+    remember: 'ចងចាំឧបករណ៍នេះ ៣០ ថ្ងៃ', login: 'ចូលប្រព័ន្ធ',
+    firstTitle: 'ប្រើជាលើកដំបូង? ភ្ជាប់ Telegram ជាមុនសិន',
+    steps: ['ស្កេន QR ឬបើក Bot របស់ NIS', 'ចុច «ចែករំលែកលេខទូរស័ព្ទ»', 'ប្រព័ន្ធផ្ទៀងផ្ទាត់ជាមួយបញ្ជីបុគ្គលិក រួចអ្នកអាចចូលបាន'],
+    botQr: 'QR បើក Telegram Bot',
+    help: 'មានបញ្ហា? ទូរស័ព្ទមក Admin ឬចុច «រាយការណ៍បញ្ហា» ក្នុងប្រព័ន្ធ',
+    err: {
+      'bad-phone': 'លេខទូរស័ព្ទមិនត្រឹមត្រូវ។',
+      'not-staff': 'រកមិនឃើញលេខនេះក្នុងបញ្ជីបុគ្គលិក។ សូមទាក់ទង Admin។',
+      'telegram-not-linked': 'គណនីមិនទាន់ភ្ជាប់ Telegram។ សូមធ្វើតាមជំហាន «ប្រើជាលើកដំបូង» ខាងក្រោមសិន។',
+      'wait-before-resend': 'សូមរង់ចាំ ១ នាទី មុនស្នើលេខកូដម្តងទៀត។',
+      'bad-code': 'សូមវាយលេខកូដ ៦ ខ្ទង់។',
+      'code-wrong': 'លេខកូដមិនត្រឹមត្រូវ។',
+      'code-expired': 'លេខកូដផុតកំណត់។ សូមស្នើថ្មី។',
+      'code-locked': 'ព្យាយាមខុសច្រើនដងពេក។ សូមស្នើលេខកូដថ្មី។',
+      'code-missing': 'សូមស្នើលេខកូដថ្មី។',
+      generic: 'មានបញ្ហា។ សូមព្យាយាមម្តងទៀត។',
     },
-    soon: 'Being built — milestone {m}',
-    lang: 'ខ្មែរ',
+  },
+}
+
+const en: typeof km = {
+  org: 'National Institute of Statistics',
+  orgEn: 'National Institute of Statistics',
+  system: 'Meeting management system',
+  menu: 'Main menu',
+  language: 'Language',
+  bigText: 'Larger text',
+  signOut: 'Sign out',
+  later: 'Ph.2',
+  nav: {
+    dashboard: 'Dashboard', myschedule: 'My schedule', booking: 'Book a room', meeting: 'Meetings',
+    leaders: "Leaders' calendar", docs: 'Official documents', rooms: 'Rooms & settings', users: 'Users', reports: 'Reports',
+  },
+  rank: {
+    chair: 'Chair of the Board', dg: 'Director General', ddg: 'Deputy Director General', head: 'Head of Department', dhead: 'Deputy Head of Department',
+    ohead: 'Head of Office', odhead: 'Deputy Head of Office', staff: 'Officer', assistant: 'Assistant',
+  },
+  soon: 'This page is being built — milestone {m}',
+  login: {
+    hero: 'Book rooms, run meetings and keep minutes in one place',
+    heroSub: 'For leaders and officers of every department at the National Institute of Statistics',
+    perks: ['See free rooms and book in minutes', 'Invitations, agenda and QR attendance', 'Minutes approved by the chair, shared securely'],
+    title: 'Sign in', sub: 'Enter the phone number listed in the staff register',
+    phone: 'Phone number', send: 'Send code via Telegram',
+    sendHint: 'A 6-digit code will be sent to your Telegram. No password to remember.',
+    change: 'Change number', codeTitle: 'Enter the code', codeSub: 'We sent a 6-digit code on Telegram to',
+    digit: 'Digit {n}', expires: 'Code expires in', expired: 'The code has expired', resend: 'Resend',
+    remember: 'Remember this device for 30 days', login: 'Sign in',
+    firstTitle: 'First time? Connect Telegram first',
+    steps: ['Scan the QR or open the NIS bot', 'Tap "Share phone number"', 'The bot matches you to the staff list and you can sign in'],
+    botQr: 'QR to open the Telegram bot',
+    help: 'Need help? Call the Admin or use "Report a problem" inside the system',
+    err: {
+      'bad-phone': 'This phone number is not valid.',
+      'not-staff': 'This number is not in the staff list. Please contact the Admin.',
+      'telegram-not-linked': 'Your account is not linked to Telegram yet. Follow the "First time" steps below.',
+      'wait-before-resend': 'Please wait 1 minute before asking for a new code.',
+      'bad-code': 'Please type the 6-digit code.',
+      'code-wrong': 'The code is not correct.',
+      'code-expired': 'The code has expired. Please ask for a new one.',
+      'code-locked': 'Too many wrong tries. Please ask for a new code.',
+      'code-missing': 'Please ask for a new code.',
+      generic: 'Something went wrong. Please try again.',
+    },
   },
 }
 
@@ -67,5 +99,11 @@ export const i18n = createI18n({
   legacy: false,
   locale: localStorage.getItem('lang') ?? 'km',
   fallbackLocale: 'km',
-  messages,
+  messages: { km, en },
 })
+
+export function setLang(lang: 'km' | 'en') {
+  i18n.global.locale.value = lang
+  localStorage.setItem('lang', lang)
+  document.documentElement.lang = lang
+}
