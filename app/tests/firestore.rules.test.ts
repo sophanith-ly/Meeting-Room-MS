@@ -1,9 +1,10 @@
 import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing'
-import { doc, getDoc, setDoc } from 'firebase/firestore'
+import { deleteDoc, doc, getDoc, setDoc } from 'firebase/firestore'
 import { readFileSync } from 'node:fs'
 import { afterAll, beforeAll, describe, it } from 'vitest'
 
 let env: RulesTestEnvironment
+const room = { name: 'មេគង្គ', floor: '1', seats: 40, equipment: ['stage'], mapUrl: 'https://maps.app.goo.gl/abc', bookRule: 'all', active: true }
 
 beforeAll(async () => {
   env = await initializeTestEnvironment({
@@ -24,7 +25,38 @@ describe('M1 rules', () => {
   })
   it('Admin can edit rooms', async () => {
     const db = env.authenticatedContext('admin1', { admin: true }).firestore()
-    await assertSucceeds(setDoc(doc(db, 'rooms/mekong'), { name: 'មេគង្គ', floor: 1, seats: 20 }))
+    await assertSucceeds(setDoc(doc(db, 'rooms/mekong'), room))
+    await assertSucceeds(deleteDoc(doc(db, 'rooms/mekong')))
+  })
+  it('rooms with bad fields are refused', async () => {
+    const db = env.authenticatedContext('admin1', { admin: true }).firestore()
+    await assertFails(setDoc(doc(db, 'rooms/r1'), { ...room, name: '' }))
+    await assertFails(setDoc(doc(db, 'rooms/r1'), { ...room, seats: 0 }))
+    await assertFails(setDoc(doc(db, 'rooms/r1'), { ...room, seats: 12.5 }))
+    await assertFails(setDoc(doc(db, 'rooms/r1'), { ...room, mapUrl: 'javascript:alert(1)' }))
+    await assertFails(setDoc(doc(db, 'rooms/r1'), { ...room, bookRule: 'anyone' }))
+  })
+  it('holidays: Admin writes one doc per day, staff cannot', async () => {
+    const admin = env.authenticatedContext('admin1', { admin: true }).firestore()
+    const staff = env.authenticatedContext('staff1').firestore()
+    const h = { date: '2027-04-14', year: 2027, name: 'ពិធីបុណ្យចូលឆ្នាំខ្មែរ' }
+    await assertSucceeds(setDoc(doc(admin, 'holidays/2027-04-14'), h))
+    await assertFails(setDoc(doc(admin, 'holidays/2027-04-15'), h))
+    await assertFails(setDoc(doc(admin, 'holidays/2027-04-14'), { ...h, year: 2026 }))
+    await assertFails(setDoc(doc(staff, 'holidays/2027-04-14'), h))
+    await assertSucceeds(getDoc(doc(staff, 'holidays/2027-04-14')))
+  })
+  it('booking settings must be whole numbers and a valid time', async () => {
+    const db = env.authenticatedContext('admin1', { admin: true }).firestore()
+    const ok = { bufferMin: 15, horizonDays: 90, maxHours: 9, approvalReminderHours: 4, urgentHours: 24, lateMin: 10, noShowMin: 15, noShowLimit: 3, noShowPenaltyDays: 30, backupDays: 30, dailySummary: '06:00' }
+    await assertSucceeds(setDoc(doc(db, 'settings/booking'), ok))
+    await assertFails(setDoc(doc(db, 'settings/booking'), { ...ok, bufferMin: '15' }))
+    await assertFails(setDoc(doc(db, 'settings/booking'), { ...ok, dailySummary: '25:00' }))
+    await assertFails(setDoc(doc(env.authenticatedContext('staff1').firestore(), 'settings/booking'), ok))
+  })
+  it('bookings are read-only for Admin until M2', async () => {
+    await assertSucceeds(getDoc(doc(env.authenticatedContext('admin1', { admin: true }).firestore(), 'bookings/b1')))
+    await assertFails(getDoc(doc(env.authenticatedContext('staff1').firestore(), 'bookings/b1')))
   })
   it('nobody can write the audit log from the app', async () => {
     const db = env.authenticatedContext('admin1', { admin: true }).firestore()
@@ -32,6 +64,6 @@ describe('M1 rules', () => {
   })
   it('unlisted collections are denied', async () => {
     const db = env.authenticatedContext('admin1', { admin: true }).firestore()
-    await assertFails(getDoc(doc(db, 'bookings/b1')))
+    await assertFails(getDoc(doc(db, 'secrets/x')))
   })
 })
