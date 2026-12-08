@@ -1,0 +1,48 @@
+rules_version = '2';
+
+// M1 starting rules. Roles come from custom claims set by Cloud Functions:
+//   admin (bool), rank (string), perms (map: can_book, can_book_on_behalf, can_approve, can_view_private).
+// Everything not listed below is denied.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function isAdmin() { return signedIn() && request.auth.token.admin == true; }
+
+    // Staff list: any signed-in staff can read names and ranks; only Admin edits.
+    match /users/{uid} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+
+    match /departments/{id} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+
+    match /rooms/{id} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+
+    match /equipment/{id} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+
+    match /holidays/{id} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+
+    match /settings/{id} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+
+    // Written only by Cloud Functions (Admin SDK bypasses rules). Admin can read.
+    match /auditLog/{id} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+  }
+}

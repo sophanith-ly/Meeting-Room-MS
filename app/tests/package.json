@@ -1,0 +1,15 @@
+{
+  "name": "nis-rules-tests",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "rules": "cd .. && firebase emulators:exec --only firestore --project demo-nis \"npm --prefix tests test\""
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^6.0.0",
+    "firebase": "^13.4.0",
+    "typescript": "^7.0.2",
+    "vitest": "^4.1.12"
+  }
+}

@@ -1,0 +1,10 @@
+rules_version = '2';
+
+// Deny all until M4 (attachments) defines per-meeting access.
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}
