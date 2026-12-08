@@ -16,6 +16,7 @@ MAIN = '''    <a href="Dashboard.dc.html" style="align-self: flex-start; display
         </div>
       </div>
       <div style="display: flex; flex-wrap: wrap; gap: 8px">
+        <a href="Docs.dc.html" style="''' + BTN_GHOST + '''">{{t.letter}}</a>
         <button type="button" style="''' + BTN_GHOST + '''">{{t.card}}</button>
         <a href="Booking.dc.html" style="''' + BTN_GHOST + '''">{{t.edit}}</a>
         <button type="button" style="''' + BTN_GHOST + '''; color: #C8161E">{{t.cancel}}</button>
@@ -205,7 +206,7 @@ MAIN = '''    <a href="Dashboard.dc.html" style="align-self: flex-start; display
 JS = r'''
     const en = st.lang === 'en';
     const t = en ? {
-      back: 'Back', title: 'Weekly leadership meeting', card: 'Share guest card', edit: 'Edit', cancel: 'Cancel meeting',
+      back: 'Back', title: 'Weekly leadership meeting', card: 'Share guest card', letter: 'Official letter (PDF + QR)', edit: 'Edit', cancel: 'Cancel meeting',
       replies: 'Replies', details: 'Invitation details', mapNote: 'Map QR is shown because an external guest is invited.', secH: 'Security post informed', resend: 'Send again', changes: 'Changes sent to attendees',
       agenda: 'Agenda', copyPrev: 'Copy from last meeting', addItem: '+ Add item', sendAgenda: 'Send agenda now',
       over: 'The agenda runs 95 minutes but the room is booked for 90. Shorten an item or extend the booking.',
@@ -222,7 +223,7 @@ JS = r'''
       viewOnly: 'Confidential · view only · watermark', actions: 'Follow-up tasks', addAction: '+ Add task',
       actNote: 'Owners get a Telegram message. Unfinished tasks appear on the next meeting\'s agenda.', cTask: 'Task', cOwner: 'Owner', cDue: 'Due', cState: 'Status'
     } : {
-      back: 'ត្រលប់', title: 'ប្រជុំប្រចាំសប្តាហ៍ថ្នាក់ដឹកនាំ', card: 'ចែករំលែកកាតភ្ញៀវ', edit: 'កែប្រែ', cancel: 'បោះបង់កិច្ចប្រជុំ',
+      back: 'ត្រលប់', title: 'ប្រជុំប្រចាំសប្តាហ៍ថ្នាក់ដឹកនាំ', card: 'ចែករំលែកកាតភ្ញៀវ', letter: 'លិខិតផ្លូវការ (PDF + QR)', edit: 'កែប្រែ', cancel: 'បោះបង់កិច្ចប្រជុំ',
       replies: 'ការឆ្លើយតប', details: 'ព័ត៌មានលិខិតអញ្ជើញ', mapNote: 'បង្ហាញ QR ផែនទី ព្រោះមានភ្ញៀវខាងក្រៅ។', secH: 'បានជូនដំណឹងប៉ុស្តិ៍សន្តិសុខ', resend: 'ផ្ញើម្តងទៀត', changes: 'ការផ្លាស់ប្តូរដែលបានជូនដំណឹង',
       agenda: 'របៀបវារៈ', copyPrev: 'ចម្លងពីកិច្ចប្រជុំមុន', addItem: '+ បន្ថែមចំណុច', sendAgenda: 'ផ្ញើរបៀបវារៈឥឡូវ',
       over: 'របៀបវារៈប្រើ ៩៥ នាទី តែបន្ទប់កក់ត្រឹម ៩០ នាទី។ សូមបន្ថយចំណុចណាមួយ ឬពន្យារការកក់។',
