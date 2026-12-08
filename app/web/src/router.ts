@@ -6,6 +6,7 @@ const Placeholder = () => import('./views/PlaceholderView.vue')
 // Pages that exist so far; the rest show the placeholder.
 const PAGES: Record<string, () => Promise<unknown>> = {
   rooms: () => import('./views/rooms/RoomsView.vue'),
+  users: () => import('./views/users/UsersView.vue'),
 }
 
 export const router = createRouter({

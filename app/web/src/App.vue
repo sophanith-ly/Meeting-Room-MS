@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { auth } from './lib/firebase'
 import { setLang } from './lib/i18n'
+import { initials } from './lib/initials'
 import { NAV } from './lib/nav'
 import { profile } from './lib/session'
 
@@ -14,7 +15,7 @@ const router = useRouter()
 const big = ref(localStorage.getItem('big') === '1')
 
 const items = computed(() => NAV.filter((n) => !n.adminOnly || profile.value?.admin))
-const initials = computed(() => (profile.value?.name ?? '').slice(0, 2))
+const myInitials = computed(() => initials(profile.value?.name ?? ''))
 const rankLabel = computed(() => {
   const r = profile.value?.rank ?? ''
   const label = te('rank.' + r) ? t('rank.' + r) : r
@@ -57,7 +58,7 @@ async function logout() {
           <button type="button" class="big" :class="{ on: big }" :aria-pressed="big" :aria-label="t('bigText')" @click="toggleBig">A+</button>
         </div>
         <div v-if="profile" class="me">
-          <div class="avatar">{{ initials }}</div>
+          <div class="avatar">{{ myInitials }}</div>
           <div class="me-text">
             <p class="me-name">{{ profile.name }}</p>
             <p class="me-rank">{{ rankLabel }}</p>

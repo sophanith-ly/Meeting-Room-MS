@@ -1,0 +1,176 @@
+// Staff import from NIS-data-template.xlsx (spec M1 feature 2). Pure logic: no Firestore here,
+// so the same plan is used for the preview (dryRun) and for the real import, and it is unit-tested.
+import { normalizePhone } from './phone'
+
+// Template "តួនាទី" values (sheet បញ្ជី) and English/key forms, mapped to the rank keys used everywhere.
+export const RANKS: Record<string, string> = {
+  'ប្រធានក្រុមប្រឹក្សាភិបាល': 'chair', 'អគ្គនាយក': 'dg', 'នាយកវិទ្យាស្ថាន': 'dg', 'អគ្គនាយករង': 'ddg', 'នាយករង': 'ddg',
+  'ប្រធាននាយកដ្ឋាន': 'head', 'អនុប្រធាននាយកដ្ឋាន': 'dhead', 'ប្រធានការិយាល័យ': 'ohead', 'អនុប្រធានការិយាល័យ': 'odhead',
+  'មន្ត្រី': 'staff', 'ជំនួយការ': 'assistant',
+}
+for (const k of ['chair', 'dg', 'ddg', 'head', 'dhead', 'ohead', 'odhead', 'staff', 'assistant']) RANKS[k] = k
+
+// Template "សិទ្ធិក្នុងប្រព័ន្ធ": one role per person. Finer permissions are granted on the Users page.
+export const ROLES: Record<string, string> = {
+  'អ្នកប្រើ': 'user', 'អ្នកអនុម័ត': 'approver', 'អ្នកអនុម័តបម្រុង': 'backup', 'Admin': 'admin', 'អ្នកចុះវត្តមាន': 'attendance', 'ជំនួយការកត់ត្រា': 'notetaker',
+}
+for (const k of ['user', 'approver', 'backup', 'admin', 'attendance', 'notetaker']) ROLES[k] = k
+const ROLE_PERM: Record<string, string> = { approver: 'can_approve', backup: 'backup_approver', attendance: 'attendance', notetaker: 'note_taker' }
+
+export interface StaffRow {
+  row: number
+  staffId: string
+  title: string
+  name: string
+  nameLatin: string
+  rank: string
+  dept: string
+  office: string
+  phone: string
+  telegram: string
+  email: string
+  role: string
+  note: string
+}
+export interface DeptRow {
+  row: number
+  code: string
+  nameKm: string
+  nameEn: string
+  ddg: string
+  head: string
+}
+
+export interface ExistingUser {
+  id: string
+  data: Record<string, unknown>
+}
+
+export interface RowIssue {
+  code: string
+  value?: string
+}
+export interface PlannedRow {
+  row: number
+  staffId: string
+  name: string
+  status: 'new' | 'changed' | 'same' | 'error' | 'example'
+  issues: RowIssue[]
+  changes: string[]
+  data?: Record<string, unknown>
+}
+export interface Plan {
+  rows: PlannedRow[]
+  depts: { row: number; code: string; status: 'new' | 'changed' | 'same' | 'error'; issues: RowIssue[]; data?: Record<string, unknown> }[]
+  missing: { id: string; name: string; rank: string; self: boolean }[]
+  stats: { ready: number; new: number; changed: number; same: number; errors: number }
+}
+
+const FIELDS = ['title', 'name', 'nameLatin', 'rank', 'dept', 'office', 'phone', 'telegramUsername', 'email', 'role', 'active'] as const
+const ID_RE = /^[A-Za-z0-9_-]{1,30}$/
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+const clean = (v: unknown, max = 200) => String(v ?? '').trim().slice(0, max)
+
+export function cleanRows(input: unknown): StaffRow[] {
+  if (!Array.isArray(input)) return []
+  return input.slice(0, 2000).map((r, i) => {
+    const o = (r ?? {}) as Record<string, unknown>
+    return {
+      row: Number(o.row) || i + 2, staffId: clean(o.staffId, 40), title: clean(o.title, 40), name: clean(o.name, 120), nameLatin: clean(o.nameLatin, 120),
+      rank: clean(o.rank, 60), dept: clean(o.dept, 30), office: clean(o.office, 120), phone: clean(o.phone, 30), telegram: clean(o.telegram, 60),
+      email: clean(o.email, 120), role: clean(o.role, 40), note: clean(o.note, 200),
+    }
+  })
+}
+export function cleanDepts(input: unknown): DeptRow[] {
+  if (!Array.isArray(input)) return []
+  return input.slice(0, 200).map((r, i) => {
+    const o = (r ?? {}) as Record<string, unknown>
+    return { row: Number(o.row) || i + 2, code: clean(o.code, 30), nameKm: clean(o.nameKm, 120), nameEn: clean(o.nameEn, 120), ddg: clean(o.ddg, 40), head: clean(o.head, 40) }
+  })
+}
+
+const isExample = (note: string) => /ឧទាហរណ៍|example/i.test(note)
+
+export function planImport(staff: StaffRow[], deptRows: DeptRow[], users: ExistingUser[], existingDepts: ExistingUser[], callerUid: string): Plan {
+  const byId = new Map(users.map((u) => [u.id, u.data]))
+  const deptsById = new Map(existingDepts.map((d) => [d.id, d.data]))
+
+  // Departments sheet first, so staff rows can refer to new codes.
+  const deptCodes = new Set(existingDepts.map((d) => d.id))
+  const seenDept = new Set<string>()
+  const depts: Plan['depts'] = deptRows.filter((d) => !(d.row === 2 && d.code === 'POP' && d.ddg === 'NIS-0002' && d.head === 'NIS-0001')).map((d) => {
+    const issues: RowIssue[] = []
+    if (!ID_RE.test(d.code)) issues.push({ code: 'dept-code', value: d.code })
+    else if (seenDept.has(d.code)) issues.push({ code: 'dept-dup', value: d.code })
+    if (!d.nameKm) issues.push({ code: 'dept-name' })
+    seenDept.add(d.code)
+    if (issues.length) return { row: d.row, code: d.code, status: 'error' as const, issues }
+    deptCodes.add(d.code)
+    const data = { code: d.code, nameKm: d.nameKm, nameEn: d.nameEn, ddgStaffId: d.ddg, headStaffId: d.head }
+    const prev = deptsById.get(d.code)
+    const status = !prev ? 'new' : (Object.keys(data) as (keyof typeof data)[]).some((k) => (prev[k] ?? '') !== data[k]) ? 'changed' : 'same'
+    return { row: d.row, code: d.code, status, issues, data }
+  })
+
+  // Phones already used by people who are not in this file.
+  const fileIds = new Set(staff.map((s) => s.staffId))
+  const phoneOwner = new Map<string, { id: string; name: string }>()
+  for (const u of users) if (typeof u.data.phone === 'string' && !fileIds.has(u.id)) phoneOwner.set(u.data.phone, { id: u.id, name: String(u.data.name ?? u.id) })
+
+  const idRows = new Map<string, number>()
+  const phoneRows = new Map<string, number>()
+  const rows: PlannedRow[] = staff.map((s) => {
+    if (isExample(s.note)) return { row: s.row, staffId: s.staffId, name: s.name, status: 'example', issues: [], changes: [] }
+    const issues: RowIssue[] = []
+    if (!ID_RE.test(s.staffId)) issues.push({ code: 'id-bad', value: s.staffId })
+    else if (idRows.has(s.staffId)) issues.push({ code: 'id-dup', value: String(idRows.get(s.staffId)) })
+    else idRows.set(s.staffId, s.row)
+    if (!s.name) issues.push({ code: 'name-missing' })
+    const rank = RANKS[s.rank]
+    if (!rank) issues.push({ code: s.rank ? 'rank-bad' : 'rank-missing', value: s.rank })
+    if (!s.dept) issues.push({ code: 'dept-missing' })
+    else if (!deptCodes.has(s.dept)) issues.push({ code: 'dept-bad', value: s.dept })
+    const phone = normalizePhone(s.phone)
+    if (!phone) issues.push({ code: s.phone ? 'phone-bad' : 'phone-missing', value: s.phone })
+    else if (phoneRows.has(phone)) issues.push({ code: 'phone-dup', value: String(phoneRows.get(phone)) })
+    else if (phoneOwner.has(phone) && phoneOwner.get(phone)!.id !== s.staffId) issues.push({ code: 'phone-taken', value: phoneOwner.get(phone)!.name })
+    if (phone && !phoneRows.has(phone)) phoneRows.set(phone, s.row)
+    if (s.email && !EMAIL_RE.test(s.email)) issues.push({ code: 'email-bad', value: s.email })
+    const role = s.role ? ROLES[s.role] : 'user'
+    if (!role) issues.push({ code: 'role-bad', value: s.role })
+
+    const prev = byId.get(s.staffId)
+    const prevRole = typeof prev?.role === 'string' ? prev.role : undefined
+    let admin = prev?.admin === true
+    const perms = { ...((prev?.perms as Record<string, boolean>) ?? {}) }
+    if (role && role !== prevRole) {
+      // Only the Excel role moves; permissions granted on the Users page stay.
+      if (prevRole === 'admin') admin = false
+      if (prevRole && ROLE_PERM[prevRole]) delete perms[ROLE_PERM[prevRole]]
+      if (role === 'admin') admin = true
+      if (ROLE_PERM[role]) perms[ROLE_PERM[role]] = true
+    }
+    if (s.staffId === callerUid && !admin) issues.push({ code: 'self-admin' })
+
+    if (issues.length) return { row: s.row, staffId: s.staffId, name: s.name, status: 'error', issues, changes: [] }
+    const data: Record<string, unknown> = {
+      staffId: s.staffId, title: s.title, name: s.name, nameLatin: s.nameLatin, rank, dept: s.dept, office: s.office, phone,
+      telegramUsername: s.telegram.replace(/^@/, ''), email: s.email, role, admin, perms, photo: `${s.staffId}.jpg`, active: true,
+    }
+    if (!prev) return { row: s.row, staffId: s.staffId, name: s.name, status: 'new', issues, changes: [], data }
+    const changes: string[] = FIELDS.filter((k) => (prev[k] ?? (k === 'active' ? true : '')) !== data[k])
+    return { row: s.row, staffId: s.staffId, name: s.name, status: changes.length ? 'changed' : 'same', issues, changes, data }
+  })
+
+  const missing = users
+    .filter((u) => !fileIds.has(u.id) && u.data.active !== false)
+    .map((u) => ({ id: u.id, name: String(u.data.name ?? u.id), rank: String(u.data.rank ?? ''), self: u.id === callerUid }))
+
+  const count = (st: PlannedRow['status']) => rows.filter((r) => r.status === st).length
+  return {
+    rows, depts, missing,
+    stats: { ready: count('new') + count('changed') + count('same'), new: count('new'), changed: count('changed'), same: count('same'), errors: count('error') },
+  }
+}

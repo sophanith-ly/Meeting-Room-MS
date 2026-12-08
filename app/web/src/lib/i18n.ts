@@ -1,5 +1,6 @@
 import { createI18n } from 'vue-i18n'
 import { rmEn, rmKm } from './i18n-rooms'
+import { usEn, usKm } from './i18n-users'
 
 // Wording follows the design boards (design/canvas/project/web).
 const km = {
@@ -21,6 +22,7 @@ const km = {
   },
   soon: 'ទំព័រនេះកំពុងសាងសង់ — ដំណាក់កាល {m}',
   rm: rmKm,
+  us: usKm,
   login: {
     hero: 'កក់បន្ទប់ រៀបចំកិច្ចប្រជុំ និងកត់ត្រាកំណត់ហេតុ នៅកន្លែងតែមួយ',
     heroSub: 'សម្រាប់ថ្នាក់ដឹកនាំ និងមន្ត្រីគ្រប់នាយកដ្ឋាននៃវិទ្យាស្ថានជាតិស្ថិតិ',
@@ -69,6 +71,7 @@ const en: typeof km = {
   },
   soon: 'This page is being built — milestone {m}',
   rm: rmEn,
+  us: usEn,
   login: {
     hero: 'Book rooms, run meetings and keep minutes in one place',
     heroSub: 'For leaders and officers of every department at the National Institute of Statistics',

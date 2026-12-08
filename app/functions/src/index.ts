@@ -7,6 +7,7 @@ setGlobalOptions({ region: 'asia-southeast1' })
 
 export { requestCode, verifyCode } from './auth'
 export { telegramWebhook } from './bot'
+export { importStaff } from './staffImport'
 
 export const health = onRequest((_req, res) => {
   res.json({ ok: true, service: 'nis-meetings' })

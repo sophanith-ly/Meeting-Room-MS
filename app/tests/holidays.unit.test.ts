@@ -51,3 +51,18 @@ describe('room and settings checks', () => {
     expect(settingError(time, '06:00')).toBe(false)
   })
 })
+
+describe('parseStaffBook', () => {
+  it('finds columns by header and skips empty and formula-only rows', async () => {
+    const { parseStaffBook } = await import('../web/src/lib/staffSheet')
+    const header = ['លេខបុគ្គលិក *', 'ងារ', 'ឈ្មោះ (ខ្មែរ) *', 'ឈ្មោះ (ឡាតាំង)', 'តួនាទី *', 'កូដនាយកដ្ឋាន *', 'ការិយាល័យ', 'ទូរស័ព្ទ *', 'Telegram (@username)', 'អ៊ីមែល', 'សិទ្ធិក្នុងប្រព័ន្ធ', 'ឈ្មោះឯកសាររូបថត', 'កំណត់សម្គាល់']
+    const book = parseStaffBook([
+      { sheet: 'ការណែនាំ', data: [['x']] },
+      { sheet: 'បុគ្គលិក', data: [header, ['NIS-0001', 'លោក', 'សុខា', 'Sokha', 'ប្រធាននាយកដ្ឋាន', 'POP', '', 12345678, '@sokha', '', 'អ្នកប្រើ', 'NIS-0001.jpg', ''], [null, null, null, null, null, null, null, null, null, null, null, '', null]] },
+      { sheet: 'នាយកដ្ឋាន', data: [['កូដនាយកដ្ឋាន *', 'ឈ្មោះ (ខ្មែរ) *', 'ឈ្មោះ (English)', 'លេខបុគ្គលិក អគ្គនាយករងដែលគ្រប់គ្រង', 'ឈ្មោះអគ្គនាយករង (ពិនិត្យ)', 'លេខបុគ្គលិក ប្រធាននាយកដ្ឋាន'], ['POP', 'ស្ថិតិប្រជាសាស្ត្រ', 'Demographic', 'NIS-0002', 'x', 'NIS-0001']] },
+    ])!
+    expect(book.staff).toEqual([{ row: 2, staffId: 'NIS-0001', name: 'សុខា', nameLatin: 'Sokha', title: 'លោក', rank: 'ប្រធាននាយកដ្ឋាន', dept: 'POP', office: '', phone: '12345678', telegram: '@sokha', email: '', role: 'អ្នកប្រើ', note: '' }])
+    expect(book.depts).toEqual([{ row: 2, code: 'POP', nameKm: 'ស្ថិតិប្រជាសាស្ត្រ', nameEn: 'Demographic', ddg: 'NIS-0002', head: 'NIS-0001' }])
+    expect(parseStaffBook([{ sheet: 'x', data: [['a']] }])).toBeNull()
+  })
+})
