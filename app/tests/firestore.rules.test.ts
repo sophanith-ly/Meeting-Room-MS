@@ -289,3 +289,23 @@ describe('follow-up tasks', () => {
     await assertFails(setDoc(doc(env.authenticatedContext('own').firestore(), 'tasks/t2'), { title: 'y', owner: 'own', readers: ['own'] }))
   })
 })
+
+// Meeting attachments (issue #7): the file list is for the people on the meeting only; written by Cloud Functions.
+describe('meeting attachments', () => {
+  beforeAll(async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'bookingDetails/fm1'), { secret: false, people: ['org', 'inv'] })
+      await setDoc(doc(ctx.firestore(), 'bookingDetails/fm1/files/f1'), { name: 'a.pdf', secret: false })
+    })
+  })
+  it('people on the meeting list and read files; others, even on an ordinary meeting, do not', async () => {
+    await assertSucceeds(getDocs(collection(env.authenticatedContext('inv').firestore(), 'bookingDetails/fm1/files')))
+    await assertSucceeds(getDoc(doc(env.authenticatedContext('org').firestore(), 'bookingDetails/fm1/files/f1')))
+    await assertFails(getDocs(collection(env.authenticatedContext('other').firestore(), 'bookingDetails/fm1/files')))
+    await assertFails(getDoc(doc(env.authenticatedContext('admin1', { admin: true }).firestore(), 'bookingDetails/fm1/files/f1')))
+  })
+  it('nobody writes file records from the app', async () => {
+    await assertFails(setDoc(doc(env.authenticatedContext('inv').firestore(), 'bookingDetails/fm1/files/f2'), { name: 'b.pdf', secret: false }))
+    await assertFails(updateDoc(doc(env.authenticatedContext('inv').firestore(), 'bookingDetails/fm1/files/f1'), { secret: true }))
+  })
+})

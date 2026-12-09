@@ -41,6 +41,8 @@ export interface Details {
   prepare?: string
   replyBy?: number | null
   agendaSentAt?: number
+  people?: string[]
+  minutesApprovedAt?: number | null
   changes?: { what: string[]; from: { start: number; roomName: string | null }; to: { start: number; roomName: string | null }; at: number }[]
 }
 

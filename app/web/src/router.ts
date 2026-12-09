@@ -13,6 +13,7 @@ const PAGES: Record<string, () => Promise<unknown>> = {
   rooms: () => import('./views/rooms/RoomsView.vue'),
   users: () => import('./views/users/UsersView.vue'),
   meeting: () => import('./views/meetings/MeetingsView.vue'),
+  docs: () => import('./views/files/DocsView.vue'),
 }
 
 export const router = createRouter({

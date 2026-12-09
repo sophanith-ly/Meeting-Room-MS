@@ -1,6 +1,6 @@
 rules_version = '2';
 
-// Everything is denied unless listed. Meeting attachments (M4, issue #7) will add their own paths.
+// Everything is denied unless listed.
 service firebase.storage {
   match /b/{bucket}/o {
     match /{allPaths=**} {
@@ -15,6 +15,23 @@ service firebase.storage {
         && request.resource.size < 5 * 1024 * 1024
         && request.resource.contentType.matches('image/(jpeg|png|webp)');
       allow read: if request.auth != null && (request.auth.uid == uid || request.auth.token.get('admin', false) == true);
+    }
+
+    // Meeting attachments (issue #7). Someone on the meeting uploads a new object (never overwrites):
+    // PDF, Word, Excel, PowerPoint, JPG or PNG under 20 MB. attachFile then records it.
+    // Reading: people on the meeting, and only files that are not confidential; confidential ones go through viewFile.
+    match /meetingFiles/{bookingId}/{fileId}/{name} {
+      function people() {
+        return firestore.get(/databases/(default)/documents/bookingDetails/$(bookingId)).data.people;
+      }
+      allow create: if request.auth != null && resource == null
+        && request.auth.uid in people()
+        && fileId.matches('[A-Za-z0-9_-]{1,60}')
+        && name.matches('[A-Za-z0-9_-]{1,60}[.](pdf|docx?|xlsx?|pptx?|jpe?g|png)')
+        && request.resource.size < 20 * 1024 * 1024
+        && request.resource.contentType.matches('application/pdf|application/msword|application/vnd[.]ms-excel|application/vnd[.]ms-powerpoint|application/vnd[.]openxmlformats-officedocument[.](wordprocessingml[.]document|spreadsheetml[.]sheet|presentationml[.]presentation)|image/(jpeg|png)');
+      allow read: if request.auth != null && request.auth.uid in people()
+        && firestore.get(/databases/(default)/documents/bookingDetails/$(bookingId)/files/$(fileId)).data.secret == false;
     }
   }
 }

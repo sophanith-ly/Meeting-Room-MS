@@ -122,6 +122,13 @@ service cloud.firestore {
     match /bookingDetails/{id} {
       allow read: if signedIn() && (resource.data.secret == false || request.auth.uid in resource.data.people);
       allow write: if false;
+
+      // Attachments (issue #7): only the people on the meeting see the list, even of an ordinary meeting.
+      // Written only by Cloud Functions (attachFile, deleteFile).
+      match /files/{fileId} {
+        allow read: if signedIn() && request.auth.uid in get(/databases/$(database)/documents/bookingDetails/$(id)).data.people;
+        allow write: if false;
+      }
     }
 
     // Invitations: the invitee sees their own once it is sent (after approval); the organisers see all of their meeting's.

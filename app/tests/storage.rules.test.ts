@@ -1,4 +1,5 @@
 import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing'
+import { doc, setDoc } from 'firebase/firestore'
 import { getBytes, ref, uploadBytes } from 'firebase/storage'
 import { readFileSync } from 'node:fs'
 import { afterAll, beforeAll, describe, it } from 'vitest'
@@ -11,8 +12,16 @@ beforeAll(async () => {
   env = await initializeTestEnvironment({
     projectId: 'demo-nis',
     storage: { rules: readFileSync(new URL('../storage.rules', import.meta.url), 'utf8'), host: '127.0.0.1', port: 9199 },
+    firestore: { host: '127.0.0.1', port: 8080 },
   })
   await env.clearStorage()
+  // Meeting attachments read the meeting's people and the file record from Firestore.
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore()
+    await setDoc(doc(db, 'bookingDetails/sm1'), { secret: false, people: ['org', 'inv'] })
+    await setDoc(doc(db, 'bookingDetails/sm1/files/open1'), { secret: false })
+    await setDoc(doc(db, 'bookingDetails/sm1/files/sec1'), { secret: true })
+  })
 })
 afterAll(() => env.cleanup())
 
@@ -37,5 +46,27 @@ describe('room problem photos', () => {
   })
   it('everything else stays closed', async () => {
     await assertFails(uploadBytes(ref(as('admin1', { admin: true }), 'other/x.png'), png, { contentType: 'image/png' }))
+  })
+})
+
+describe('meeting attachments', () => {
+  const pdf = new Uint8Array([0x25, 0x50, 0x44, 0x46, 1, 2, 3])
+  const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+  it('people on the meeting upload office files, PDFs and pictures under 20 MB, never overwriting', async () => {
+    await assertSucceeds(uploadBytes(ref(as('inv'), 'meetingFiles/sm1/open1/a1.pdf'), pdf, { contentType: 'application/pdf' }))
+    await assertSucceeds(uploadBytes(ref(as('org'), 'meetingFiles/sm1/sec1/b1.docx'), pdf, { contentType: DOCX }))
+    await assertSucceeds(uploadBytes(ref(as('org'), 'meetingFiles/sm1/sec1/b2.png'), pdf, { contentType: 'image/png' }))
+    await assertFails(uploadBytes(ref(as('other'), 'meetingFiles/sm1/open1/c1.pdf'), pdf, { contentType: 'application/pdf' }))
+    await assertFails(uploadBytes(ref(as('inv'), 'meetingFiles/sm1/open1/a1.pdf'), pdf, { contentType: 'application/pdf' }))
+    await assertFails(uploadBytes(ref(as('inv'), 'meetingFiles/sm1/open1/c2.exe'), pdf, { contentType: 'application/octet-stream' }))
+    await assertFails(uploadBytes(ref(as('inv'), 'meetingFiles/sm1/open1/c3.pdf'), pdf, { contentType: 'text/html' }))
+    await assertFails(uploadBytes(ref(as('inv'), 'meetingFiles/sm1/open1/big.pdf'), new Uint8Array(20 * 1024 * 1024), { contentType: 'application/pdf' }))
+    await assertFails(uploadBytes(ref(as('inv'), 'meetingFiles/nope/x/c4.pdf'), pdf, { contentType: 'application/pdf' }))
+  })
+  it('ordinary files are downloaded by people on the meeting; confidential ones never directly', async () => {
+    await assertSucceeds(getBytes(ref(as('inv'), 'meetingFiles/sm1/open1/a1.pdf')))
+    await assertFails(getBytes(ref(as('other'), 'meetingFiles/sm1/open1/a1.pdf')))
+    await assertFails(getBytes(ref(as('org'), 'meetingFiles/sm1/sec1/b2.png')))
+    await assertFails(getBytes(ref(as('admin1', { admin: true }), 'meetingFiles/sm1/sec1/b2.png')))
   })
 })
