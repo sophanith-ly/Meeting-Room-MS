@@ -9,6 +9,7 @@ export { requestCode, verifyCode } from './auth'
 export { telegramWebhook } from './bot'
 export { importStaff } from './staffImport'
 export { syncActingClaims, syncUserClaims } from './claimsSync'
+export { cancelBooking, decideBooking, decideTake, markPrep, roomBlockNotice, saveBooking } from './bookingApi'
 
 export const health = onRequest((_req, res) => {
   res.json({ ok: true, service: 'nis-meetings' })

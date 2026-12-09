@@ -37,7 +37,7 @@ button:disabled { cursor: not-allowed; }
 .chip-plain { background: #F5F7F8; color: #3B434D; }
 .tabs { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; background: #E9EDF0; border-radius: 12px; align-self: flex-start; max-width: 100%; }
 .tabs button { min-height: 40px; padding: 0 16px; border: 0; border-radius: 9px; background: transparent; color: #4B5563; font-size: 14px; font-weight: 500; }
-.tabs button[aria-selected='true'] { background: #FFFFFF; color: var(--ink); font-weight: 600; box-shadow: 0 1px 2px rgba(20, 24, 31, 0.1); }
+.tabs button[aria-selected='true'], .tabs button[aria-pressed='true'] { background: #FFFFFF; color: var(--ink); font-weight: 600; box-shadow: 0 1px 2px rgba(20, 24, 31, 0.1); }
 .field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; min-width: 0; }
 .input { min-height: 44px; width: 100%; padding: 0 12px; border: 1px solid var(--field); border-radius: 10px; font: inherit; font-size: 14.5px; font-weight: 400; background: #FFFFFF; color: var(--ink); }
 textarea.input { padding: 10px 12px; line-height: 1.7; }

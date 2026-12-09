@@ -1,5 +1,5 @@
 import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing'
-import { deleteDoc, doc, getDoc, setDoc } from 'firebase/firestore'
+import { deleteDoc, doc, getDoc, setDoc, updateDoc } from 'firebase/firestore'
 import { readFileSync } from 'node:fs'
 import { afterAll, beforeAll, describe, it } from 'vitest'
 
@@ -80,9 +80,39 @@ describe('M1 rules', () => {
     await assertSucceeds(getDoc(doc(env.authenticatedContext('u2').firestore(), 'claimsSync/u2')))
     await assertFails(getDoc(doc(env.authenticatedContext('u3').firestore(), 'claimsSync/u2')))
   })
-  it('bookings are read-only for Admin until M2', async () => {
-    await assertSucceeds(getDoc(doc(env.authenticatedContext('admin1', { admin: true }).firestore(), 'bookings/b1')))
-    await assertFails(getDoc(doc(env.authenticatedContext('staff1').firestore(), 'bookings/b1')))
+  it('bookings: everyone signed in reads, nobody writes from the app (Cloud Functions do)', async () => {
+    await assertSucceeds(getDoc(doc(env.authenticatedContext('staff1').firestore(), 'bookings/b1')))
+    await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), 'bookings/b1')))
+    await assertFails(setDoc(doc(env.authenticatedContext('admin1', { admin: true }).firestore(), 'bookings/b1'), { status: 'approved' }))
+  })
+  it('confidential details are only for the people on the booking, not Admin', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'bookingDetails/s1'), { title: 'x', secret: true, people: ['u1', 'u2'] })
+      await setDoc(doc(ctx.firestore(), 'bookingDetails/p1'), { title: 'y', secret: false, people: ['u1'] })
+    })
+    await assertSucceeds(getDoc(doc(env.authenticatedContext('u2').firestore(), 'bookingDetails/s1')))
+    await assertFails(getDoc(doc(env.authenticatedContext('admin1', { admin: true }).firestore(), 'bookingDetails/s1')))
+    await assertSucceeds(getDoc(doc(env.authenticatedContext('u3').firestore(), 'bookingDetails/p1')))
+    await assertFails(setDoc(doc(env.authenticatedContext('u1').firestore(), 'bookingDetails/p1'), { title: 'z', secret: false, people: ['u1'] }))
+  })
+  it('notifications: own only, and only the read flag changes', async () => {
+    await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), 'notifications/n1'), { uid: 'u1', kind: 'approved', read: false }))
+    const u1 = env.authenticatedContext('u1').firestore()
+    await assertSucceeds(getDoc(doc(u1, 'notifications/n1')))
+    await assertFails(getDoc(doc(env.authenticatedContext('u2').firestore(), 'notifications/n1')))
+    await assertSucceeds(updateDoc(doc(u1, 'notifications/n1'), { read: true }))
+    await assertFails(updateDoc(doc(u1, 'notifications/n1'), { kind: 'x' }))
+    await assertFails(setDoc(doc(u1, 'notifications/n2'), { uid: 'u1', kind: 'x', read: false }))
+  })
+  it('room blocks and portable equipment: Admin only, checked values', async () => {
+    const a = env.authenticatedContext('admin1', { admin: true }).firestore()
+    await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), 'rooms/r1'), { name: 'A' }))
+    await assertSucceeds(setDoc(doc(a, 'roomBlocks/k1'), { roomId: 'r1', from: '2027-02-01', to: '2027-02-03', reason: 'ជួសជុល' }))
+    await assertFails(setDoc(doc(a, 'roomBlocks/k2'), { roomId: 'r1', from: '2027-02-03', to: '2027-02-01', reason: '' }))
+    await assertFails(setDoc(doc(a, 'roomBlocks/k3'), { roomId: 'nope', from: '2027-02-01', to: '2027-02-01', reason: '' }))
+    await assertFails(setDoc(doc(env.authenticatedContext('u1').firestore(), 'roomBlocks/k4'), { roomId: 'r1', from: '2027-02-01', to: '2027-02-01', reason: '' }))
+    await assertSucceeds(setDoc(doc(a, 'equipment/proj'), { name: 'ម៉ាស៊ីនបញ្ចាំង', total: 3, repair: 1 }))
+    await assertFails(setDoc(doc(a, 'equipment/proj'), { name: 'ម៉ាស៊ីនបញ្ចាំង', total: 1, repair: 2 }))
   })
   it('nobody can write the audit log from the app', async () => {
     const db = env.authenticatedContext('admin1', { admin: true }).firestore()
