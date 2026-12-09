@@ -9,7 +9,7 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 import { qrText } from '../../lib/attendance'
-import { allShown, bandOf, cardPng, cleanShow, loadTemplateImage, SHOW_KEYS, type Show, DEFAULT_CATS, MAX_CATS, mergeRoster, newCatKey, newCode, PER_PAGE, pagesFor, parsePasted, pxOf, qrFileName, qrPng, rowsToPeople, SIZES, sortPeople, type Cat, type CardSize, type SetPerson, type SheetKind } from '../../lib/cards'
+import { allShown, bandOf, cardPng, fileBase, QUALITY, type Quality, cleanShow, loadTemplateImage, SHOW_KEYS, type Show, DEFAULT_CATS, MAX_CATS, mergeRoster, newCatKey, newCode, PER_PAGE, pagesFor, parsePasted, pxOf, qrFileName, qrPng, rowsToPeople, SIZES, sortPeople, type Cat, type CardSize, type SetPerson, type SheetKind } from '../../lib/cards'
 import { datesLine, daysOf, deleteList, listFromRoster, loadList, loadRoster, MAX_DAYS, meetingPeople, newListId, newPersonKey, saveList, setGuestId } from '../../lib/cardSets'
 import { readCsv, readXlsx, writeXlsx, zipFiles } from '../../lib/sheetFiles'
 import { collection, onSnapshot, query, where } from 'firebase/firestore'
@@ -36,8 +36,8 @@ const date = ref('')
 const endDate = ref('') // the last day, for an event over several days
 const time = ref('')
 const categories = ref<Cat[]>(DEFAULT_CATS.map((c) => ({ ...c })))
-// The title may break over up to 3 lines (Enter), as the organiser wants it on the card.
-const lineLimit = (e: KeyboardEvent) => { if (title.value.split('\n').length >= 3) e.preventDefault() }
+// The title may break over up to 4 lines (Enter), as the organiser wants it on the card.
+const lineLimit = (e: KeyboardEvent) => { if (title.value.split('\n').length >= 4) e.preventDefault() }
 const show = ref<Show>(allShown()) // what prints on the cards besides the name and the QR
 const TITLE_MAX = 150
 const people = ref<SetPerson[]>([])
@@ -143,14 +143,21 @@ const resetCats = () => {
 }
 const catsOk = computed(() => categories.value.every((c) => c.km.trim()))
 
+// Rows show the person; "Edit" opens one row's fields (a new person opens in edit). Changes count once saved.
+const editing = ref<string | null>(null)
 function addPerson() {
   const p: SetPerson = { key: newPersonKey(), name: '', position: '', category: fallbackCat.value, code: newCode() }
   people.value.push(p)
   picked.value = new Set([...picked.value, p.key])
+  editing.value = p.key
 }
 function removePerson(k: string) {
+  const p = people.value.find((x) => x.key === k)
+  if (p?.name && !window.confirm(t('mt.cards.list.removeAsk', { name: p.name }))) return
   people.value = people.value.filter((p) => p.key !== k)
+  if (editing.value === k) editing.value = null
 }
+const allPicked = computed(() => people.value.length > 0 && people.value.every((p) => picked.value.has(p.key)))
 const pasteOpen = ref(false)
 const pasteText = ref('')
 function addPasted() {
@@ -194,7 +201,12 @@ function excelTemplate() {
   const cat = (i: number) => categories.value[Math.min(i, categories.value.length - 1)]?.km ?? ''
   const rows = [['ល.រ', 'ឈ្មោះ', 'មុខតំណែង', 'ប្រភេទ', '', 'ប្រភេទដែលមាន'], ['1', 'ឯកឧត្តម ហង្ស ច័ន្ទរតនា', 'អគ្គនាយក', cat(0)], ['2', 'Ms Sarah Johnson', 'UNFPA Representative', cat(1)], ['3', 'លោក សុខ វិសាល', 'មន្ត្រី', cat(categories.value.length - 1)]]
   categories.value.forEach((c, i) => { (rows[i + 1] ??= ['', '', '', '']); rows[i + 1][4] = ''; rows[i + 1][5] = c.km })
-  saveBlob(writeXlsx(rows, 'អ្នកចូលរួម', [8, 36, 30, 22, 4, 24]), 'បញ្ជីអ្នកចូលរួម-គំរូ.xlsx')
+  saveBlob(writeXlsx(rows, 'អ្នកចូលរួម', [8, 36, 30, 22, 4, 24]), 'គំរូ-បញ្ជីអ្នកចូលរួម.xlsx')
+}
+// The list as Excel, in the same columns as the import (so it can be edited and imported again).
+function exportList() {
+  const rows = [['ល.រ', 'ឈ្មោះ', 'មុខតំណែង', 'ប្រភេទ'], ...people.value.map((p, i) => [String(i + 1), p.name, p.position, band(p.category).km])]
+  saveBlob(writeXlsx(rows, 'អ្នកចូលរួម', [8, 36, 30, 22]), fileBase('បញ្ជីអ្នកចូលរួម', title.value, date.value) + '.xlsx')
 }
 
 async function refreshFromMeeting() {
@@ -323,11 +335,14 @@ function print() {
   window.print()
   if (dirty.value) void save()
 }
-// QR files: the QR alone, named by the person's number in the list and their name.
+// QR files: the QR alone, drawn fresh at the chosen quality; named "QR-03-name.png" by the person's number in the list.
+const quality = ref<Quality>('std')
 const numberOf = (p: SetPerson) => people.value.findIndex((x) => x.key === p.key) + 1
-const pngOf = (p: SetPerson) => qrPng(qrOf(p))
+const nameOf = (kind: string, p: SetPerson) => kind + '-' + qrFileName(p.name, numberOf(p), people.value.length)
+const qrAt = (p: SetPerson, px: number) => QRCode.toDataURL(qrText(id.value, p.code), { errorCorrectionLevel: 'M', margin: 1, width: px })
+const pngOf = async (p: SetPerson) => qrPng(await qrAt(p, QUALITY[quality.value].qr), QUALITY[quality.value].qr)
 async function download(p: SetPerson) {
-  saveBlob(await pngOf(p), qrFileName(p.name, numberOf(p), people.value.length))
+  saveBlob(await pngOf(p), nameOf('QR', p))
 }
 // Every ticked card as a 300-dpi PNG (as printed, template included), numbered, in one ZIP.
 const cardsZipping = ref(false)
@@ -342,11 +357,12 @@ async function downloadCards() {
     const files = []
     for (const p of chosen.value) {
       if (!qrOf(p)) continue
-      const b = await cardPng({ size: size.value, bg: bgImg, qr: qrOf(p), p, band: band(p.category), title: title.value, date: dateText.value, time: timeText.value, room: place.value, show: show.value })
-      files.push({ name: qrFileName(p.name, numberOf(p), people.value.length).replace(/\.png$/, `-${SIZES[size.value].w}x${SIZES[size.value].h}mm.png`), data: new Uint8Array(await b.arrayBuffer()) })
+      const q = QUALITY[quality.value]
+      const b = await cardPng({ size: size.value, bg: bgImg, qr: await qrAt(p, Math.round((SIZES[size.value].qr / 25.4) * q.dpi)), p, band: band(p.category), title: title.value, date: dateText.value, time: timeText.value, room: place.value, show: show.value, dpi: q.dpi })
+      files.push({ name: nameOf('កាត', p), data: new Uint8Array(await b.arrayBuffer()) })
     }
-    const safe = title.value.replace(/[\\/:*?"<>|]/g, '').replace(/\s+/g, ' ').trim().slice(0, 60) || 'cards'
-    saveBlob(zipFiles(files), `កាត-${safe}.zip`)
+    const z = SIZES[size.value]
+    saveBlob(zipFiles(files), `${fileBase('កាត', title.value, date.value)}-${z.w}x${z.h}mm-${QUALITY[quality.value].dpi}dpi.zip`)
   } finally {
     cardsZipping.value = false
   }
@@ -356,9 +372,8 @@ async function downloadAll() {
   zipping.value = true
   try {
     const files = []
-    for (const p of chosen.value) if (qrOf(p)) files.push({ name: qrFileName(p.name, numberOf(p), people.value.length), data: new Uint8Array(await (await pngOf(p)).arrayBuffer()) })
-    const safe = title.value.replace(/[\\/:*?"<>|]/g, '').replace(/\s+/g, ' ').trim().slice(0, 60) || 'QR'
-    saveBlob(zipFiles(files), `QR-${safe}.zip`)
+    for (const p of chosen.value) if (qrOf(p)) files.push({ name: nameOf('QR', p), data: new Uint8Array(await (await pngOf(p)).arrayBuffer()) })
+    saveBlob(zipFiles(files), `${fileBase('QR', title.value, date.value)}-${QUALITY[quality.value].qr}px.zip`)
   } finally {
     zipping.value = false
   }
@@ -420,6 +435,7 @@ async function downloadAll() {
           <input ref="importInput" type="file" accept=".xlsx,.csv,.txt,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" class="sr-only" :aria-label="t('mt.cards.list.import')" @change="onImport" />
           <button type="button" class="btn btn-ghost" @click="importInput?.click()">{{ t('mt.cards.list.import') }}</button>
           <button type="button" class="btn btn-ghost" @click="excelTemplate">{{ t('mt.cards.list.excelTpl') }}</button>
+          <button type="button" class="btn btn-ghost" :disabled="!people.length" @click="exportList">{{ t('mt.cards.list.export') }}</button>
           <button type="button" class="btn btn-ghost" @click="addPerson">{{ t('mt.cards.list.add') }}</button>
         </div>
         <div v-if="pasteOpen" class="col paste">
@@ -431,21 +447,36 @@ async function downloadAll() {
           </div>
         </div>
         <p v-if="!people.length" class="note">{{ t('mt.cards.list.empty') }}</p>
+        <div v-if="people.length" class="row head">
+          <span class="no">{{ t('mt.cards.list.no') }}</span>
+          <input type="checkbox" :checked="allPicked" :aria-label="t('mt.cards.list.pickAll')" @change="setAll(!allPicked)" />
+          <span class="grow">{{ t('mt.cards.list.pickHead') }}</span>
+        </div>
         <ul class="rows">
-          <li v-for="(p, i) in people" :key="p.key" class="row">
+          <li v-for="(p, i) in people" :key="p.key" class="row" :class="{ editing: editing === p.key }">
             <span class="no">{{ n(i + 1) }}</span>
-            <input type="checkbox" :checked="picked.has(p.key)" :aria-label="t('mt.cards.list.printThis', { name: p.name || i + 1 })" @change="toggle(p.key)" />
-            <span class="dot" :style="{ background: band(p.category).bg }" aria-hidden="true"></span>
-            <input v-model="p.name" class="input nm" :placeholder="t('mt.cards.list.name')" :aria-label="t('mt.cards.list.name')" maxlength="120" />
-            <input v-model="p.position" class="input pos" :placeholder="t('mt.cards.list.position')" :aria-label="t('mt.cards.list.position')" maxlength="120" />
-            <span v-if="arrivedAt(p)" class="here" :title="t('mt.cards.list.arrived', { hm: hmOf(arrivedAt(p)!) })"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M5 12l5 5 9-10" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" /></svg> {{ hmOf(arrivedAt(p)!) }}</span>
-            <select v-model="p.category" class="input cat" :aria-label="t('mt.cards.list.category')">
-              <option v-for="c in categories" :key="c.key" :value="c.key">{{ c.km || '…' }}</option>
-            </select>
-            <button type="button" class="btn btn-ghost sm" :disabled="!qrOf(p)" @click="download(p)">{{ t('mt.cards.png') }}</button>
-            <button type="button" class="btn btn-ghost sm x" :aria-label="t('mt.cards.list.remove', { name: p.name })" @click="removePerson(p.key)">
-              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
-            </button>
+            <input type="checkbox" :checked="picked.has(p.key)" :title="t('mt.cards.list.pickHead')" :aria-label="t('mt.cards.list.printThis', { name: p.name || i + 1 })" @change="toggle(p.key)" />
+            <template v-if="editing === p.key">
+              <input v-model="p.name" class="input nm" :placeholder="t('mt.cards.list.name')" :aria-label="t('mt.cards.list.name')" maxlength="120" />
+              <input v-model="p.position" class="input pos" :placeholder="t('mt.cards.list.position')" :aria-label="t('mt.cards.list.position')" maxlength="120" />
+              <select v-model="p.category" class="input cat" :aria-label="t('mt.cards.list.category')">
+                <option v-for="c in categories" :key="c.key" :value="c.key">{{ c.km || '…' }}</option>
+              </select>
+              <button type="button" class="btn btn-primary sm" :disabled="!p.name.trim()" @click="editing = null">{{ t('mt.cards.list.done') }}</button>
+            </template>
+            <template v-else>
+              <span class="who">
+                <span class="wn">{{ p.name || '…' }}</span>
+                <span v-if="p.position" class="wp">{{ p.position }}</span>
+              </span>
+              <span class="chip" :style="{ background: band(p.category).bg, color: band(p.category).fg }">{{ band(p.category).km }}</span>
+              <span v-if="arrivedAt(p)" class="here" :title="t('mt.cards.list.arrived', { hm: hmOf(arrivedAt(p)!) })"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M5 12l5 5 9-10" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" /></svg> {{ hmOf(arrivedAt(p)!) }}</span>
+              <span class="acts">
+                <button type="button" class="btn btn-ghost sm" @click="editing = p.key">{{ t('mt.cards.list.edit') }}</button>
+                <button type="button" class="btn btn-ghost sm" :disabled="!qrOf(p)" @click="download(p)">{{ t('mt.cards.png') }}</button>
+                <button type="button" class="btn btn-ghost sm del" @click="removePerson(p.key)">{{ t('mt.cards.list.del') }}</button>
+              </span>
+            </template>
           </li>
         </ul>
         <div class="bar">
@@ -509,6 +540,12 @@ async function downloadAll() {
           </div>
         </template>
         <p v-else class="note">{{ t('mt.cards.modeNote.labels') }}</p>
+        <label class="qual"><span>{{ t('mt.cards.list.quality') }}</span>
+          <select v-model="quality" class="input">
+            <option value="std">{{ t('mt.cards.list.q.std') }}</option>
+            <option value="high">{{ t('mt.cards.list.q.high') }}</option>
+          </select>
+        </label>
         <div class="bar">
           <button type="button" class="btn btn-ghost" @click="setAll(true)">{{ t('mt.cards.all') }}</button>
           <button type="button" class="btn btn-ghost" @click="setAll(false)">{{ t('mt.cards.none') }}</button>
@@ -556,7 +593,16 @@ async function downloadAll() {
 .rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 0; border-top: 1px solid var(--line, #E3E6EC); }
 .row input[type='checkbox'] { width: 20px; height: 20px; }
-.dot { width: 12px; height: 12px; border-radius: 50%; flex: none; }
+.row.head { border-top: 0; padding: 0; font-size: 13px; font-weight: 600; color: var(--muted); }
+.who { flex: 1 1 200px; min-width: 0; display: flex; flex-direction: column; line-height: 1.5; }
+.wn { font-weight: 600; overflow-wrap: anywhere; }
+.wp { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+.row .chip { flex: none; }
+.acts { display: flex; gap: 6px; flex-wrap: wrap; margin-left: auto; }
+.del { color: #A61B1B; }
+.row.editing { background: var(--surface-2, #F4F5F8); border-radius: 10px; padding: 8px; }
+.qual { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; }
+.qual .input { width: auto; min-height: 44px; }
 .row .nm { flex: 2 1 180px; min-height: 44px; }
 .row .pos { flex: 2 1 160px; min-height: 44px; }
 .row .cat { flex: 1 1 150px; min-height: 44px; }

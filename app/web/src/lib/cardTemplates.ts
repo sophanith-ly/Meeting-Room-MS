@@ -40,7 +40,7 @@ export async function downloadGuide(size: CardSize, qr: string | null) {
   const url = URL.createObjectURL(await designGuide(size, qr))
   const a = document.createElement('a')
   a.href = url
-  a.download = `NIS-card-guide-${SIZES[size].w}x${SIZES[size].h}mm.png`
+  a.download = `ផែនទីរចនាកាត-${SIZES[size].w}x${SIZES[size].h}mm.png`
   a.click()
   setTimeout(() => URL.revokeObjectURL(url), 10000)
 }
