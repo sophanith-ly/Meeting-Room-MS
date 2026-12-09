@@ -751,7 +751,7 @@ async function downloadAll() {
 .cat-row .input { flex: 1 1 180px; min-height: 44px; }
 .swatch { width: 48px; height: 44px; padding: 2px; border: 1px solid var(--line, #E3E6EC); border-radius: 10px; background: #FFFFFF; cursor: pointer; }
 .prev { min-width: 120px; padding: 6px 10px; border-radius: 6px; font-weight: 700; font-size: 13px; text-align: center; }
-.tabs.sub { background: #EEF0F4; }
+.tabs.sub { background: #EEF0F4; margin-bottom: 14px; } /* space between the Cards / QR Code row and the size row */
 .grid-wrap { overflow-x: auto; border: 1px solid var(--line, #E3E6EC); border-radius: 12px; }
 .att-grid { border-collapse: collapse; width: 100%; font-size: 14px; }
 .att-grid th, .att-grid td { padding: 8px 10px; border-bottom: 1px solid var(--line, #E3E6EC); text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; }
