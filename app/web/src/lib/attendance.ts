@@ -13,7 +13,7 @@ export const slotOn = (slots: Slot[], day: string) => slots.find((s) => dayOf(s.
 export const isLate = (at: number, slot: Slot) => at > slot.start + LATE_MS
 
 export interface RosterPerson { uid: string; name: string; rank: string; dept: string | null; role: string; reply: string; code: string | null }
-export interface RosterGuest { id: string; name: string; org: string }
+export interface RosterGuest { id: string; name: string; org: string; code?: string | null }
 export interface Roster {
   bookingId: string
   status: string
@@ -41,22 +41,26 @@ export interface Attendance {
 }
 
 export type Verdict =
-  | { kind: 'ok' | 'late'; person: RosterPerson; at: number }
-  | { kind: 'dup'; person: RosterPerson; prev: Attendance }
+  | { kind: 'ok' | 'late'; person: RosterPerson; at: number; guest?: boolean }
+  | { kind: 'dup'; person: RosterPerson; prev: Attendance; guest?: boolean }
   | { kind: 'other' | 'unknown' | 'bad' | 'not-today' }
 
 /** What a scanned QR means for this meeting today. Nothing is written for anything but ok and late. */
-export function judge(text: string, bookingId: string, roster: Pick<Roster, 'people' | 'slots'>, present: Map<string, Attendance>, now: number): Verdict {
+export function judge(text: string, bookingId: string, roster: Pick<Roster, 'people' | 'slots'> & { guests?: RosterGuest[] }, present: Map<string, Attendance>, now: number): Verdict {
   const q = parseQr(text)
   if (!q) return { kind: 'bad' }
   if (q.bookingId !== bookingId) return { kind: 'other' }
   const slot = slotOn(roster.slots, dayOf(now))
   if (!slot) return { kind: 'not-today' }
-  const person = roster.people.find((p) => p.code === q.code)
+  let person = roster.people.find((p) => p.code === q.code)
+  // An external guest's QR comes from their guest card (issue #1).
+  const g = person ? undefined : (roster.guests ?? []).find((x) => x.code && x.code === q.code)
+  if (g) person = { uid: g.id, name: g.name, rank: '', dept: null, role: 'member', reply: 'yes', code: g.code ?? null }
   if (!person) return { kind: 'unknown' }
+  const guest = !!g
   const prev = present.get(person.uid)
-  if (prev) return { kind: 'dup', person, prev }
-  return { kind: isLate(now, slot) ? 'late' : 'ok', person, at: now }
+  if (prev) return { kind: 'dup', person, prev, guest }
+  return { kind: isLate(now, slot) ? 'late' : 'ok', person, at: now, guest }
 }
 
 export const attendanceId = (bookingId: string, day: string, uid: string) => `${bookingId}_${day}_${uid}`

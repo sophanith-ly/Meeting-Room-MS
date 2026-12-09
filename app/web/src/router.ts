@@ -27,6 +27,7 @@ export const router = createRouter({
       meta: { adminOnly: !!n.adminOnly },
     })),
     { path: '/meetings/:id/letter', component: () => import('./views/meetings/LetterView.vue') },
+    { path: '/g/:token', component: () => import('./views/GuestCardView.vue'), meta: { public: true } },
     { path: '/v/:id', component: () => import('./views/VerifyView.vue'), meta: { public: true } },
     { path: '/meetings/:id/scan', component: () => import('./views/meetings/ScanView.vue') },
     { path: '/meetings/:id', component: () => import('./views/meetings/MeetingView.vue') },

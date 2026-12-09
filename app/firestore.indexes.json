@@ -225,6 +225,20 @@
           "order": "ASCENDING"
         }
       ]
+    },
+    {
+      "collectionGroup": "guestCards",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "organisers",
+          "arrayConfig": "CONTAINS"
+        },
+        {
+          "fieldPath": "bookingId",
+          "order": "ASCENDING"
+        }
+      ]
     }
   ],
   "fieldOverrides": []

@@ -7,6 +7,7 @@ const roster = {
   people: [{ uid: 'u1', name: 'សុខា', rank: 'head', dept: null, role: 'presenter', reply: 'yes', code: 'code-u1-xyz' }],
 }
 const none = new Map<string, Attendance>()
+const withGuest = { ...roster, guests: [{ id: 'guest-gaaaaaaaa', name: 'Anna Lee', org: 'UNFPA', code: 'code-guest-anna' }, { id: 'guest-1', name: 'Old', org: '', code: null }] }
 
 describe('judge a scanned QR', () => {
   it('on time, then late after 10 minutes', () => {
@@ -23,5 +24,15 @@ describe('judge a scanned QR', () => {
     expect(judge(qrText('b1', 'code-u1-xyz'), 'b1', roster, none, at('2027-03-05', '14:00')).kind).toBe('not-today')
     expect(judge(qrText('b1', 'replaced-code'), 'b1', roster, none, at('2027-03-04', '14:00')).kind).toBe('unknown')
     expect(judge('https://maps.google.com/x', 'b1', roster, none, at('2027-03-04', '14:00')).kind).toBe('bad')
+  })
+  it('a guest QR from their card checks the guest in, once', () => {
+    const v = judge(qrText('b1', 'code-guest-anna'), 'b1', withGuest, none, at('2027-03-04', '13:58'))
+    expect(v.kind).toBe('ok')
+    if (v.kind !== 'ok') return
+    expect(v.guest).toBe(true)
+    expect(v.person.uid).toBe('guest-gaaaaaaaa')
+    const prev = { uid: 'guest-gaaaaaaaa', at: at('2027-03-04', '13:58') } as Attendance
+    expect(judge(qrText('b1', 'code-guest-anna'), 'b1', withGuest, new Map([['guest-gaaaaaaaa', prev]]), at('2027-03-04', '14:05')).kind).toBe('dup')
+    expect(judge(qrText('b1', 'code-u1-xyz'), 'b1', withGuest, none, at('2027-03-04', '13:58'))).toMatchObject({ kind: 'ok', guest: false })
   })
 })

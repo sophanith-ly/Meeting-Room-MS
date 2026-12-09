@@ -27,7 +27,7 @@ export interface Invite {
   end: number
   roomName: string | null
 }
-export interface Guest { name: string; org: string }
+export interface Guest { id?: string; name: string; org: string }
 export interface AgendaItem { topic: string; min: number; presenter: string }
 export interface Details {
   title?: string
