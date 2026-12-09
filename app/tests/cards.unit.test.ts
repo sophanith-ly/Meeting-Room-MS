@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { qrText } from '../web/src/lib/attendance'
 import { allShown, bandOf, CARD_TYPE, cleanShow, SHOW_KEYS, titleStep, DEFAULT_CATS, fgOf, fromRoster, mergeRoster, pagesFor, parsePasted, qrFileName, rowsToPeople, sortPeople, type SetPerson } from '../web/src/lib/cards'
-import { datesLine, daysOf } from '../web/src/lib/cards'
+import { datesLine, daysOf, fileBase } from '../web/src/lib/cards'
 import { crc32, readCsv, unzip, writeXlsx, zipFiles } from '../web/src/lib/sheetFiles'
 import { SHOW_KEYS as SERVER_SHOW, CATEGORIES as SERVER_CATEGORIES, DEFAULT_CATS as SERVER_CATS, daysOf as serverDays, fgOf as serverFg } from '../functions/src/cardSet'
 
@@ -61,7 +61,10 @@ describe('Attendee cards (issue #35)', () => {
     expect(daysOf('2027-01-15')).toEqual(['2027-01-15'])
     expect(daysOf('')).toEqual([])
     expect(datesLine('2027-01-15', '2027-01-17')).toBe('ថ្ងៃទី១៥–១៧ ខែមករា ឆ្នាំ២០២៧')
-    expect(datesLine('2027-01-30', '2027-02-02')).toBe('ថ្ងៃទី៣០ ខែមករា ឆ្នាំ២០២៧ – ថ្ងៃទី០២ ខែកុម្ភៈ ឆ្នាំ២០២៧')
+    expect(datesLine('2027-01-30', '2027-02-02')).toBe('ថ្ងៃទី៣០ ខែមករា – ថ្ងៃទី០២ ខែកុម្ភៈ ឆ្នាំ២០២៧')
+    expect(datesLine('2026-12-30', '2027-01-02')).toBe('ថ្ងៃទី៣០ ខែធ្នូ ឆ្នាំ២០២៦ – ថ្ងៃទី០២ ខែមករា ឆ្នាំ២០២៧')
+    expect(fileBase('កាត', 'សិក្ខាសាលា: ជំរឿន/កសិកម្ម\nបន្ទាត់ទី២', '2027-01-30')).toBe('កាត-សិក្ខាសាលា ជំរឿនកសិកម្ម-2027-01-30')
+    expect(fileBase('QR', '', '')).toBe('QR')
   })
   it('updating from the meeting adds new people, drops those gone, and keeps edits and people added by hand', () => {
     const p = (key: string, name: string, code = 'X' + key): SetPerson => ({ key, name, position: '', category: 'participant', code })

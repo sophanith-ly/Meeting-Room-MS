@@ -30,8 +30,8 @@ const KEY = /^[ugm]:[A-Za-z0-9_-]{1,64}$/
 export interface SetPerson { key: string; name: string; position: string; category: string; code: string }
 export interface CardSetIn { title: string; place: string; date: string; endDate: string; time: string; categories: Cat[]; show: Show; people: SetPerson[] }
 
-/** The title keeps its line breaks (at most 3 lines; blank lines dropped), so it breaks on the card where the organiser chose. */
-export const titleText = (v: unknown, max: number) => (typeof v === 'string' ? v.split(/\r?\n/).map((l) => l.replace(/\s+/g, ' ').trim()).filter(Boolean).slice(0, 3).join('\n').slice(0, max) : '')
+/** The title keeps its line breaks (at most 4 lines; blank lines dropped), so it breaks on the card where the organiser chose. */
+export const titleText = (v: unknown, max: number) => (typeof v === 'string' ? v.split(/\r?\n/).map((l) => l.replace(/\s+/g, ' ').trim()).filter(Boolean).slice(0, 4).join('\n').slice(0, max) : '')
 const str = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '')
 
 /** The list's categories: well-formed, unique, at most MAX_CATS; the built-in ones when none were sent. */

@@ -189,9 +189,9 @@ export async function designGuide(size: CardSize, qrImage: string | null): Promi
   return new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error('canvas'))), 'image/png'))
 }
 
-/** One person's QR alone, as a 600-pixel PNG on white (the file name, numbered, says whose it is). Browser only. */
-export async function qrPng(qrImage: string): Promise<Blob> {
-  const W = 600, pad = 30
+/** One person's QR alone, as a square PNG (600 pixels by default) on white (the file name, numbered, says whose it is). Browser only. */
+export async function qrPng(qrImage: string, W = 600): Promise<Blob> {
+  const pad = Math.round(W / 20)
   const c = document.createElement('canvas')
   c.width = W
   c.height = W
@@ -227,8 +227,19 @@ export function datesLine(date: string, endDate = '') {
   if (days.length === 1) return a
   const z = days[days.length - 1]
   if (z.slice(0, 7) === days[0].slice(0, 7)) return a.replace(/^ថ្ងៃទី(\S+)/, (_, d) => `ថ្ងៃទី${d}–${km(z.slice(8))}`)
-  return `${a} – ${dateLong(at(z), false)}`
+  // Across months the first date drops its year when both are in the same year.
+  const first = z.slice(0, 4) === days[0].slice(0, 4) ? a.replace(/ ឆ្នាំ\S+$/, '') : a
+  return `${first} – ${dateLong(at(z), false)}`
 }
+
+/** "កាត-សិក្ខាសាលា…-2027-01-30": a file name from its kind, the title's first line (40 characters) and the date. */
+export function fileBase(kind: string, title: string, date = '') {
+  const t = (title.split('\n')[0] ?? '').replace(/[\\/:*?"<>|]/g, '').replace(/\s+/g, ' ').trim().slice(0, 40).trim()
+  return [kind, t, /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : ''].filter(Boolean).join('-')
+}
+/** Image quality for downloads: standard (300 dpi, QR 600 px) or high (600 dpi, QR 1200 px). */
+export const QUALITY = { std: { dpi: 300, qr: 600 }, high: { dpi: 600, qr: 1200 } } as const
+export type Quality = keyof typeof QUALITY
 
 
 /** What prints on a card besides the name and the QR (same as functions/src/cardSet.ts). All on by default. */
@@ -243,8 +254,8 @@ export const cleanShow = (v: Partial<Show> | undefined): Show => Object.fromEntr
  * downloaded card looks like the printed one. Long titles step down: > 50 characters "smaller", > 90 "tiny".
  */
 export const CARD_TYPE = {
-  small: { pad: 3, side: 2.5, logo: 11, org: 8.5, title: [9, 8, 7], titleGap: 1.5, line: 6.5, band: 5, bandPt: 7, name: [9.5, 7.5], pos: 6.5, hint: 5, bottom: 2, qrPad: 1 },
-  large: { pad: 5, side: 4, logo: 15, org: 11.5, title: [12, 10.5, 9], titleGap: 2.5, line: 8.5, band: 7, bandPt: 10, name: [13.5, 11], pos: 9, hint: 6.5, bottom: 3, qrPad: 1.4 },
+  small: { pad: 3, side: 2.5, logo: 11, logoGap: 2, org: 8, title: [9, 8, 7], titleGap: 1.5, line: 6.5, band: 5, bandPt: 7, name: [9.5, 7.5], pos: 6.5, hint: 5, bottom: 2, qrPad: 1 },
+  large: { pad: 5, side: 4, logo: 15, logoGap: 3, org: 11.5, title: [12, 10.5, 9], titleGap: 2.5, line: 8.5, band: 7, bandPt: 10, name: [13.5, 11], pos: 9, hint: 6.5, bottom: 3, qrPad: 1.4 },
 } as const
 export const titleStep = (title: string) => (title.length > 90 ? 2 : title.length > 50 ? 1 : 0)
 export const longName = (name: string, size: CardSize) => name.length > (size === 'small' ? 24 : 30)
@@ -267,10 +278,11 @@ export async function loadTemplateImage(url: string) {
  */
 export async function cardPng(o: {
   size: CardSize; bg: HTMLImageElement | null; qr: string; p: { name: string; position: string }; band: Band
-  title: string; date: string; time: string; room: string; show: Show
+  title: string; date: string; time: string; room: string; show: Show; dpi?: number
 }): Promise<Blob> {
-  const z = SIZES[o.size], T = CARD_TYPE[o.size]
-  const W = pxOf(z.w), H = pxOf(z.h), mm = (v: number) => (v / 25.4) * 300, pt = (v: number) => (v / 72) * 300
+  const z = SIZES[o.size], T = CARD_TYPE[o.size], dpi = o.dpi ?? 300
+  const mm = (v: number) => (v / 25.4) * dpi, pt = (v: number) => (v / 72) * dpi
+  const W = Math.round(mm(z.w)), H = Math.round(mm(z.h))
   const c = document.createElement('canvas')
   c.width = W
   c.height = H
@@ -301,10 +313,15 @@ export async function cardPng(o: {
   let y = mm(T.pad)
   if (o.show.logo) {
     const logo = await imageOf('/nis-logo.jpg')
-    g.drawImage(logo, mm(T.side), y, mm(T.logo), mm(T.logo))
-    g.fillStyle = '#000000'
+    // The logo and the institute's name side by side, centred, with a small space between.
     g.font = font(T.org, 400, 'Moul, serif')
-    g.fillText('វិទ្យាស្ថានជាតិស្ថិតិ', W / 2, y + mm(T.logo) / 2)
+    const tw = g.measureText('វិទ្យាស្ថានជាតិស្ថិតិ').width
+    const x0 = (W - (mm(T.logo) + mm(T.logoGap) + tw)) / 2
+    g.drawImage(logo, x0, y, mm(T.logo), mm(T.logo))
+    g.fillStyle = '#000000'
+    g.textAlign = 'left'
+    g.fillText('វិទ្យាស្ថានជាតិស្ថិតិ', x0 + mm(T.logo) + mm(T.logoGap), y + mm(T.logo) / 2)
+    g.textAlign = 'center'
     y += mm(T.logo)
   }
   const lines = (text: string, size: number, w: number, lh: number, max: number, color: string) => {
@@ -314,9 +331,19 @@ export async function cardPng(o: {
   }
   if (o.show.title && o.title) {
     y += mm(T.titleGap)
-    for (const part of o.title.split('\n')) lines(part, T.title[titleStep(o.title)], 700, 1.4, 3, '#000000')
+    let left = 4 // at most 4 lines in all
+    for (const part of o.title.split('\n')) {
+      if (left <= 0) break
+      const before = y
+      lines(part, T.title[titleStep(o.title)], 700, 1.4, left, '#000000')
+      left -= Math.round((y - before) / (pt(T.title[titleStep(o.title)]) * 1.4))
+    }
   }
-  if (o.show.date && o.date) lines(o.date, T.line, 500, 1.5, 2, '#333333')
+  if (o.show.date && o.date) {
+    g.font = font(T.line, 500)
+    const parts = g.measureText(o.date).width > inner && o.date.includes(' – ') ? o.date.split(' – ').map((x, i) => (i ? x : x + ' –')) : [o.date]
+    for (const part of parts) lines(part, T.line, 500, 1.5, 2, '#333333')
+  }
   if (o.show.time && o.time) lines('ម៉ោង ' + o.time, T.line, 500, 1.5, 1, '#333333')
   if (o.show.place && o.room) lines(o.room, T.line, 500, 1.5, 2, '#333333')
   const top = y + mm(1)

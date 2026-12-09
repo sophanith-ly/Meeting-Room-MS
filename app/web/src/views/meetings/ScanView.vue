@@ -14,7 +14,7 @@ import { db } from '../../lib/firebase'
 import { num } from '../../lib/holidays'
 import { initials } from '../../lib/initials'
 import { profile } from '../../lib/session'
-import { bandOf, DEFAULT_CATS, type Band } from '../../lib/cards'
+import { bandOf, DEFAULT_CATS, fileBase, type Band } from '../../lib/cards'
 import { writeXlsx } from '../../lib/sheetFiles'
 
 const { t, te, locale } = useI18n()
@@ -91,7 +91,7 @@ async function downloadReport() {
     const blob = writeXlsx(rows, 'វត្តមាន', [7, 32, 30, 20, ...r.slots.map(() => 16), 14])
     const a = document.createElement('a')
     a.href = URL.createObjectURL(blob)
-    a.download = `វត្តមាន-${(r.title ?? id.value).replace(/[\\/:*?"<>|]/g, '').replace(/\s+/g, ' ').trim().slice(0, 60)}.xlsx`
+    a.download = fileBase('របាយការណ៍វត្តមាន', r.title ?? id.value, r.slots[0] ? dayOf(r.slots[0].start) : '') + '.xlsx'
     a.click()
     setTimeout(() => URL.revokeObjectURL(a.href), 10000)
   } finally {

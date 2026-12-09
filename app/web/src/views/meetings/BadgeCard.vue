@@ -4,7 +4,7 @@
 // each on its own line. Bottom, from the bottom up: the scan hint, the position, the name, a band in the category's
 // colour, and the QR (on white, so it scans on any template) centred in the space left, so it moves up as items above
 // are unticked. A template (bg) covers the whole card; what prints on it is chosen with `show` (e.g. untick the title
-// when the template already has it). The title keeps the line breaks typed into it.
+// when the template already has it). The title keeps the line breaks typed into it (up to 4 lines).
 // cardPng in lib/cards.ts draws the same layout for the PNG download, from the same CARD_TYPE numbers.
 import { computed } from 'vue'
 import { allShown, bandOf, CARD_TYPE, DEFAULT_CATS, longName, SIZES, titleStep, type Band, type CardSize, type Show } from '../../lib/cards'
@@ -14,12 +14,14 @@ const props = defineProps<{
   title: string | null; date?: string; time?: string; room: string | null; show?: Show
 }>()
 const s = computed(() => props.show ?? allShown())
+// Across months the date breaks only at the dash: "ថ្ងៃទី៣០ ខែធ្នូ ឆ្នាំ២០២៦ –" / "ថ្ងៃទី០២ ខែមករា ឆ្នាំ២០២៧".
+const dateParts = computed(() => (props.date ?? '').split(' – '))
 const cat = computed(() => props.band ?? bandOf(DEFAULT_CATS, props.p.category))
 const T = computed(() => CARD_TYPE[props.size])
 const vars = computed(() => {
   const t = T.value
   return {
-    '--pad': t.pad + 'mm', '--side': t.side + 'mm', '--logo': t.logo + 'mm', '--org': t.org + 'pt',
+    '--pad': t.pad + 'mm', '--side': t.side + 'mm', '--logo': t.logo + 'mm', '--logo-gap': t.logoGap + 'mm', '--org': t.org + 'pt',
     '--title': t.title[titleStep(props.title ?? '')] + 'pt', '--title-gap': t.titleGap + 'mm', '--line': t.line + 'pt',
     '--band': t.band + 'mm', '--band-pt': t.bandPt + 'pt', '--name': t.name[longName(props.p.name, props.size) ? 1 : 0] + 'pt',
     '--pos': t.pos + 'pt', '--hint': t.hint + 'pt', '--bottom': t.bottom + 'mm', '--qr': SIZES[props.size].qr + 'mm', '--qr-pad': t.qrPad + 'mm', '--reserve': SIZES[props.size].reserve + 'mm',
@@ -35,7 +37,7 @@ const vars = computed(() => {
       <span class="org">វិទ្យាស្ថានជាតិស្ថិតិ</span>
     </div>
     <p v-if="s.title && title" class="mt">{{ title }}</p>
-    <p v-if="s.date && date" class="ln">{{ date }}</p>
+    <p v-if="s.date && date" class="ln"><template v-for="(d, i) in dateParts" :key="i"><span class="nw">{{ d }}</span>{{ i < dateParts.length - 1 ? ' – ' : '' }}</template></p>
     <p v-if="s.time && time" class="ln">ម៉ោង {{ time }}</p>
     <p v-if="s.place && room" class="ln">{{ room }}</p>
     <div class="who-box">
@@ -57,11 +59,12 @@ const vars = computed(() => {
 .badge > :not(.bgimg) { position: relative; z-index: 1; }
 p { margin: 0; }
 
-/* Header: logo on the left, the name centred over the whole card (the same space is kept free on the right). */
-.bh { width: 100%; min-height: var(--logo); display: flex; align-items: center; justify-content: center; flex: none; }
-.logo { position: absolute; left: 0; top: 50%; transform: translateY(-50%); width: var(--logo); height: var(--logo); object-fit: contain; }
-.org { font-family: 'Moul', serif; font-size: var(--org); line-height: 1.6; white-space: nowrap; padding: 0 calc(var(--logo) + 0.5mm); }
-.mt { white-space: pre-line; font-size: var(--title); font-weight: 700; line-height: 1.4; max-height: 4.2em; overflow: hidden; margin-top: var(--title-gap); flex: none; }
+/* Header: the logo and the institute's name side by side, centred, with a small space between. */
+.bh { width: 100%; min-height: var(--logo); display: flex; align-items: center; justify-content: center; gap: var(--logo-gap); flex: none; }
+.logo { width: var(--logo); height: var(--logo); object-fit: contain; flex: none; }
+.org { font-family: 'Moul', serif; font-size: var(--org); line-height: 1.6; white-space: nowrap; }
+.nw { white-space: nowrap; }
+.mt { white-space: pre-line; font-size: var(--title); font-weight: 700; line-height: 1.4; max-height: 5.6em; overflow: hidden; margin-top: var(--title-gap); flex: none; }
 .ln { font-size: var(--line); line-height: 1.5; color: #333333; flex: none; }
 
 /* The bottom stack fills the rest of the card; the QR takes the middle of what is left and shrinks if space is short. */
