@@ -206,7 +206,7 @@ export async function qrPng(qrImage: string, W = 600): Promise<Blob> {
   return new Promise((res, rej) => c.toBlob((x) => (x ? res(x) : rej(new Error('canvas'))), 'image/png'))
 }
 
-export const MAX_DAYS = 14
+export const MAX_DAYS = 31
 /** Every day of the event, "YYYY-MM-DD" (Phnom Penh). Same as daysOf in functions/src/cardSet.ts. */
 export function daysOf(date: string, endDate = ''): string[] {
   const ok = (d: string) => /^\d{4}-\d{2}-\d{2}$/.test(d)
@@ -220,15 +220,16 @@ export function daysOf(date: string, endDate = ''): string[] {
 
 /** The date line on a card: "ថ្ងៃទី១៥ ខែមករា ឆ្នាំ២០២៧", or "ថ្ងៃទី១៥–១៧ ខែមករា ឆ្នាំ២០២៧" over several days. */
 export function datesLine(date: string, endDate = '') {
-  const days = daysOf(date, endDate)
-  if (!days.length) return ''
+  // From the two dates themselves (not the day list, which stops at MAX_DAYS), so a long event still reads right.
+  const ok = (d: string) => /^\d{4}-\d{2}-\d{2}$/.test(d)
+  if (!ok(date)) return ''
   const at = (d: string) => Date.parse(`${d}T12:00:00+07:00`)
-  const a = dateLong(at(days[0]), false)
-  if (days.length === 1) return a
-  const z = days[days.length - 1]
-  if (z.slice(0, 7) === days[0].slice(0, 7)) return a.replace(/^ថ្ងៃទី(\S+)/, (_, d) => `ថ្ងៃទី${d}–${km(z.slice(8))}`)
+  const a = dateLong(at(date), false)
+  if (!ok(endDate) || endDate <= date) return a
+  const z = endDate
+  if (z.slice(0, 7) === date.slice(0, 7)) return a.replace(/^ថ្ងៃទី(\S+)/, (_, d) => `ថ្ងៃទី${d}–${km(z.slice(8))}`)
   // Across months the first date drops its year when both are in the same year.
-  const first = z.slice(0, 4) === days[0].slice(0, 4) ? a.replace(/ ឆ្នាំ\S+$/, '') : a
+  const first = z.slice(0, 4) === date.slice(0, 4) ? a.replace(/ ឆ្នាំ\S+$/, '') : a
   return `${first} – ${dateLong(at(z), false)}`
 }
 
@@ -237,8 +238,8 @@ export function fileBase(kind: string, title: string, date = '') {
   const t = (title.split('\n')[0] ?? '').replace(/[\\/:*?"<>|]/g, '').replace(/\s+/g, ' ').trim().slice(0, 40).trim()
   return [kind, t, /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : ''].filter(Boolean).join('-')
 }
-/** Image quality for downloads: standard (300 dpi, QR 600 px) or high (600 dpi, QR 1200 px). */
-export const QUALITY = { std: { dpi: 300, qr: 600 }, high: { dpi: 600, qr: 1200 } } as const
+/** Image quality for downloads: standard (600 dpi, QR 1200 px) or high (1200 dpi, QR 2400 px). */
+export const QUALITY = { std: { dpi: 600, qr: 1200 }, high: { dpi: 1200, qr: 2400 } } as const
 export type Quality = keyof typeof QUALITY
 
 

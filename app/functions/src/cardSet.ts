@@ -13,7 +13,7 @@ export const DEFAULT_CATS: Cat[] = [
 /** A category of a list: the built-in ones (names and colours can be changed) and any the list adds. */
 export interface Cat { key: string; km: string; bg: string }
 export const MAX_CATS = 20
-export const MAX_DAYS = 14
+export const MAX_DAYS = 31
 const CAT_KEY = /^[a-z0-9_-]{1,24}$/
 const HEX = /^#[0-9A-Fa-f]{6}$/
 export const MAX_PEOPLE = 500

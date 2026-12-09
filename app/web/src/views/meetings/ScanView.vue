@@ -3,19 +3,18 @@
 // Works with no internet: the roster (names and codes) is kept on the phone by Firestore's offline cache, and each
 // check-in is saved there and sent when the connection returns. The record id is meeting_day_person, so a second
 // scan, or the same person scanned on two phones while offline, can never count twice.
-import { collection, doc, getDocs, onSnapshot, query, setDoc, where } from 'firebase/firestore'
+import { collection, doc, onSnapshot, query, setDoc, where } from 'firebase/firestore'
 import jsQR from 'jsqr'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { dayLabel, dayOf, hmOf } from '../../lib/booking'
-import { attendanceId, attendanceSheet, isLate, judge, slotOn, type Attendance, type Roster, type RosterPerson } from '../../lib/attendance'
+import { attendanceId, isLate, judge, slotOn, type Attendance, type Roster, type RosterPerson } from '../../lib/attendance'
 import { db } from '../../lib/firebase'
 import { num } from '../../lib/holidays'
 import { initials } from '../../lib/initials'
 import { profile } from '../../lib/session'
-import { bandOf, DEFAULT_CATS, fileBase, type Band } from '../../lib/cards'
-import { writeXlsx } from '../../lib/sheetFiles'
+import { bandOf, DEFAULT_CATS, type Band } from '../../lib/cards'
 
 const { t, te, locale } = useI18n()
 const route = useRoute()
@@ -29,7 +28,6 @@ const roleName = (r: string) => (te('mt.roles.' + r) ? t('mt.roles.' + r) : r)
 const roster = ref<Roster | null | undefined>(undefined) // undefined = loading, null = not allowed / missing
 const records = ref<Attendance[]>([])
 const pending = ref(0)
-const staff = ref<{ id: string; name: string; rank: string; dept?: string | null; active?: boolean }[]>([])
 const day = ref(dayOf(Date.now()))
 const dayTimer = setInterval(() => (day.value = dayOf(Date.now())), 60000)
 let stops: (() => void)[] = []
@@ -43,7 +41,6 @@ watch([id, me, day], ([bid, uid, d]) => {
       records.value = s.docs.map((x) => ({ id: x.id, ...(x.data() as Omit<Attendance, 'id'>) }))
       pending.value = s.docs.filter((x) => x.metadata.hasPendingWrites).length
     }, () => (records.value = [])),
-    onSnapshot(collection(db, 'users'), (s) => (staff.value = s.docs.map((x) => ({ id: x.id, ...(x.data() as { name: string; rank: string; dept?: string | null; active?: boolean }) })).filter((u) => u.active !== false))),
   )
 }, { immediate: true })
 
@@ -78,26 +75,6 @@ const meetingDays = computed(() => (roster.value?.slots ?? []).map((x) => dayLab
 const lateBy = (at: number) => (slot.value ? Math.max(0, Math.round((at - slot.value.start) / 60000)) : 0)
 
 // ---- Saving a check-in. Not awaited: offline, the promise only settles once the phone is back online.
-// The report: everyone on the list and when they arrived, each day, as an Excel file (all days, read fresh).
-const reporting = ref(false)
-async function downloadReport() {
-  const r = roster.value
-  if (!r) return
-  reporting.value = true
-  try {
-    const s = await getDocs(query(collection(db, 'attendance'), where('bookingId', '==', id.value)))
-    const recs = s.docs.map((x) => ({ id: x.id, ...(x.data() as Omit<Attendance, 'id'>) }))
-    const rows = attendanceSheet(r, recs, (rank, role) => [rankName(rank), r.kind === 'cardSet' ? '' : roleName(role)].filter(Boolean).join(' · '))
-    const blob = writeXlsx(rows, 'វត្តមាន', [7, 32, 30, 20, ...r.slots.map(() => 16), 14])
-    const a = document.createElement('a')
-    a.href = URL.createObjectURL(blob)
-    a.download = fileBase('របាយការណ៍វត្តមាន', r.title ?? id.value, r.slots[0] ? dayOf(r.slots[0].start) : '') + '.xlsx'
-    a.click()
-    setTimeout(() => URL.revokeObjectURL(a.href), 10000)
-  } finally {
-    reporting.value = false
-  }
-}
 const failed = ref<string[]>([])
 function mark(p: { uid: string; name: string; rank: string; dept: string | null; role: string }, method: Attendance['method'], invited: boolean) {
   const now = Date.now()
@@ -201,11 +178,12 @@ onUnmounted(() => {
   window.removeEventListener('offline', setOnline)
 })
 
-// ---- By hand: someone forgot their phone, a guest, or someone who was not invited.
-const panel = ref<'' | 'hand' | 'walkin'>('')
+// ---- By hand: someone on the list forgot their phone or card. Someone not on the list is added to it first by the
+// organisers (the meeting's invitations, or the card list), then checked in here like everyone else.
+const panel = ref<'' | 'hand'>('')
 const q = ref('')
 const findEl = ref<HTMLInputElement | null>(null)
-const open = (p: 'hand' | 'walkin') => {
+const open = (p: 'hand') => {
   panel.value = panel.value === p ? '' : p
   q.value = ''
   if (panel.value) void nextTick(() => findEl.value?.focus())
@@ -215,19 +193,14 @@ const hits = computed(() => {
   const r = roster.value
   if (!r) return []
   const has = (name: string) => !s || name.toLowerCase().includes(s)
-  if (panel.value === 'hand') {
+  {
     const people = r.people.filter((p) => !present.value.has(p.uid) && has(p.name)).map((p) => ({ key: p.uid, name: p.name, sub: `${rankName(p.rank)} · ${roleName(p.role)}`, guest: false, p }))
     const guests = r.guests.filter((g) => !present.value.has(g.id) && has(g.name)).map((g) => ({ key: g.id, name: g.name, sub: [g.org, r.kind === 'cardSet' ? bandFor(g.id)?.km : t('mt.scan.guest')].filter(Boolean).join(' · '), guest: true, cat: g.category, p: { uid: g.id, name: g.name, rank: g.org, dept: null, role: 'member' } }))
     return [...people, ...guests].slice(0, 30)
   }
-  if (!s) return []
-  const known = new Set([...r.people.map((p) => p.uid), ...present.value.keys()])
-  return staff.value.filter((u) => !known.has(u.id) && has(u.name)).slice(0, 20)
-    .map((u) => ({ key: u.id, name: u.name, sub: rankName(u.rank), guest: false, p: { uid: u.id, name: u.name, rank: u.rank, dept: u.dept ?? null, role: 'member' } }))
 })
 function pickHit(h: (typeof hits.value)[number]) {
-  const method = panel.value === 'walkin' ? 'walkin' : 'hand'
-  const rec = mark(h.p, method, method === 'hand')
+  const rec = mark(h.p, 'hand', true)
   const status = rec.late ? t('mt.scan.late2', { hm: hmOf(rec.at), min: n(lateBy(rec.at)) }) : t('mt.scan.ok', { hm: hmOf(rec.at) })
   if (h.guest) {
     showPerson({ name: h.name, rank: roster.value?.kind === 'cardSet' ? h.p.rank : '', role: 'member' }, rec.late ? 'late' : 'ok', status, true)
@@ -251,10 +224,6 @@ function pickHit(h: (typeof hits.value)[number]) {
       </div>
     </header>
 
-    <button v-if="allowed" type="button" class="report" :disabled="reporting" @click="downloadReport">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14" /></svg>
-      {{ reporting ? t('mt.scan.loading') : t('mt.scan.report') }}
-    </button>
     <p v-if="roster === undefined" class="msg">{{ t('mt.scan.loading') }}</p>
     <p v-else-if="!allowed" class="msg">{{ t('mt.scan.notScanner') }}</p>
     <p v-else-if="roster!.status !== 'approved'" class="msg">{{ t('mt.att.notApproved') }}</p>
@@ -291,7 +260,6 @@ function pickHit(h: (typeof hits.value)[number]) {
 
       <div class="two">
         <button type="button" class="dk" :aria-expanded="panel === 'hand'" @click="open('hand')">{{ t('mt.scan.hand') }}</button>
-        <button type="button" class="dk" :aria-expanded="panel === 'walkin'" @click="open('walkin')">{{ t('mt.scan.walkin') }}</button>
       </div>
       <section v-if="panel" class="find">
         <input ref="findEl" v-model="q" class="input" type="search" :placeholder="t('mt.scan.search')" :aria-label="t('mt.scan.search')" autocomplete="off" />
@@ -315,8 +283,6 @@ function pickHit(h: (typeof hits.value)[number]) {
 .grow { flex: 1; min-width: 0; }
 .kicker { margin: 0; font-size: 12.5px; color: #AEB5BE; }
 .title { margin: 0; font-size: 16px; font-weight: 700; line-height: 1.55; }
-.report { align-self: flex-end; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border: 1px solid rgba(255, 255, 255, 0.35); border-radius: 12px; background: rgba(255, 255, 255, 0.08); color: #FFFFFF; font: inherit; font-weight: 600; cursor: pointer; }
-.report:disabled { opacity: 0.6; }
 .msg { margin: 40px 0; text-align: center; color: #DDE1E6; font-size: 15px; line-height: 1.7; }
 .chips { display: flex; gap: 8px; flex-wrap: wrap; }
 .sc { display: inline-flex; align-items: center; min-height: 28px; padding: 0 12px; border-radius: 999px; font-size: 12.5px; font-weight: 600; background: rgba(255, 255, 255, 0.12); }

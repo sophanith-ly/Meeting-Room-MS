@@ -18,6 +18,7 @@ import { hmOf } from '../../lib/booking'
 import { defaultTemplatePath, downloadGuide, dropTemplate, meetingTemplatePath, saveTemplate, templateUrl } from '../../lib/cardTemplates'
 import { num } from '../../lib/holidays'
 import { km } from '../../lib/letter'
+import { downloadAttendanceReport } from '../../lib/attendanceReport'
 import BadgeCard from '../meetings/BadgeCard.vue'
 
 const { t, locale } = useI18n()
@@ -151,11 +152,12 @@ function addPerson() {
   picked.value = new Set([...picked.value, p.key])
   editing.value = p.key
 }
+// Delete asks in the row itself ("Delete?" with Yes / No), not in a browser dialog.
+const asking = ref<string | null>(null)
 function removePerson(k: string) {
-  const p = people.value.find((x) => x.key === k)
-  if (p?.name && !window.confirm(t('mt.cards.list.removeAsk', { name: p.name }))) return
   people.value = people.value.filter((p) => p.key !== k)
   if (editing.value === k) editing.value = null
+  asking.value = null
 }
 const allPicked = computed(() => people.value.length > 0 && people.value.every((p) => picked.value.has(p.key)))
 const pasteOpen = ref(false)
@@ -183,8 +185,17 @@ async function onImport(e: Event) {
   msg.value = null
   try {
     const rows = /\.xlsx$/i.test(f.name) ? await readXlsx(await f.arrayBuffer()) : readCsv(await f.text())
-    const n = addPeople(rowsToPeople(rows, newPersonKey, categories.value))
-    msg.value = n ? { kind: 'ok', text: t('mt.cards.list.imported', { n: num(n, locale.value) }) } : { kind: 'bad', text: t('mt.cards.list.importEmpty') }
+    // Someone already on the list (same name) is updated, not added twice, so an exported list can be edited in
+    // Excel and imported again.
+    const byName = new Map(people.value.map((p) => [p.name.trim().toLowerCase(), p]))
+    const fresh: SetPerson[] = []
+    let updated = 0
+    for (const p of rowsToPeople(rows, newPersonKey, categories.value)) {
+      const old = byName.get(p.name.trim().toLowerCase())
+      if (old) { old.position = p.position; old.category = p.category; updated++ } else fresh.push(p)
+    }
+    const n = addPeople(fresh)
+    msg.value = n || updated ? { kind: 'ok', text: t('mt.cards.list.imported2', { n: num(n, locale.value), u: num(updated, locale.value) }) } : { kind: 'bad', text: t('mt.cards.list.importEmpty') }
   } catch {
     msg.value = { kind: 'bad', text: t('mt.cards.list.importBad') }
   }
@@ -196,17 +207,23 @@ function saveBlob(b: Blob, name: string) {
   a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 4000)
 }
-function excelTemplate() {
-  // Example rows use this list's own category names; the last column lists them all, to copy from.
+// One Excel download, in the import's columns: the list as it is (or example rows when it is empty), with this
+// list's category names in a column on the side, to copy from. Edit it and import it again.
+function downloadExcel() {
   const cat = (i: number) => categories.value[Math.min(i, categories.value.length - 1)]?.km ?? ''
-  const rows = [['ល.រ', 'ឈ្មោះ', 'មុខតំណែង', 'ប្រភេទ', '', 'ប្រភេទដែលមាន'], ['1', 'ឯកឧត្តម ហង្ស ច័ន្ទរតនា', 'អគ្គនាយក', cat(0)], ['2', 'Ms Sarah Johnson', 'UNFPA Representative', cat(1)], ['3', 'លោក សុខ វិសាល', 'មន្ត្រី', cat(categories.value.length - 1)]]
+  const body = people.value.length
+    ? people.value.map((p, i) => [String(i + 1), p.name, p.position, band(p.category).km])
+    : [['1', 'ឯកឧត្តម ហង្ស ច័ន្ទរតនា', 'អគ្គនាយក', cat(0)], ['2', 'Ms Sarah Johnson', 'UNFPA Representative', cat(1)], ['3', 'លោក សុខ វិសាល', 'មន្ត្រី', cat(categories.value.length - 1)]]
+  const rows = [['ល.រ', 'ឈ្មោះ', 'មុខតំណែង', 'ប្រភេទ', '', 'ប្រភេទដែលមាន'], ...body]
   categories.value.forEach((c, i) => { (rows[i + 1] ??= ['', '', '', '']); rows[i + 1][4] = ''; rows[i + 1][5] = c.km })
-  saveBlob(writeXlsx(rows, 'អ្នកចូលរួម', [8, 36, 30, 22, 4, 24]), 'គំរូ-បញ្ជីអ្នកចូលរួម.xlsx')
+  const name = people.value.length ? fileBase('បញ្ជីអ្នកចូលរួម', title.value, date.value) : 'គំរូ-បញ្ជីអ្នកចូលរួម'
+  saveBlob(writeXlsx(rows, 'អ្នកចូលរួម', [8, 36, 30, 22, 4, 24]), name + '.xlsx')
 }
-// The list as Excel, in the same columns as the import (so it can be edited and imported again).
-function exportList() {
-  const rows = [['ល.រ', 'ឈ្មោះ', 'មុខតំណែង', 'ប្រភេទ'], ...people.value.map((p, i) => [String(i + 1), p.name, p.position, band(p.category).km])]
-  saveBlob(writeXlsx(rows, 'អ្នកចូលរួម', [8, 36, 30, 22]), fileBase('បញ្ជីអ្នកចូលរួម', title.value, date.value) + '.xlsx')
+// The attendance report (Excel), every day; read fresh, so it is complete after the event too.
+const reporting = ref(false)
+async function report() {
+  reporting.value = true
+  try { if (!(await downloadAttendanceReport(id.value, () => ''))) msg.value = { kind: 'bad', text: t('mt.cards.list.err.unknown') } } finally { reporting.value = false }
 }
 
 async function refreshFromMeeting() {
@@ -248,8 +265,9 @@ async function save() {
     busy.value = null
   }
 }
+const askDelete = ref(false) // the list's delete asks on the page: "Delete this list?" with Yes / Cancel
 async function remove() {
-  if (!window.confirm(t('mt.cards.list.confirmDelete', { t: title.value }))) return
+  askDelete.value = false
   busy.value = 'delete'
   try {
     if (saved.value) await deleteList(id.value)
@@ -434,8 +452,7 @@ async function downloadAll() {
           <button type="button" class="btn btn-ghost" @click="pasteOpen = !pasteOpen">{{ t('mt.cards.list.paste') }}</button>
           <input ref="importInput" type="file" accept=".xlsx,.csv,.txt,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" class="sr-only" :aria-label="t('mt.cards.list.import')" @change="onImport" />
           <button type="button" class="btn btn-ghost" @click="importInput?.click()">{{ t('mt.cards.list.import') }}</button>
-          <button type="button" class="btn btn-ghost" @click="excelTemplate">{{ t('mt.cards.list.excelTpl') }}</button>
-          <button type="button" class="btn btn-ghost" :disabled="!people.length" @click="exportList">{{ t('mt.cards.list.export') }}</button>
+          <button type="button" class="btn btn-ghost" @click="downloadExcel">{{ people.length ? t('mt.cards.list.export') : t('mt.cards.list.excelTpl') }}</button>
           <button type="button" class="btn btn-ghost" @click="addPerson">{{ t('mt.cards.list.add') }}</button>
         </div>
         <div v-if="pasteOpen" class="col paste">
@@ -443,7 +460,7 @@ async function downloadAll() {
           <textarea v-model="pasteText" class="input" rows="5" :placeholder="t('mt.cards.list.pasteEx', { bar: '|' })"></textarea>
           <div class="bar">
             <button type="button" class="btn btn-primary" :disabled="!pasteText.trim()" @click="addPasted">{{ t('mt.cards.list.pasteAdd') }}</button>
-            <button type="button" class="btn btn-ghost" @click="excelTemplate">{{ t('mt.cards.list.excelTpl') }}</button>
+            <button type="button" class="btn btn-ghost" @click="downloadExcel">{{ t('mt.cards.list.excelTpl') }}</button>
           </div>
         </div>
         <p v-if="!people.length" class="note">{{ t('mt.cards.list.empty') }}</p>
@@ -474,15 +491,27 @@ async function downloadAll() {
               <span class="acts">
                 <button type="button" class="btn btn-ghost sm" @click="editing = p.key">{{ t('mt.cards.list.edit') }}</button>
                 <button type="button" class="btn btn-ghost sm" :disabled="!qrOf(p)" @click="download(p)">{{ t('mt.cards.png') }}</button>
-                <button type="button" class="btn btn-ghost sm del" @click="removePerson(p.key)">{{ t('mt.cards.list.del') }}</button>
+                <template v-if="asking === p.key">
+                  <span class="ask">{{ t('mt.cards.list.delAsk') }}</span>
+                  <button type="button" class="btn btn-danger sm" @click="removePerson(p.key)">{{ t('mt.cards.list.yesDel') }}</button>
+                  <button type="button" class="btn btn-ghost sm" @click="asking = null">{{ t('mt.cards.list.no2') }}</button>
+                </template>
+                <button v-else type="button" class="btn btn-ghost sm del" @click="asking = p.key">{{ t('mt.cards.list.del') }}</button>
               </span>
             </template>
           </li>
         </ul>
         <div class="bar">
           <span class="grow note">{{ dirty ? t('mt.cards.list.unsaved') : saved ? t('mt.cards.list.saved') : '' }}</span>
-          <button v-if="saved" type="button" class="btn btn-ghost" :disabled="!!busy" @click="remove">{{ t('mt.cards.list.delete') }}</button>
+          <button v-if="saved && !askDelete" type="button" class="btn btn-ghost" :disabled="!!busy" @click="askDelete = true">{{ t('mt.cards.list.delete') }}</button>
           <button type="button" class="btn btn-primary" :disabled="!!busy || !dirty" @click="save">{{ t('mt.cards.list.save') }}</button>
+        </div>
+        <div v-if="askDelete" class="confirm" role="alertdialog" aria-labelledby="del-q">
+          <p id="del-q" class="confirm-q">{{ t('mt.cards.list.confirmDelete', { t: title.split('\n')[0] }) }}</p>
+          <div class="bar">
+            <button type="button" class="btn btn-danger" :disabled="!!busy" @click="remove">{{ t('mt.cards.list.yesDelList') }}</button>
+            <button type="button" class="btn btn-ghost" @click="askDelete = false">{{ t('mt.cards.list.cancel') }}</button>
+          </div>
         </div>
         <p v-if="msg" :class="msg.kind === 'bad' ? 'bad' : 'good'" role="status">{{ msg.text }}</p>
       </section>
@@ -497,6 +526,7 @@ async function downloadAll() {
           </label>
           <div class="bar">
             <span class="grow"><strong>{{ t('mt.cards.list.arrivedN', { n: n(arrivedCount), total: n(people.length) }) }}</strong></span>
+            <button type="button" class="btn btn-ghost" :disabled="reporting" @click="report">{{ reporting ? t('mt.cards.loading') : t('mt.scan.report') }}</button>
             <RouterLink :to="`/cards/${id}/scan`" class="btn btn-primary" :class="{ off: dirty }" @click="dirty && $event.preventDefault()">{{ t('mt.cards.list.scan') }}</RouterLink>
           </div>
           <p v-if="dirty" class="note">{{ t('mt.cards.list.scanSave') }}</p>
@@ -600,6 +630,10 @@ async function downloadAll() {
 .row .chip { flex: none; }
 .acts { display: flex; gap: 6px; flex-wrap: wrap; margin-left: auto; }
 .del { color: #A61B1B; }
+.ask { font-size: 13.5px; font-weight: 700; color: #A61B1B; align-self: center; }
+.btn-danger { background: #A61B1B; color: #FFFFFF; border-color: #A61B1B; }
+.confirm { border: 1px solid #E8B4B4; background: #FDF3F3; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.confirm-q { margin: 0; font-weight: 600; line-height: 1.7; }
 .row.editing { background: var(--surface-2, #F4F5F8); border-radius: 10px; padding: 8px; }
 .qual { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; }
 .qual .input { width: auto; min-height: 44px; }

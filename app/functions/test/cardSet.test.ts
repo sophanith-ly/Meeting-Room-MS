@@ -56,7 +56,7 @@ describe('Attendee card lists (issue #35)', () => {
     expect(cleanCardSet({ title: 'x', date: '2027-01-15', endDate: '2027-01-15' }).endDate).toBe('')
     expect(cardSetErrors(cleanCardSet({ title: 'x', date: '2027-01-15', endDate: '2027-01-10' }))).toContain('end-bad')
     expect(cardSetErrors(cleanCardSet({ title: 'x', endDate: '2027-01-10' }))).toContain('end-bad')
-    expect(cardSetErrors(cleanCardSet({ title: 'x', date: '2027-01-01', endDate: '2027-01-20' }))).toContain('too-long')
+    expect(cardSetErrors(cleanCardSet({ title: 'x', date: '2027-01-01', endDate: '2027-02-05' }))).toContain('too-long')
   })
   it('remembers what prints on the cards: everything unless ticked off', () => {
     expect(cleanCardSet({ title: 'x' }).show).toEqual(Object.fromEntries(SHOW_KEYS.map((k) => [k, true])))
@@ -67,5 +67,9 @@ describe('Attendee card lists (issue #35)', () => {
     expect(titleText('សិក្ខាសាលា \r\n\n  ផ្សព្វផ្សាយ   លទ្ធផល\nជំរឿន\nបន្ថែម\nលើស', 200)).toBe('សិក្ខាសាលា\nផ្សព្វផ្សាយ លទ្ធផល\nជំរឿន\nបន្ថែម')
     expect(cleanCardSet({ title: 'ក\nខ' }).title).toBe('ក\nខ')
     expect(cleanShow({ band: false })).toMatchObject({ band: false, category: true })
+  })
+  it('an event may run up to 31 days', () => {
+    expect(cardSetErrors(cleanCardSet({ title: 'x', date: '2027-01-05', endDate: '2027-02-04', people: [] }))).not.toContain('too-long')
+    expect(cardSetErrors(cleanCardSet({ title: 'x', date: '2027-01-05', endDate: '2027-02-05', people: [] }))).toContain('too-long')
   })
 })

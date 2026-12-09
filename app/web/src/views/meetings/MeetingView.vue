@@ -3,6 +3,7 @@
 // The organiser manages attendees, guests, details and the agenda; an invitee reads the invitation and replies.
 // Invitees get their attendance QR here; organisers and attendance-takers see who came (spec M3 §3).
 // Minutes, files and tasks come in M4.
+import { downloadAttendanceReport } from '../../lib/attendanceReport'
 import { collection, deleteDoc, doc, getDoc, getDocs, limit, onSnapshot, orderBy, query, Timestamp, where } from 'firebase/firestore'
 import QRCode from 'qrcode'
 import { computed, onUnmounted, ref, watch } from 'vue'
@@ -435,6 +436,12 @@ async function sendReply() {
     busy.value = ''
   }
 }
+// The attendance report (Excel), every day of the meeting.
+const reporting = ref(false)
+async function attReport() {
+  reporting.value = true
+  try { await downloadAttendanceReport(id.value, (rank, role) => [te('rank.' + rank) ? t('rank.' + rank) : rank, te('mt.roles.' + role) ? t('mt.roles.' + role) : role].filter(Boolean).join(' · ')) } finally { reporting.value = false }
+}
 </script>
 
 <template>
@@ -601,6 +608,7 @@ async function sendReply() {
         <select v-if="days.length > 1" v-model="attDay" class="input day" :aria-label="t('mt.att.day')">
           <option v-for="d in days" :key="d" :value="d">{{ dayLabel(d, locale, false) }}</option>
         </select>
+        <button v-if="booking.status === 'approved'" type="button" class="btn btn-ghost" :disabled="reporting" @click="attReport">{{ reporting ? t('mt.scan.loading') : t('mt.scan.report') }}</button>
         <RouterLink v-if="booking.status === 'approved'" :to="`/cards/${id}?meeting=1`" class="btn btn-ghost">{{ t('mt.att.cardsBtn') }}</RouterLink>
         <RouterLink v-if="booking.status === 'approved'" :to="`/meetings/${id}/scan`" class="btn btn-primary">{{ t('mt.att.open') }}</RouterLink>
       </div>
