@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Attendee cards and QR labels (issue #35): the organisers and attendance-takers print, for everyone invited, the
 // same attendance QR that is on each person's phone, so people without a phone can still check in by QR.
-// Cards are portrait, in two sizes (ID-card 54 × 86 mm, 9 per A4; large 100 × 140 mm, 4 per A4), and always in Khmer.
+// Cards are portrait, in two sizes (ID-card 54 × 86 mm, 9 per A4; large 75 × 110 mm, 4 per A4), and always in Khmer.
 // A template (a background image per meeting and size, kept in Storage) replaces the built-in design: the name,
 // role and QR are then printed over its lower part. Labels: 24 QR stickers per page.
 import { doc, onSnapshot } from 'firebase/firestore'
@@ -11,10 +11,11 @@ import { computed, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { qrText, type Roster } from '../../lib/attendance'
-import { cardPeople, PER_PAGE, pagesFor, qrFileName, SIZES, templateProblem, type CardPerson, type CardSize, type SheetKind } from '../../lib/cards'
+import { cardPeople, designGuide, PER_PAGE, pagesFor, pxOf, qrFileName, SIZES, templateProblem, type CardPerson, type CardSize, type SheetKind } from '../../lib/cards'
 import { db, storage } from '../../lib/firebase'
 import { num } from '../../lib/holidays'
 import { dateLong, hm } from '../../lib/letter'
+import BadgeCard from './BadgeCard.vue'
 
 const { t, locale } = useI18n()
 const n = (v: number) => num(v, locale.value)
@@ -109,6 +110,17 @@ async function removeTemplate() {
   }
 }
 const bg = computed(() => tpl.value[size.value])
+// The sample card: the first person ticked (or anyone), so the designer sees a real name, role and QR.
+const sample = computed(() => chosen.value[0] ?? people.value[0] ?? { name: 'ឈ្មោះអ្នកចូលរួម', sub: 'អ្នកចូលរួម', code: '' })
+const sampleQr = computed(() => qr.value[sample.value.code ?? ''])
+async function downloadGuide() {
+  const url = URL.createObjectURL(await designGuide(size.value, sampleQr.value ?? null))
+  const a = document.createElement('a')
+  a.href = url
+  a.download = `NIS-card-guide-${dims.value.w}x${dims.value.h}mm.png`
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(url), 10000)
+}
 
 const first = computed(() => roster.value?.slots?.[0] ?? null)
 const when = computed(() => {
@@ -148,16 +160,19 @@ function download(p: CardPerson) {
           <p class="note">{{ t('mt.cards.sizeNote.' + size, { n: n(PER_PAGE[size]) }) }}</p>
 
           <div class="tpl">
-            <img v-if="bg" :src="bg" alt="" class="tpl-thumb" :style="{ aspectRatio: `${dims.w} / ${dims.h}` }" />
-            <div v-else class="tpl-thumb empty" :style="{ aspectRatio: `${dims.w} / ${dims.h}` }" aria-hidden="true">NIS</div>
+            <figure class="sample">
+              <BadgeCard :p="sample" :qr="sampleQr" :size="size" :bg="bg" :title="roster!.title" :when="when" :room="roster!.roomName" />
+              <figcaption>{{ t('mt.cards.tpl.sample') }}</figcaption>
+            </figure>
             <div class="col tpl-text">
               <h2 class="h2">{{ t('mt.cards.tpl.h') }}</h2>
               <p class="note">{{ bg ? t('mt.cards.tpl.using') : t('mt.cards.tpl.none') }}</p>
-              <p class="note">{{ t('mt.cards.tpl.guide', { mm: `${n(dims.w)} × ${n(dims.h)}`, px: dims.px }) }}</p>
+              <p class="note">{{ t('mt.cards.tpl.guide', { mm: `${n(dims.w)} × ${n(dims.h)}`, px: `${pxOf(dims.w)} × ${pxOf(dims.h)}`, top: n(dims.h - dims.reserve) }) }}</p>
               <div class="bar">
                 <input ref="fileInput" type="file" accept="image/png,image/jpeg" class="sr-only" @change="onFile" />
                 <button type="button" class="btn btn-ghost" :disabled="tplBusy" @click="fileInput?.click()">{{ bg ? t('mt.cards.tpl.replace') : t('mt.cards.tpl.upload') }}</button>
                 <button v-if="bg" type="button" class="btn btn-ghost" :disabled="tplBusy" @click="removeTemplate">{{ t('mt.cards.tpl.remove') }}</button>
+                <button type="button" class="btn btn-ghost" @click="downloadGuide">{{ t('mt.cards.tpl.guideBtn') }}</button>
               </div>
               <p v-if="tplErr" class="bad" role="status">{{ t('mt.cards.tpl.err.' + tplErr) }}</p>
             </div>
@@ -189,20 +204,7 @@ function download(p: CardPerson) {
       <div class="sheets">
         <div v-for="(page, i) in sheets" :key="kind + i" class="sheet" :class="mode" :style="sheetStyle">
           <template v-if="mode === 'cards'">
-            <article v-for="p in page" :key="p.key" class="badge" :class="[size, { themed: !!bg }]">
-              <img v-if="bg" :src="bg" alt="" class="bgimg" />
-              <template v-else>
-                <div class="bh"><img src="/nis-logo.jpg" alt="" class="logo" /><span class="org">វិទ្យាស្ថានជាតិស្ថិតិ</span></div>
-                <p class="mt">{{ roster!.title }}</p>
-                <p class="when">{{ when }}<template v-if="roster!.roomName"> · {{ roster!.roomName }}</template></p>
-              </template>
-              <div class="who-box">
-                <img v-if="qr[p.code]" :src="qr[p.code]" :alt="'QR ' + p.name" class="bq" />
-                <p class="bn">{{ p.name }}</p>
-                <p class="bs">{{ p.sub }}</p>
-              </div>
-              <p v-if="!bg" class="hint">ស្កេន QR នេះពេលមកដល់</p>
-            </article>
+            <BadgeCard v-for="p in page" :key="p.key" :p="p" :qr="qr[p.code]" :size="size" :bg="bg" :title="roster!.title" :when="when" :room="roster!.roomName" />
           </template>
           <template v-else>
             <article v-for="p in page" :key="p.key" class="label">
@@ -229,8 +231,11 @@ function download(p: CardPerson) {
 .pick-mode button { min-height: 44px; padding: 0 16px; border: 0; border-radius: 9px; background: transparent; font: inherit; font-weight: 600; cursor: pointer; }
 .pick-mode button.on { background: #FFFFFF; box-shadow: 0 1px 3px rgba(20, 24, 31, 0.15); }
 .tpl { display: flex; gap: 14px; align-items: flex-start; padding: 12px; border: 1px solid var(--line, #E3E6EC); border-radius: 12px; }
-.tpl-thumb { width: 84px; flex: none; object-fit: cover; border-radius: 6px; border: 1px solid var(--line, #E3E6EC); }
-.tpl-thumb.empty { display: grid; place-items: center; background: #F4F5F8; color: var(--muted); font-weight: 700; }
+.tpl { flex-wrap: wrap; }
+.sample { margin: 0; flex: none; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px; background: #F4F5F8; border-radius: 10px; }
+.sample > :first-child { background: #FFFFFF; box-shadow: 0 2px 8px rgba(20, 24, 31, 0.15); }
+.sample figcaption { font-size: 13px; color: var(--muted); }
+.tpl-text { flex: 1 1 240px; }
 .tpl-text { gap: 6px; min-width: 0; }
 .tpl-text .h2 { margin: 0; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
@@ -245,50 +250,6 @@ function download(p: CardPerson) {
 
 .sheets { display: flex; flex-direction: column; gap: 16px; overflow-x: auto; max-width: 100%; }
 .sheet { display: grid; gap: 0; background: #FFFFFF; margin: 0 auto; color: #000000; align-content: start; }
-.badge { position: relative; box-sizing: border-box; border: 1px dashed #9AA0AA; display: flex; flex-direction: column; align-items: center; text-align: center; overflow: hidden; break-inside: avoid; }
-.bgimg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 0; }
-.badge > :not(.bgimg) { position: relative; z-index: 1; }
-.bh { display: flex; align-items: center; justify-content: center; }
-.org { font-family: 'Moul', serif; }
-.mt { margin: 0; font-weight: 700; overflow: hidden; }
-.when { margin: 0; color: #333333; }
-.who-box { display: flex; flex-direction: column; align-items: center; }
-.bn { margin: 0; font-weight: 700; }
-.bs { margin: 0; color: #333333; }
-.hint { margin: auto 0 0; color: #555555; }
-/* With a template, the name and QR sit on a white panel over the lower part; the top is left to the design. */
-.themed { justify-content: flex-end; }
-.themed .who-box { background: #FFFFFF; border-radius: 2mm; }
-
-/* Small: ID-card size, 54 × 86 mm. */
-.small { padding: 4mm 3mm 3mm; gap: 0.8mm; }
-.small .bh { gap: 1.5mm; }
-.small .logo { width: 8mm; height: 8mm; object-fit: contain; }
-.small .org { font-size: 7.5pt; }
-.small .mt { font-size: 8pt; line-height: 1.45; max-height: 2.9em; margin-top: 1mm; }
-.small .when { font-size: 6pt; }
-.small .who-box { margin-top: 2mm; }
-.small .bq { width: 30mm; height: 30mm; }
-.small .bn { font-size: 10pt; line-height: 1.4; margin-top: 1mm; }
-.small .bs { font-size: 7pt; }
-.small .hint { font-size: 5.5pt; }
-.small.themed { padding-bottom: 4mm; }
-.small.themed .who-box { padding: 2mm 2.5mm 1.5mm; }
-
-/* Large: 100 × 140 mm. */
-.large { padding: 8mm 7mm 6mm; gap: 1.5mm; }
-.large .bh { gap: 3mm; }
-.large .logo { width: 15mm; height: 15mm; object-fit: contain; }
-.large .org { font-size: 13pt; }
-.large .mt { font-size: 13pt; line-height: 1.5; max-height: 3em; margin-top: 3mm; }
-.large .when { font-size: 9.5pt; }
-.large .who-box { margin-top: 5mm; }
-.large .bq { width: 56mm; height: 56mm; }
-.large .bn { font-size: 18pt; line-height: 1.4; margin-top: 2mm; }
-.large .bs { font-size: 12pt; }
-.large .hint { font-size: 8.5pt; }
-.large.themed { padding-bottom: 8mm; }
-.large.themed .who-box { padding: 4mm 5mm 3mm; }
 
 .labels { grid-template-columns: repeat(4, 45mm); grid-auto-rows: 45mm; }
 .label { box-sizing: border-box; border: 1px dashed #9AA0AA; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 2mm; break-inside: avoid; }
@@ -303,7 +264,7 @@ function download(p: CardPerson) {
 
 <style>
 @media print {
-  /* 200 × 281 mm inside the margins: room for 2 × 2 large cards (200 × 280 mm). */
+  /* 200 × 281 mm inside the margins: 3 × 3 small cards (162 × 258 mm) or 2 × 2 large ones (150 × 220 mm). */
   @page { size: A4 portrait; margin: 8mm 5mm; }
   html, body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .no-print, nav.side, nav.tabbar, .topbar, .offline { display: none !important; }
