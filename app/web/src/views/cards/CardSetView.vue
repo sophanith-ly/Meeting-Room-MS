@@ -9,14 +9,15 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 import { qrText } from '../../lib/attendance'
-import { CATEGORIES, CATEGORY_LIST, mergeRoster, newCode, PER_PAGE, pagesFor, parsePasted, pxOf, qrFileName, SIZES, sortPeople, type CardSize, type SetPerson, type SheetKind } from '../../lib/cards'
-import { deleteList, listFromRoster, loadList, loadRoster, meetingPeople, newListId, newPersonKey, saveList, setGuestId } from '../../lib/cardSets'
+import { bandOf, DEFAULT_CATS, MAX_CATS, mergeRoster, newCatKey, newCode, PER_PAGE, pagesFor, parsePasted, pxOf, qrFileName, qrPng, rowsToPeople, SIZES, sortPeople, type Cat, type CardSize, type SetPerson, type SheetKind } from '../../lib/cards'
+import { datesLine, daysOf, deleteList, listFromRoster, loadList, loadRoster, MAX_DAYS, meetingPeople, newListId, newPersonKey, saveList, setGuestId } from '../../lib/cardSets'
+import { readCsv, readXlsx, writeXlsx, zipFiles } from '../../lib/sheetFiles'
 import { collection, onSnapshot, query, where } from 'firebase/firestore'
 import { db } from '../../lib/firebase'
 import { hmOf } from '../../lib/booking'
 import { defaultTemplatePath, downloadGuide, dropTemplate, meetingTemplatePath, saveTemplate, templateUrl } from '../../lib/cardTemplates'
 import { num } from '../../lib/holidays'
-import { dateLong, km } from '../../lib/letter'
+import { km } from '../../lib/letter'
 import BadgeCard from '../meetings/BadgeCard.vue'
 
 const { t, locale } = useI18n()
@@ -32,11 +33,14 @@ const saved = ref(false) // exists in Firestore
 const title = ref('')
 const place = ref('')
 const date = ref('')
+const endDate = ref('') // the last day, for an event over several days
 const time = ref('')
+const categories = ref<Cat[]>(DEFAULT_CATS.map((c) => ({ ...c })))
+const TITLE_MAX = 150
 const people = ref<SetPerson[]>([])
 // Unsaved changes: what is on screen differs from what was last loaded or saved.
 const snap = ref('')
-const current = computed(() => JSON.stringify([title.value, place.value, date.value, time.value, people.value]))
+const current = computed(() => JSON.stringify([title.value, place.value, date.value, endDate.value, time.value, categories.value, people.value]))
 const dirty = computed(() => state.value === 'ok' && current.value !== snap.value)
 const busy = ref<string | null>(null)
 const msg = ref<{ kind: 'ok' | 'bad'; text: string } | null>(null)
@@ -76,11 +80,13 @@ function meta(listId: string, bookingId: string | null, exists: boolean) {
   meeting.value = bookingId
   saved.value = exists
 }
-function set(s: { title: string; place: string; date: string; time: string; people: SetPerson[] }) {
+function set(s: { title: string; place: string; date: string; endDate?: string; time: string; categories?: Cat[]; people: SetPerson[] }) {
   title.value = s.title
   place.value = s.place
   date.value = s.date
+  endDate.value = s.endDate ?? ''
   time.value = s.time
+  categories.value = (s.categories?.length ? s.categories : DEFAULT_CATS).map((c) => ({ ...c }))
   people.value = s.people.map((p) => ({ ...p }))
   picked.value = new Set(people.value.map((p) => p.key))
   snap.value = current.value
@@ -91,12 +97,17 @@ watch(() => route.params.id, (v, old) => { if (v !== old && !(old === 'new' && v
 const arrived = ref(new Map<string, number>()) // guest id → time of the first check-in
 let stopAtt: (() => void) | null = null
 const scannable = computed(() => saved.value && !meeting.value && !!date.value)
-watch([id, scannable], ([listId, ok]) => {
+const days = computed(() => daysOf(date.value, endDate.value))
+const today = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10)
+const attDay = ref('')
+watch(days, (d) => { if (!d.includes(attDay.value)) attDay.value = d.includes(today()) ? today() : d[0] ?? '' }, { immediate: true })
+const dayName = (d: string) => datesLine(d)
+watch([id, scannable, attDay], ([listId, ok, day]) => {
   stopAtt?.()
   stopAtt = null
   arrived.value = new Map()
   if (!ok) return
-  stopAtt = onSnapshot(query(collection(db, 'attendance'), where('bookingId', '==', listId)), (s) => {
+  stopAtt = onSnapshot(query(collection(db, 'attendance'), where('bookingId', '==', listId), where('day', '==', day)), (s) => {
     const m = new Map<string, number>()
     for (const d of s.docs) {
       const a = d.data() as { uid: string; at: number }
@@ -109,8 +120,27 @@ onBeforeUnmount(() => stopAtt?.())
 const arrivedAt = (p: SetPerson) => arrived.value.get(setGuestId(p.key))
 const arrivedCount = computed(() => people.value.filter((p) => arrivedAt(p)).length)
 
+// ---- Categories of this list: rename, recolour, add (up to MAX_CATS), remove one nobody is in.
+const catsOpen = ref(false)
+const band = (key: string) => bandOf(categories.value, key)
+const fallbackCat = computed(() => (categories.value.some((c) => c.key === 'participant') ? 'participant' : categories.value[0]?.key ?? 'participant'))
+const inUse = (key: string) => people.value.some((p) => p.category === key)
+function addCat() {
+  if (categories.value.length >= MAX_CATS) return
+  categories.value.push({ key: newCatKey(), km: '', bg: '#0077B6' })
+}
+function removeCat(key: string) {
+  if (inUse(key) || categories.value.length <= 1) return
+  categories.value = categories.value.filter((c) => c.key !== key)
+}
+const resetCats = () => {
+  const keep = categories.value.filter((c) => !DEFAULT_CATS.some((d) => d.key === c.key) && inUse(c.key))
+  categories.value = [...DEFAULT_CATS.map((c) => ({ ...c })), ...keep]
+}
+const catsOk = computed(() => categories.value.every((c) => c.km.trim()))
+
 function addPerson() {
-  const p: SetPerson = { key: newPersonKey(), name: '', position: '', category: 'participant', code: newCode() }
+  const p: SetPerson = { key: newPersonKey(), name: '', position: '', category: fallbackCat.value, code: newCode() }
   people.value.push(p)
   picked.value = new Set([...picked.value, p.key])
 }
@@ -120,13 +150,45 @@ function removePerson(k: string) {
 const pasteOpen = ref(false)
 const pasteText = ref('')
 function addPasted() {
-  const ps = parsePasted(pasteText.value, newPersonKey).map((p) => ({ ...p, code: newCode() }))
-  people.value.push(...ps)
-  picked.value = new Set([...picked.value, ...ps.map((p) => p.key)])
+  addPeople(parsePasted(pasteText.value, newPersonKey, categories.value))
   pasteText.value = ''
   pasteOpen.value = false
 }
-const sortNow = () => (people.value = sortPeople(people.value))
+function addPeople(list: SetPerson[]) {
+  const ps = list.map((p) => ({ ...p, code: newCode() }))
+  people.value.push(...ps)
+  picked.value = new Set([...picked.value, ...ps.map((p) => p.key)])
+  return ps.length
+}
+const sortNow = () => (people.value = sortPeople(people.value, categories.value))
+
+// ---- From a file: Excel (.xlsx) or CSV, columns name, position, category (a number column and headings are skipped).
+const importInput = ref<HTMLInputElement | null>(null)
+async function onImport(e: Event) {
+  const input = e.target as HTMLInputElement
+  const f = input.files?.[0]
+  input.value = ''
+  if (!f) return
+  msg.value = null
+  try {
+    const rows = /\.xlsx$/i.test(f.name) ? await readXlsx(await f.arrayBuffer()) : readCsv(await f.text())
+    const n = addPeople(rowsToPeople(rows, newPersonKey, categories.value))
+    msg.value = n ? { kind: 'ok', text: t('mt.cards.list.imported', { n: num(n, locale.value) }) } : { kind: 'bad', text: t('mt.cards.list.importEmpty') }
+  } catch {
+    msg.value = { kind: 'bad', text: t('mt.cards.list.importBad') }
+  }
+}
+function saveBlob(b: Blob, name: string) {
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(b)
+  a.download = name
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000)
+}
+function excelTemplate() {
+  const rows = [['ល.រ', 'ឈ្មោះ', 'មុខតំណែង', 'ប្រភេទ'], ['1', 'ឯកឧត្តម ហង្ស ច័ន្ទរតនា', 'អគ្គនាយក', 'អធិបតី'], ['2', 'Ms Sarah Johnson', 'UNFPA Representative', 'ភ្ញៀវកិត្តិយស'], ['3', 'លោក សុខ វិសាល', 'មន្ត្រី', 'ក្រុមការងារ']]
+  saveBlob(writeXlsx(rows, 'អ្នកចូលរួម', [8, 36, 30, 22]), 'បញ្ជីអ្នកចូលរួម-គំរូ.xlsx')
+}
 
 async function refreshFromMeeting() {
   if (!meeting.value) return
@@ -143,10 +205,14 @@ async function refreshFromMeeting() {
 async function save() {
   if (!title.value.trim()) { msg.value = { kind: 'bad', text: t('mt.cards.list.err.title-required') }; return false }
   if (people.value.some((p) => !p.name.trim())) { msg.value = { kind: 'bad', text: t('mt.cards.list.err.name-required') }; return false }
+  if (!catsOk.value) { msg.value = { kind: 'bad', text: t('mt.cards.list.err.cat-name') }; catsOpen.value = true; return false }
+  if (endDate.value && (!date.value || endDate.value < date.value)) { msg.value = { kind: 'bad', text: t('mt.cards.list.err.end-bad') }; return false }
+  if (endDate.value && daysOf(date.value, endDate.value).length > MAX_DAYS) { msg.value = { kind: 'bad', text: t('mt.cards.list.err.too-long') }; return false }
   busy.value = 'save'
   msg.value = null
   try {
-    const r = await saveList(id.value, meeting.value, { title: title.value, place: place.value, date: date.value, time: time.value, people: people.value })
+    if (endDate.value === date.value) endDate.value = ''
+    const r = await saveList(id.value, meeting.value, { title: title.value, place: place.value, date: date.value, endDate: endDate.value, time: time.value, categories: categories.value, people: people.value })
     const codes = new Map(r.people.map((p) => [p.key, p.code]))
     people.value = people.value.filter((p) => codes.has(p.key)).map((p) => ({ ...p, code: codes.get(p.key)! }))
     saved.value = true
@@ -209,10 +275,7 @@ watch([() => people.value.map((p) => p.code).join(','), id], async () => {
 }, { immediate: true })
 const qrOf = (p: SetPerson) => qr.value[id.value + ':' + p.code]
 
-const when = computed(() => {
-  const d = date.value ? dateLong(Date.parse(`${date.value}T12:00:00+07:00`), false) : ''
-  return [d, km(time.value.trim())].filter(Boolean).join(' · ')
-})
+const when = computed(() => [datesLine(date.value, endDate.value), km(time.value.trim())].filter(Boolean).join(' · '))
 
 // Templates: the list's own, else the NIS default, else the built-in design. A new list on its own must be saved first.
 const tpl = ref<Record<CardSize, string | null>>({ small: null, large: null })
@@ -243,7 +306,7 @@ const removeTemplate = () => tplRun(async () => { await dropTemplate(meetingTemp
 const own = computed(() => tpl.value[size.value])
 const bg = computed(() => own.value ?? def.value[size.value])
 const tplState = computed(() => (own.value ? 'using' : def.value[size.value] ? 'usingDefault' : 'none'))
-const sample = computed(() => chosen.value[0] ?? people.value.find((p) => p.name) ?? { key: '', name: 'ឈ្មោះអ្នកចូលរួម', position: 'មុខតំណែង', category: 'vip' as const, code: '' })
+const sample = computed(() => chosen.value[0] ?? people.value.find((p) => p.name) ?? { key: '', name: 'ឈ្មោះអ្នកចូលរួម', position: 'មុខតំណែង', category: 'vip', code: '' })
 const sampleQr = computed(() => (sample.value.code ? qrOf(sample.value as SetPerson) : undefined))
 const guide = () => downloadGuide(size.value, sampleQr.value ?? null)
 
@@ -251,11 +314,23 @@ async function print() {
   if (dirty.value && !(await save())) return
   window.print()
 }
-function download(p: SetPerson) {
-  const a = document.createElement('a')
-  a.href = qrOf(p)
-  a.download = qrFileName(p.name, title.value)
-  a.click()
+// QR files: the QR with the name, position and category under it; named by the person's number in the list.
+const numberOf = (p: SetPerson) => people.value.findIndex((x) => x.key === p.key) + 1
+const pngOf = (p: SetPerson) => qrPng(qrOf(p), p, band(p.category))
+async function download(p: SetPerson) {
+  saveBlob(await pngOf(p), qrFileName(p.name, numberOf(p), people.value.length))
+}
+const zipping = ref(false)
+async function downloadAll() {
+  zipping.value = true
+  try {
+    const files = []
+    for (const p of chosen.value) if (qrOf(p)) files.push({ name: qrFileName(p.name, numberOf(p), people.value.length), data: new Uint8Array(await (await pngOf(p)).arrayBuffer()) })
+    const safe = title.value.replace(/[\\/:*?"<>|]/g, '').trim().slice(0, 60) || 'QR'
+    saveBlob(zipFiles(files), `QR-${safe}.zip`)
+  } finally {
+    zipping.value = false
+  }
 }
 </script>
 
@@ -275,10 +350,35 @@ function download(p: SetPerson) {
         <h2 class="h2">{{ t('mt.cards.list.h1') }}</h2>
         <p v-if="meeting" class="note">{{ t('mt.cards.list.fromMeeting') }}</p>
         <div class="fields">
-          <label class="field wide"><span>{{ t('mt.cards.list.title') }}</span><input v-model="title" class="input" maxlength="200" /></label>
+          <label class="field wide"><span class="lab">{{ t('mt.cards.list.title') }}<small class="count" :class="{ near: title.length > TITLE_MAX - 20 }">{{ n(title.length) }} / {{ n(TITLE_MAX) }}</small></span><input v-model="title" class="input" :maxlength="TITLE_MAX" /></label>
           <label class="field"><span>{{ t('mt.cards.list.date') }}</span><input v-model="date" type="date" class="input" /></label>
+          <label class="field"><span>{{ t('mt.cards.list.endDate') }}</span><input v-model="endDate" type="date" class="input" :min="date" :disabled="!date" /></label>
           <label class="field"><span>{{ t('mt.cards.list.time') }}</span><input v-model="time" class="input" maxlength="40" placeholder="08:00–11:00" /></label>
           <label class="field wide"><span>{{ t('mt.cards.list.place') }}</span><input v-model="place" class="input" maxlength="120" /></label>
+        </div>
+        <p v-if="days.length > 1" class="note">{{ t('mt.cards.list.manyDays', { n: n(days.length) }) }}</p>
+
+        <!-- Categories and their colours -->
+        <div class="cats">
+          <button type="button" class="btn btn-ghost cats-h" :aria-expanded="catsOpen" @click="catsOpen = !catsOpen">
+            <span class="chips"><span v-for="c in categories" :key="c.key" class="chip" :style="{ background: c.bg, color: band(c.key).fg }">{{ c.km || '…' }}</span></span>
+            <span>{{ t('mt.cards.list.catsEdit') }}</span>
+          </button>
+          <div v-if="catsOpen" class="col cat-edit">
+            <p class="note">{{ t('mt.cards.list.catsNote') }}</p>
+            <div v-for="c in categories" :key="c.key" class="cat-row">
+              <input v-model="c.bg" type="color" class="swatch" :aria-label="t('mt.cards.list.catColour', { c: c.km })" />
+              <input v-model="c.km" class="input" maxlength="40" :placeholder="t('mt.cards.list.catName')" :aria-label="t('mt.cards.list.catName')" />
+              <span class="prev" :style="{ background: c.bg, color: band(c.key).fg }">{{ c.km || '…' }}</span>
+              <button type="button" class="btn btn-ghost sm x" :disabled="inUse(c.key) || categories.length <= 1" :title="inUse(c.key) ? t('mt.cards.list.catInUse') : ''" :aria-label="t('mt.cards.list.remove', { name: c.km })" @click="removeCat(c.key)">
+                <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
+              </button>
+            </div>
+            <div class="bar">
+              <button type="button" class="btn btn-ghost" :disabled="categories.length >= MAX_CATS" @click="addCat">{{ t('mt.cards.list.catAdd') }}</button>
+              <button type="button" class="btn btn-ghost" @click="resetCats">{{ t('mt.cards.list.catReset') }}</button>
+            </div>
+          </div>
         </div>
 
         <div class="bar">
@@ -286,23 +386,29 @@ function download(p: SetPerson) {
           <button v-if="meeting" type="button" class="btn btn-ghost" :disabled="!!busy" @click="refreshFromMeeting">{{ t('mt.cards.list.refresh') }}</button>
           <button type="button" class="btn btn-ghost" @click="sortNow">{{ t('mt.cards.list.sort') }}</button>
           <button type="button" class="btn btn-ghost" @click="pasteOpen = !pasteOpen">{{ t('mt.cards.list.paste') }}</button>
+          <input ref="importInput" type="file" accept=".xlsx,.csv,.txt,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" class="sr-only" :aria-label="t('mt.cards.list.import')" @change="onImport" />
+          <button type="button" class="btn btn-ghost" @click="importInput?.click()">{{ t('mt.cards.list.import') }}</button>
           <button type="button" class="btn btn-ghost" @click="addPerson">{{ t('mt.cards.list.add') }}</button>
         </div>
         <div v-if="pasteOpen" class="col paste">
           <p class="note">{{ t('mt.cards.list.pasteNote', { bar: '|' }) }}</p>
           <textarea v-model="pasteText" class="input" rows="5" :placeholder="t('mt.cards.list.pasteEx', { bar: '|' })"></textarea>
-          <div class="bar"><button type="button" class="btn btn-primary" :disabled="!pasteText.trim()" @click="addPasted">{{ t('mt.cards.list.pasteAdd') }}</button></div>
+          <div class="bar">
+            <button type="button" class="btn btn-primary" :disabled="!pasteText.trim()" @click="addPasted">{{ t('mt.cards.list.pasteAdd') }}</button>
+            <button type="button" class="btn btn-ghost" @click="excelTemplate">{{ t('mt.cards.list.excelTpl') }}</button>
+          </div>
         </div>
         <p v-if="!people.length" class="note">{{ t('mt.cards.list.empty') }}</p>
         <ul class="rows">
           <li v-for="(p, i) in people" :key="p.key" class="row">
+            <span class="no">{{ n(i + 1) }}</span>
             <input type="checkbox" :checked="picked.has(p.key)" :aria-label="t('mt.cards.list.printThis', { name: p.name || i + 1 })" @change="toggle(p.key)" />
-            <span class="dot" :style="{ background: CATEGORIES[p.category].bg }" aria-hidden="true"></span>
+            <span class="dot" :style="{ background: band(p.category).bg }" aria-hidden="true"></span>
             <input v-model="p.name" class="input nm" :placeholder="t('mt.cards.list.name')" :aria-label="t('mt.cards.list.name')" maxlength="120" />
             <input v-model="p.position" class="input pos" :placeholder="t('mt.cards.list.position')" :aria-label="t('mt.cards.list.position')" maxlength="120" />
             <span v-if="arrivedAt(p)" class="here" :title="t('mt.cards.list.arrived', { hm: hmOf(arrivedAt(p)!) })"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M5 12l5 5 9-10" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" /></svg> {{ hmOf(arrivedAt(p)!) }}</span>
             <select v-model="p.category" class="input cat" :aria-label="t('mt.cards.list.category')">
-              <option v-for="c in CATEGORY_LIST" :key="c" :value="c">{{ CATEGORIES[c].km }}</option>
+              <option v-for="c in categories" :key="c.key" :value="c.key">{{ c.km || '…' }}</option>
             </select>
             <button type="button" class="btn btn-ghost sm" :disabled="!qrOf(p)" @click="download(p)">{{ t('mt.cards.png') }}</button>
             <button type="button" class="btn btn-ghost sm x" :aria-label="t('mt.cards.list.remove', { name: p.name })" @click="removePerson(p.key)">
@@ -323,6 +429,9 @@ function download(p: SetPerson) {
         <h2 class="h2">{{ t('mt.cards.list.h3') }}</h2>
         <template v-if="scannable">
           <p class="note">{{ t('mt.cards.list.scanNote') }}</p>
+          <label v-if="days.length > 1" class="field day-pick"><span>{{ t('mt.cards.list.day') }}</span>
+            <select v-model="attDay" class="input"><option v-for="d in days" :key="d" :value="d">{{ dayName(d) }}</option></select>
+          </label>
           <div class="bar">
             <span class="grow"><strong>{{ t('mt.cards.list.arrivedN', { n: n(arrivedCount), total: n(people.length) }) }}</strong></span>
             <RouterLink :to="`/cards/${id}/scan`" class="btn btn-primary" :class="{ off: dirty }" @click="dirty && $event.preventDefault()">{{ t('mt.cards.list.scan') }}</RouterLink>
@@ -345,7 +454,7 @@ function download(p: SetPerson) {
           <p class="note">{{ t('mt.cards.sizeNote.' + size, { n: n(PER_PAGE[size]) }) }}</p>
           <div class="tpl">
             <figure class="sample">
-              <BadgeCard :p="sample" :qr="sampleQr" :size="size" :bg="bg" :title="title" :when="when" :room="place" />
+              <BadgeCard :p="sample" :band="band(sample.category)" :qr="sampleQr" :size="size" :bg="bg" :title="title" :when="when" :room="place" />
               <figcaption>{{ t('mt.cards.tpl.sample') }}</figcaption>
             </figure>
             <div class="col tpl-text">
@@ -367,6 +476,7 @@ function download(p: SetPerson) {
         <div class="bar">
           <button type="button" class="btn btn-ghost" @click="setAll(true)">{{ t('mt.cards.all') }}</button>
           <button type="button" class="btn btn-ghost" @click="setAll(false)">{{ t('mt.cards.none') }}</button>
+          <button type="button" class="btn btn-ghost" :disabled="!chosen.length || zipping" @click="downloadAll">{{ zipping ? t('mt.cards.loading') : t('mt.cards.list.zip', { n: n(chosen.length) }) }}</button>
           <span class="grow cnt">{{ t('mt.cards.count', { n: n(chosen.length), p: n(pages) }) }}</span>
           <button type="button" class="btn btn-primary" :disabled="!chosen.length || !!busy" @click="print">{{ t('mt.cards.print') }}</button>
         </div>
@@ -375,7 +485,7 @@ function download(p: SetPerson) {
       <div class="sheets">
         <div v-for="(page, i) in sheets" :key="kind + i" class="sheet" :class="mode" :style="sheetStyle">
           <template v-if="mode === 'cards'">
-            <BadgeCard v-for="p in page" :key="p.key" :p="p" :qr="qrOf(p)" :size="size" :bg="bg" :title="title" :when="when" :room="place" />
+            <BadgeCard v-for="p in page" :key="p.key" :p="p" :band="band(p.category)" :qr="qrOf(p)" :size="size" :bg="bg" :title="title" :when="when" :room="place" />
           </template>
           <template v-else>
             <article v-for="p in page" :key="p.key" class="label">
@@ -436,6 +546,20 @@ function download(p: SetPerson) {
   .sheet { break-after: page; }
   .sheet:last-child { break-after: auto; }
 }
+.lab { display: flex; justify-content: space-between; gap: 8px; }
+.count { font-weight: 500; color: var(--muted); }
+.count.near { color: #A65015; font-weight: 700; }
+.no { min-width: 22px; text-align: right; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.cats { border: 1px solid var(--line, #E3E6EC); border-radius: 12px; }
+.cats-h { width: 100%; justify-content: space-between; gap: 10px; min-height: 48px; border: 0; text-align: left; flex-wrap: wrap; }
+.chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.chip { padding: 2px 8px; border-radius: 6px; font-size: 12.5px; font-weight: 700; }
+.cat-edit { gap: 8px; padding: 0 12px 12px; }
+.cat-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.cat-row .input { flex: 1 1 180px; min-height: 44px; }
+.swatch { width: 48px; height: 44px; padding: 2px; border: 1px solid var(--line, #E3E6EC); border-radius: 10px; background: #FFFFFF; cursor: pointer; }
+.prev { min-width: 120px; padding: 6px 10px; border-radius: 6px; font-weight: 700; font-size: 13px; text-align: center; }
+.day-pick { max-width: 320px; }
 .here { flex: none; padding: 2px 8px; border-radius: 999px; background: #EAF3E5; color: #2F5E1D; font-size: 12.5px; font-weight: 700; white-space: nowrap; }
 .off { opacity: 0.5; pointer-events: none; }
 </style>

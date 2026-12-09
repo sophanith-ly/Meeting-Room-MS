@@ -15,6 +15,7 @@ const PAGES: Record<string, () => Promise<unknown>> = {
   meeting: () => import('./views/meetings/MeetingsView.vue'),
   docs: () => import('./views/files/DocsView.vue'),
   cards: () => import('./views/cards/CardSetsView.vue'),
+  scan: () => import('./views/scan/ScanHubView.vue'),
 }
 
 export const router = createRouter({

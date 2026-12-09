@@ -14,7 +14,7 @@ import { db } from '../../lib/firebase'
 import { num } from '../../lib/holidays'
 import { initials } from '../../lib/initials'
 import { profile } from '../../lib/session'
-import { CATEGORIES, type Category } from '../../lib/cards'
+import { bandOf, DEFAULT_CATS, type Band } from '../../lib/cards'
 
 const { t, te, locale } = useI18n()
 const route = useRoute()
@@ -89,7 +89,12 @@ function mark(p: { uid: string; name: string; rank: string; dept: string | null;
 type Tone = 'ok' | 'late' | 'bad'
 const result = ref<{ tone: Tone; ini: string; name: string; sub: string; role: string; status: string; band?: { km: string; bg: string; fg: string } } | null>(null)
 // The person's category from their card (chair, guest of honour…), so the host can lead them to their seat.
-const bandOf = (c?: string) => (c && c in CATEGORIES ? CATEGORIES[c as Category] : undefined)
+// A card list's guest carries their band (the list's own names and colours); otherwise a built-in category.
+function bandFor(guestId: string): Band | undefined {
+  const g = roster.value?.guests.find((x) => x.id === guestId)
+  if (g?.band) return g.band
+  return g?.category && DEFAULT_CATS.some((c) => c.key === g.category) ? bandOf(DEFAULT_CATS, g.category) : undefined
+}
 const buzz = (ms: number | number[]) => navigator.vibrate?.(ms)
 function showPerson(p: RosterPerson | { name: string; rank: string; role: string }, tone: Tone, status: string, guest = false) {
   const set = roster.value?.kind === 'cardSet'
@@ -101,7 +106,7 @@ function onText(text: string) {
   if (v.kind === 'ok' || v.kind === 'late') {
     const rec = mark(v.person, 'qr', true)
     showPerson(v.person, v.kind, v.kind === 'ok' ? t('mt.scan.ok', { hm: hmOf(rec.at) }) : t('mt.scan.late2', { hm: hmOf(rec.at), min: n(lateBy(rec.at)) }), v.guest)
-    if (result.value) result.value.band = bandOf(v.category)
+    if (result.value && v.guest) result.value.band = bandFor(v.person.uid)
     buzz(80)
   } else if (v.kind === 'dup') {
     result.value = { tone: 'bad', ini: initials(v.person.name), name: v.person.name, sub: v.guest ? t('mt.scan.guest') : rankName(v.person.rank), role: t('mt.scan.dup', { hm: hmOf(v.prev.at) }), status: t('mt.scan.dupS') }
@@ -191,7 +196,7 @@ const hits = computed(() => {
   const has = (name: string) => !s || name.toLowerCase().includes(s)
   if (panel.value === 'hand') {
     const people = r.people.filter((p) => !present.value.has(p.uid) && has(p.name)).map((p) => ({ key: p.uid, name: p.name, sub: `${rankName(p.rank)} · ${roleName(p.role)}`, guest: false, p }))
-    const guests = r.guests.filter((g) => !present.value.has(g.id) && has(g.name)).map((g) => ({ key: g.id, name: g.name, sub: [g.org, r.kind === 'cardSet' ? bandOf(g.category)?.km : t('mt.scan.guest')].filter(Boolean).join(' · '), guest: true, cat: g.category, p: { uid: g.id, name: g.name, rank: g.org, dept: null, role: 'member' } }))
+    const guests = r.guests.filter((g) => !present.value.has(g.id) && has(g.name)).map((g) => ({ key: g.id, name: g.name, sub: [g.org, r.kind === 'cardSet' ? bandFor(g.id)?.km : t('mt.scan.guest')].filter(Boolean).join(' · '), guest: true, cat: g.category, p: { uid: g.id, name: g.name, rank: g.org, dept: null, role: 'member' } }))
     return [...people, ...guests].slice(0, 30)
   }
   if (!s) return []
@@ -205,7 +210,7 @@ function pickHit(h: (typeof hits.value)[number]) {
   const status = rec.late ? t('mt.scan.late2', { hm: hmOf(rec.at), min: n(lateBy(rec.at)) }) : t('mt.scan.ok', { hm: hmOf(rec.at) })
   if (h.guest) {
     showPerson({ name: h.name, rank: roster.value?.kind === 'cardSet' ? h.p.rank : '', role: 'member' }, rec.late ? 'late' : 'ok', status, true)
-    if (result.value && 'cat' in h) result.value.band = bandOf(h.cat as string | undefined)
+    if (result.value) result.value.band = bandFor(h.key)
   }
   else showPerson(h.p, rec.late ? 'late' : 'ok', status)
   panel.value = ''
