@@ -63,6 +63,8 @@ export const bkKm = {
   notices: 'ការជូនដំណឹង', noticesNone: 'គ្មានការជូនដំណឹងថ្មីទេ។', markRead: 'បានឃើញ',
   n: {
     approved: '«{title}» ត្រូវបានអនុម័ត', rejected: '«{title}» ត្រូវបានបដិសេធ៖ {reason}', cancelled: '«{title}» ត្រូវបានលុប',
+    'entry-logged': '{by} បានកត់ត្រា «{title}» ក្នុងកាលវិភាគរបស់អ្នក ({when})', 'entry-changed': '{by} បានកែ «{title}» ({when})',
+    'entry-deleted': '{by} បានលុប «{title}» ({when})។ ស្តារវិញបានក្នុង ៣០ ថ្ងៃ', 'entry-restored': '{by} បានស្តារ «{title}» ({when})',
     'room-taken': '{room} ត្រូវបានយកដោយ {rank} ({when})។ បន្ទប់ទំនេរ៖ {free}', 'room-blocked': 'Admin បិទ {room} ({when})៖ {reason}។ សូមប្តូរបន្ទប់',
     'take-refused': 'Admin មិនយល់ព្រមឲ្យយកបន្ទប់ «{title}»',
     'booking-moved': '«{title}» ({room} {when}) ត្រូវបានផ្ទេរមកអ្នក ពី {from}',
@@ -157,6 +159,8 @@ export const bkEn: typeof bkKm = {
   notices: 'Notifications', noticesNone: 'No new notifications.', markRead: 'Seen',
   n: {
     approved: '"{title}" was approved', rejected: '"{title}" was rejected: {reason}', cancelled: '"{title}" was cancelled',
+    'entry-logged': '{by} added "{title}" to your schedule ({when})', 'entry-changed': '{by} changed "{title}" ({when})',
+    'entry-deleted': '{by} deleted "{title}" ({when}). It can be restored for 30 days', 'entry-restored': '{by} restored "{title}" ({when})',
     'room-taken': '{room} was taken by the {rank} ({when}). Free rooms: {free}', 'room-blocked': 'The Admin blocked {room} ({when}): {reason}. Please change room',
     'take-refused': 'The Admin refused the room request for "{title}"',
     'booking-moved': '"{title}" ({room} {when}) was moved to you from {from}',

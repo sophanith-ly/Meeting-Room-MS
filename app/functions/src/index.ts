@@ -18,3 +18,4 @@ export const health = onRequest((_req, res) => {
 })
 export { checkAttendance } from './attendanceApi'
 export { saveLetter, sendLetter, signLetter } from './letterApi'
+export { deleteEntry, purgeEntries, restoreEntry, saveEntry } from './entryApi'

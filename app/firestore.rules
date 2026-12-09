@@ -129,6 +129,29 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // My schedule (issue #9). Written only by Cloud Functions (saveEntry, deleteEntry, restoreEntry).
+    // entries holds only the busy time, so anyone signed in can see that a person is busy.
+    // A deleted entry is in its owner's bin: only the owner and whoever logged it still see it.
+    match /entries/{id} {
+      allow read: if signedIn() && (resource.data.deleted == false
+        || resource.data.owner == request.auth.uid || resource.data.createdBy == request.auth.uid);
+      allow write: if false;
+    }
+    // The topic and the rest. readers = the owner, whoever logged it, and for a department-only entry
+    // the Deputy DGs over those departments. Others: everyone for "pub"; the chosen departments,
+    // the Chair and the DG for "dept"; holders of can_view_private for "sec". The rest see only "Busy".
+    function mayReadEntry(d) {
+      let t = request.auth.token;
+      return request.auth.uid in d.readers || (d.deleted == false && (
+        d.privacy == 'pub'
+        || (d.privacy == 'dept' && (t.get('dept', '') in d.depts || t.get('rank', '') in ['chair', 'dg']))
+        || (d.privacy == 'sec' && t.get('perms', {}).get('can_view_private', false) == true)));
+    }
+    match /entryDetails/{id} {
+      allow read: if signedIn() && mayReadEntry(resource.data);
+      allow write: if false;
+    }
+
     // Messages to one person. They may only mark them read.
     // QR attendance (spec M3 §3). Rosters come from Cloud Functions. Attendance is written by the scanner app,
     // so it works offline; the fixed id (meeting_day_person) means a second scan can never count twice.
