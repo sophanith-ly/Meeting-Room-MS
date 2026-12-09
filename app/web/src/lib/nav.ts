@@ -13,6 +13,7 @@ export const NAV: NavItem[] = [
   { to: '/my-schedule', key: 'myschedule', milestone: 'M4', d: 'M3 5h18v16H3zM3 10h18M8 3v4M16 3v4M9 15l2 2 4-4' },
   { to: '/booking', key: 'booking', milestone: 'M2', d: 'M3 5h18v16H3zM3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5' },
   { to: '/meetings', key: 'meeting', milestone: 'M3', d: 'M14 3H6v18h12V7zM14 3v4h4M8 12h8M8 16h6' },
+  { to: '/cards', key: 'cards', milestone: 'M5', d: 'M3 5h18v14H3zM7 9h4v4H7zM14 10h4M14 14h4M7 16h4' },
   { to: '/leaders', key: 'leaders', milestone: 'M4', d: 'M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1' },
   { to: '/docs', key: 'docs', milestone: 'M3', d: 'M6 2h9l5 5v15H6zM14 2v6h6M9 13h7M9 17h7' },
   { to: '/rooms', key: 'rooms', milestone: 'M1', adminOnly: true, d: 'M4 21h16M6 21V4h12v17M14 12h.01' },

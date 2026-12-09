@@ -4,20 +4,71 @@ import type { Roster } from './attendance'
 import { km } from './letter'
 
 export const ROLE_KM: Record<string, string> = { chair: 'អធិបតី', presenter: 'អ្នកធ្វើបទបង្ហាញ', note: 'អ្នកកត់ត្រា', att: 'អ្នកចុះវត្តមាន', member: 'អ្នកចូលរួម', walkin: 'អ្នកចូលរួម' }
-const ORDER = ['chair', 'presenter', 'note', 'att', 'member', 'walkin']
 
-export interface CardPerson { key: string; name: string; sub: string; code: string; guest: boolean; declined: boolean }
+/**
+ * Attendee categories (issue #35), the same list as functions/src/cardSet.ts. Each prints as a coloured band above the
+ * name, so the hosts see at a glance who is the chair or a guest of honour and take them to their seat.
+ * Colours: dark enough for white text, and different from each other in print and for colour-blind readers.
+ */
+export const CATEGORIES = {
+  chair: { km: 'អធិបតី', bg: '#8E1B1B', fg: '#FFFFFF' },
+  vip: { km: 'ភ្ញៀវកិត្តិយស', bg: '#D4A017', fg: '#1A1A1A' },
+  speaker: { km: 'អ្នកធ្វើបទបង្ហាញ', bg: '#6A1B9A', fg: '#FFFFFF' },
+  organizer: { km: 'គណៈកម្មការរៀបចំ', bg: '#1B2A8C', fg: '#FFFFFF' },
+  team: { km: 'ក្រុមការងារ', bg: '#0B6E4F', fg: '#FFFFFF' },
+  participant: { km: 'អ្នកចូលរួម', bg: '#4A5568', fg: '#FFFFFF' },
+  press: { km: 'អ្នកសារព័ត៌មាន', bg: '#C2570C', fg: '#FFFFFF' },
+} as const
+export type Category = keyof typeof CATEGORIES
+export const CATEGORY_LIST = Object.keys(CATEGORIES) as Category[]
+const ORDER: Category[] = ['chair', 'vip', 'speaker', 'organizer', 'team', 'participant', 'press']
+/** The category a meeting's people start with: from their role, and guests are guests of honour. */
+const FROM_ROLE: Record<string, Category> = { chair: 'chair', presenter: 'speaker', note: 'team', att: 'team', member: 'participant', walkin: 'participant' }
 
-/** Everyone with an attendance code: staff by role (chair first), then guests. Those who declined start unticked. */
-export function cardPeople(r: Pick<Roster, 'people' | 'guests'>): CardPerson[] {
+/** One person on a card list (cardSets/{id}.people). key: "u:uid" staff, "g:id" meeting guest, "m:…" added by hand. */
+export interface SetPerson { key: string; name: string; position: string; category: Category; code: string }
+
+/** A meeting's people with an attendance code, as card-list people; those who declined are left out. */
+export function fromRoster(r: Pick<Roster, 'people' | 'guests'>, rankKm: (rank: string) => string): SetPerson[] {
   const staff = r.people
-    .filter((p) => !!p.code)
-    .sort((a, b) => ORDER.indexOf(a.role) - ORDER.indexOf(b.role) || a.name.localeCompare(b.name, 'km'))
-    .map((p) => ({ key: 'u:' + p.uid, name: p.name, sub: ROLE_KM[p.role] ?? ROLE_KM.member, code: p.code!, guest: false, declined: p.reply === 'no' }))
+    .filter((p) => !!p.code && p.reply !== 'no')
+    .map((p) => ({ key: 'u:' + p.uid, name: p.name, position: rankKm(p.rank), category: FROM_ROLE[p.role] ?? 'participant', code: p.code! }))
   const guests = (r.guests ?? [])
     .filter((g) => !!g.code)
-    .map((g) => ({ key: 'g:' + g.id, name: g.name, sub: g.org || 'ភ្ញៀវកិត្តិយស', code: g.code!, guest: true, declined: false }))
-  return [...staff, ...guests]
+    .map((g) => ({ key: 'g:' + g.id, name: g.name, position: g.org, category: 'vip' as Category, code: g.code! }))
+  return sortPeople([...staff, ...guests])
+}
+
+/** Chair first, then guests of honour, speakers, organisers, the team, participants and the press; by name within each. */
+export const sortPeople = (ps: SetPerson[]) =>
+  [...ps].sort((a, b) => ORDER.indexOf(a.category) - ORDER.indexOf(b.category) || a.name.localeCompare(b.name, 'km'))
+
+/**
+ * Brings a meeting's list up to date with the meeting: adds people newly invited, drops those no longer invited (or
+ * who declined), and keeps everything edited by hand (names, positions, categories, people added by hand).
+ */
+export function mergeRoster(list: SetPerson[], fresh: SetPerson[]): { people: SetPerson[]; added: number; removed: number } {
+  const now = new Map(fresh.map((p) => [p.key, p]))
+  const kept = list.filter((p) => p.key.startsWith('m:') || now.has(p.key))
+  const have = new Set(kept.map((p) => p.key))
+  const added = fresh.filter((p) => !have.has(p.key))
+  return { people: [...kept.map((p) => (now.has(p.key) ? { ...p, code: now.get(p.key)!.code } : p)), ...added], added: added.length, removed: list.length - kept.length }
+}
+
+/** Reads "name | position | category" lines (tab or | separated, as pasted from Excel); the category may be its Khmer name. */
+export function parsePasted(text: string, newKey: () => string): SetPerson[] {
+  const byKm = new Map<string, Category>(CATEGORY_LIST.map((c) => [CATEGORIES[c].km, c]))
+  return text.split(/\r?\n/).map((l) => l.split(/\t|\|/).map((x) => x.trim())).filter((c) => c[0]).map(([name, position = '', cat = '']) => ({
+    key: newKey(), name: name.slice(0, 120), position: position.slice(0, 120),
+    category: (CATEGORY_LIST as string[]).includes(cat) ? (cat as Category) : byKm.get(cat) ?? 'participant', code: '',
+  }))
+}
+
+/** A random code for someone added by hand (the server keeps it), so their QR shows before saving. */
+export function newCode() {
+  const b = new Uint8Array(9)
+  crypto.getRandomValues(b)
+  return btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
 }
 
 /** "QR-សុខា-ប្រជុំ CPI.png": safe on Windows, Mac and phones. */
@@ -27,11 +78,12 @@ export function qrFileName(name: string, title: string) {
 }
 
 /** Portrait card sizes (issue #35). Small: the ID-card size (CR80), 9 per A4 page. Large: 75 × 110 mm, 4 per page.
- * With a template, the bottom `reserve` mm is where the name, role and QR print; the design goes above it.
+ * The bottom `reserve` mm holds the QR, the category band, the name, the position and the hint, laid out from the
+ * bottom up; with a template, the design goes above it.
  * The design guide (designGuide) and the card's CSS both use these numbers. */
 export const SIZES = {
-  small: { w: 54, h: 86, cols: 3, rows: 3, reserve: 46, qr: 30 },
-  large: { w: 75, h: 110, cols: 2, rows: 2, reserve: 58, qr: 36 },
+  small: { w: 54, h: 86, cols: 3, rows: 3, reserve: 50, qr: 26 },
+  large: { w: 75, h: 110, cols: 2, rows: 2, reserve: 64, qr: 34 },
 } as const
 /** Pixels for a design at 300 dpi. */
 export const pxOf = (mm: number) => Math.round((mm / 25.4) * 300)
@@ -81,7 +133,13 @@ export async function designGuide(size: CardSize, qrImage: string | null): Promi
   g.fillStyle = '#1B2A8C'
   line('ផ្ទៃសម្រាប់រចនា', size === 'small' ? 9 : 12, 700, top / 2 - mm(2))
   line(`Logo · ចំណងជើង · ថ្ងៃ ម៉ោង · ${km(z.w)} × ${km(z.h - z.reserve)} មម`, size === 'small' ? 6.5 : 8.5, 500, top / 2 + mm(3))
-  const q = mm(z.qr), qy = top + (H - top - q) / 2 - mm(size === 'small' ? 4 : 5)
+  // The bottom stack, from the bottom up, as BadgeCard.vue lays it out.
+  const L = size === 'small'
+    ? { hint: 2.6, pos: 2.8, name: 3.6, bandGap: 4.2, band: 5, qrGap: 1.2, pt: { hint: 5, pos: 6.5, name: 9.5, band: 7 } }
+    : { hint: 3.8, pos: 3.8, name: 5, bandGap: 5.6, band: 7, qrGap: 1.8, pt: { hint: 6.5, pos: 9, name: 13.5, band: 10 } }
+  const yHint = H - mm(L.hint), yPos = yHint - mm(L.pos), yName = yPos - mm(L.name)
+  const bandBottom = yName - mm(L.bandGap) + mm(L.band), bandTop = bandBottom - mm(L.band)
+  const q = mm(z.qr), qy = bandTop - mm(L.qrGap) - q
   if (qrImage) {
     const img = new Image()
     img.src = qrImage
@@ -90,12 +148,15 @@ export async function designGuide(size: CardSize, qrImage: string | null): Promi
     g.drawImage(img, (W - q) / 2, qy, q, q)
     g.globalAlpha = 1
   }
+  g.fillStyle = CATEGORIES.vip.bg
+  g.fillRect(0, bandTop, W, mm(L.band))
+  g.fillStyle = CATEGORIES.vip.fg
+  line('ភ្ញៀវកិត្តិយស (ពណ៌តាមប្រភេទ)', L.pt.band, 700, bandTop + mm(L.band) / 2 + mm(L.pt.band * 0.13))
   g.fillStyle = '#C0392B'
-  line(`ទុកទំនេរ ${km(z.reserve)} មម — ឈ្មោះ តួនាទី និង QR`, size === 'small' ? 6 : 7.5, 600, top + mm(4.5))
+  line(`ទុកទំនេរ ${km(z.reserve)} មម — QR ប្រភេទ ឈ្មោះ និងមុខតំណែង`, size === 'small' ? 6 : 7.5, 600, top + mm(4.5))
   g.fillStyle = '#555555'
-  g.font = font(size === 'small' ? 10 : 14, 700)
-  g.fillText('ឈ្មោះអ្នកចូលរួម', W / 2, qy + q + mm(size === 'small' ? 5 : 7))
-  g.font = font(size === 'small' ? 7 : 9.5, 500)
-  g.fillText('តួនាទី', W / 2, qy + q + mm(size === 'small' ? 8.5 : 11.5))
+  line('ឈ្មោះអ្នកចូលរួម', L.pt.name, 700, yName)
+  line('មុខតំណែង', L.pt.pos, 500, yPos)
+  line('ស្កេន QR នេះពេលមកដល់', L.pt.hint, 500, yHint)
   return new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error('canvas'))), 'image/png'))
 }

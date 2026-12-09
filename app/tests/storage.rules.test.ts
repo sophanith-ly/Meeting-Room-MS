@@ -25,6 +25,7 @@ beforeAll(async () => {
     await setDoc(doc(db, 'bookingDetails/sm2'), { secret: true, people: ['org', 'inv'] })
     await setDoc(doc(db, 'bookingDetails/sm2/files/old1'), { secret: false })
     await setDoc(doc(db, 'rosters/sm1'), { scanners: ['org', 'taker'] })
+    await setDoc(doc(db, 'cardSets/cs_a'), { editors: ['maker'], people: [] })
   })
 })
 afterAll(() => env.cleanup())
@@ -114,5 +115,15 @@ describe('default card templates (issue #35)', () => {
     await assertFails(uploadBytes(ref(admin(), 'cardTemplateDefaults/small'), png, { contentType: 'image/svg+xml' }))
     await assertFails(uploadBytes(ref(admin(), 'cardTemplateDefaults/small'), new Uint8Array(5 * 1024 * 1024), { contentType: 'image/png' }))
     await assertFails(uploadBytes(ref(admin(), 'cardTemplateDefaults/huge'), png, { contentType: 'image/png' }))
+  })
+})
+
+describe('templates of a card list made without a meeting (issue #35)', () => {
+  it("the list's editors upload, read and remove its template; others cannot", async () => {
+    await assertSucceeds(uploadBytes(ref(as('maker'), 'cardTemplates/cs_a/large'), png, { contentType: 'image/png' }))
+    await assertSucceeds(getBytes(ref(as('maker'), 'cardTemplates/cs_a/large')))
+    await assertFails(getBytes(ref(as('org'), 'cardTemplates/cs_a/large')))
+    await assertFails(uploadBytes(ref(as('org'), 'cardTemplates/cs_a/small'), png, { contentType: 'image/png' }))
+    await assertSucceeds(deleteObject(ref(as('maker'), 'cardTemplates/cs_a/large')))
   })
 })

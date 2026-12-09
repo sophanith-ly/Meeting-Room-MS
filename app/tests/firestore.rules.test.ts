@@ -352,3 +352,20 @@ describe('meeting attachments', () => {
     await assertFails(updateDoc(doc(env.authenticatedContext('inv').firestore(), 'bookingDetails/fm1/files/f1'), { secret: true }))
   })
 })
+
+describe('attendee card lists (issue #35)', () => {
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'cardSets/cs_1'), { title: 'x', editors: ['ed'], people: [] })
+    })
+  })
+  it('editors and Admins read a list; nobody else, and nobody writes it from the app', async () => {
+    await assertSucceeds(getDoc(doc(env.authenticatedContext('ed').firestore(), 'cardSets/cs_1')))
+    await assertSucceeds(getDoc(doc(env.authenticatedContext('adm', { admin: true }).firestore(), 'cardSets/cs_1')))
+    await assertFails(getDoc(doc(env.authenticatedContext('other').firestore(), 'cardSets/cs_1')))
+    await assertSucceeds(getDocs(query(collection(env.authenticatedContext('ed').firestore(), 'cardSets'), where('editors', 'array-contains', 'ed'))))
+    await assertFails(getDocs(collection(env.authenticatedContext('other').firestore(), 'cardSets')))
+    await assertFails(setDoc(doc(env.authenticatedContext('ed').firestore(), 'cardSets/cs_1'), { title: 'y', editors: ['ed'], people: [] }))
+    await assertFails(setDoc(doc(env.authenticatedContext('adm', { admin: true }).firestore(), 'cardSets/cs_2'), { title: 'y', editors: ['adm'], people: [] }))
+  })
+})

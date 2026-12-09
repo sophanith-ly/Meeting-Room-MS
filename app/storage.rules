@@ -50,10 +50,14 @@ service firebase.storage {
 
     // Attendee card templates (issue #35): a portrait background image per meeting and card size, replaced or removed
     // by whoever may print the cards (the roster's scanners: organisers and attendance-takers). PNG or JPG under 5 MB.
+    // The same holds for a card list's own template (cardTemplates/{listId}), edited by the list's editors.
     match /cardTemplates/{bookingId}/{size} {
       function scanner() {
-        return request.auth != null
-          && request.auth.uid in firestore.get(/databases/(default)/documents/rosters/$(bookingId)).data.scanners;
+        return request.auth != null && (
+          (firestore.exists(/databases/(default)/documents/rosters/$(bookingId))
+            && request.auth.uid in firestore.get(/databases/(default)/documents/rosters/$(bookingId)).data.scanners)
+          || (firestore.exists(/databases/(default)/documents/cardSets/$(bookingId))
+            && request.auth.uid in firestore.get(/databases/(default)/documents/cardSets/$(bookingId)).data.editors));
       }
       allow read, delete: if size in ['small', 'large'] && scanner();
       allow create, update: if size in ['small', 'large'] && scanner()

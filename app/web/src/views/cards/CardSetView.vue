@@ -1,0 +1,409 @@
+<script setup lang="ts">
+// One attendee card list (issue #35): who gets a card (name, position, category), then printing.
+// /cards/new: a list on its own, before any meeting exists. /cards/{bookingId}?meeting=1: the meeting's list, made from
+// its attendance roster the first time, so the QR codes are the meeting's attendance codes (same as on phones).
+// Cards are portrait (54 × 86 mm, 9 per A4; 75 × 110 mm, 4 per A4) and always in Khmer. Template: the list's own,
+// else the NIS default (Admins), else the built-in design. Labels: 24 QR stickers per page.
+import QRCode from 'qrcode'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
+import { qrText } from '../../lib/attendance'
+import { CATEGORIES, CATEGORY_LIST, mergeRoster, newCode, PER_PAGE, pagesFor, parsePasted, pxOf, qrFileName, SIZES, sortPeople, type CardSize, type SetPerson, type SheetKind } from '../../lib/cards'
+import { deleteList, listFromRoster, loadList, loadRoster, meetingPeople, newListId, newPersonKey, saveList } from '../../lib/cardSets'
+import { defaultTemplatePath, downloadGuide, dropTemplate, meetingTemplatePath, saveTemplate, templateUrl } from '../../lib/cardTemplates'
+import { num } from '../../lib/holidays'
+import { dateLong, km } from '../../lib/letter'
+import BadgeCard from '../meetings/BadgeCard.vue'
+
+const { t, locale } = useI18n()
+const n = (v: number) => num(v, locale.value)
+const route = useRoute()
+const router = useRouter()
+
+// ---- The list ----
+const state = ref<'loading' | 'ok' | 'none'>('loading')
+const id = ref('')
+const meeting = ref<string | null>(null) // the booking id, for a meeting's list
+const saved = ref(false) // exists in Firestore
+const title = ref('')
+const place = ref('')
+const date = ref('')
+const time = ref('')
+const people = ref<SetPerson[]>([])
+// Unsaved changes: what is on screen differs from what was last loaded or saved.
+const snap = ref('')
+const current = computed(() => JSON.stringify([title.value, place.value, date.value, time.value, people.value]))
+const dirty = computed(() => state.value === 'ok' && current.value !== snap.value)
+const busy = ref<string | null>(null)
+const msg = ref<{ kind: 'ok' | 'bad'; text: string } | null>(null)
+const picked = ref(new Set<string>()) // who gets printed; everyone, until unticked
+
+async function load() {
+  state.value = 'loading'
+  msg.value = null
+  const param = String(route.params.id)
+  if (param === 'new') {
+    meta(newListId(), null, false)
+    set({ title: '', place: '', date: '', time: '', people: [] })
+    state.value = 'ok'
+    return
+  }
+  const list = await loadList(param)
+  if (list) {
+    meta(param, list.bookingId, true)
+    set(list)
+    state.value = 'ok'
+    return
+  }
+  if (route.query.meeting) {
+    const r = await loadRoster(param)
+    if (r) {
+      meta(param, param, false)
+      set(listFromRoster(r))
+      snap.value = '' // not saved yet
+      state.value = 'ok'
+      return
+    }
+  }
+  state.value = 'none'
+}
+function meta(listId: string, bookingId: string | null, exists: boolean) {
+  id.value = listId
+  meeting.value = bookingId
+  saved.value = exists
+}
+function set(s: { title: string; place: string; date: string; time: string; people: SetPerson[] }) {
+  title.value = s.title
+  place.value = s.place
+  date.value = s.date
+  time.value = s.time
+  people.value = s.people.map((p) => ({ ...p }))
+  picked.value = new Set(people.value.map((p) => p.key))
+  snap.value = current.value
+}
+watch(() => route.params.id, (v, old) => { if (v !== old && !(old === 'new' && v === id.value)) void load() }, { immediate: true })
+
+function addPerson() {
+  const p: SetPerson = { key: newPersonKey(), name: '', position: '', category: 'participant', code: newCode() }
+  people.value.push(p)
+  picked.value = new Set([...picked.value, p.key])
+}
+function removePerson(k: string) {
+  people.value = people.value.filter((p) => p.key !== k)
+}
+const pasteOpen = ref(false)
+const pasteText = ref('')
+function addPasted() {
+  const ps = parsePasted(pasteText.value, newPersonKey).map((p) => ({ ...p, code: newCode() }))
+  people.value.push(...ps)
+  picked.value = new Set([...picked.value, ...ps.map((p) => p.key)])
+  pasteText.value = ''
+  pasteOpen.value = false
+}
+const sortNow = () => (people.value = sortPeople(people.value))
+
+async function refreshFromMeeting() {
+  if (!meeting.value) return
+  busy.value = 'refresh'
+  const r = await loadRoster(meeting.value)
+  busy.value = null
+  if (!r) { msg.value = { kind: 'bad', text: t('mt.cards.list.err.unknown') }; return }
+  const m = mergeRoster(people.value, meetingPeople(r))
+  for (const p of m.people) if (!people.value.some((x) => x.key === p.key)) picked.value.add(p.key)
+  people.value = m.people
+  msg.value = { kind: 'ok', text: t('mt.cards.list.refreshed', { a: n(m.added), r: n(m.removed) }) }
+}
+
+async function save() {
+  if (!title.value.trim()) { msg.value = { kind: 'bad', text: t('mt.cards.list.err.title-required') }; return false }
+  if (people.value.some((p) => !p.name.trim())) { msg.value = { kind: 'bad', text: t('mt.cards.list.err.name-required') }; return false }
+  busy.value = 'save'
+  msg.value = null
+  try {
+    const r = await saveList(id.value, meeting.value, { title: title.value, place: place.value, date: date.value, time: time.value, people: people.value })
+    const codes = new Map(r.people.map((p) => [p.key, p.code]))
+    people.value = people.value.filter((p) => codes.has(p.key)).map((p) => ({ ...p, code: codes.get(p.key)! }))
+    saved.value = true
+    snap.value = current.value
+    msg.value = { kind: 'ok', text: t('mt.cards.list.saved') }
+    if (route.params.id !== r.id) await router.replace(`/cards/${r.id}`)
+    void loadTemplates()
+    return true
+  } catch (e) {
+    const reason = (e as { reason?: string }).reason ?? 'unknown'
+    msg.value = { kind: 'bad', text: t('mt.cards.list.err.' + reason, t('mt.cards.list.err.unknown')) }
+    return false
+  } finally {
+    busy.value = null
+  }
+}
+async function remove() {
+  if (!window.confirm(t('mt.cards.list.confirmDelete', { t: title.value }))) return
+  busy.value = 'delete'
+  try {
+    if (saved.value) await deleteList(id.value)
+    snap.value = current.value
+    await router.push('/cards')
+  } catch {
+    msg.value = { kind: 'bad', text: t('mt.cards.list.err.unknown') }
+  } finally {
+    busy.value = null
+  }
+}
+onBeforeRouteLeave(() => (dirty.value && people.value.length ? window.confirm(t('mt.cards.list.leave')) : true))
+const beforeUnload = (e: BeforeUnloadEvent) => { if (dirty.value) e.preventDefault() }
+window.addEventListener('beforeunload', beforeUnload)
+onBeforeUnmount(() => window.removeEventListener('beforeunload', beforeUnload))
+
+// ---- Printing ----
+const toggle = (k: string) => { const s = new Set(picked.value); if (s.has(k)) s.delete(k); else s.add(k); picked.value = s }
+const setAll = (on: boolean) => (picked.value = new Set(on ? people.value.map((p) => p.key) : []))
+const chosen = computed(() => people.value.filter((p) => picked.value.has(p.key) && p.name.trim()))
+
+const mode = ref<'cards' | 'labels'>('cards')
+const size = ref<CardSize>('small')
+const kind = computed<SheetKind>(() => (mode.value === 'labels' ? 'labels' : size.value))
+const pages = computed(() => pagesFor(chosen.value.length, kind.value))
+const sheets = computed(() => {
+  const per = PER_PAGE[kind.value]
+  return Array.from({ length: pages.value }, (_, i) => chosen.value.slice(i * per, (i + 1) * per))
+})
+const dims = computed(() => SIZES[size.value])
+const sheetStyle = computed(() => (mode.value === 'labels' ? {} : { gridTemplateColumns: `repeat(${dims.value.cols}, ${dims.value.w}mm)`, gridAutoRows: `${dims.value.h}mm` }))
+
+const qr = ref<Record<string, string>>({})
+watch([() => people.value.map((p) => p.code).join(','), id], async () => {
+  const next: Record<string, string> = {}
+  for (const p of people.value) {
+    if (!p.code) continue
+    const k = id.value + ':' + p.code
+    next[k] = qr.value[k] ?? (await QRCode.toDataURL(qrText(id.value, p.code), { errorCorrectionLevel: 'M', margin: 1, width: 480 }))
+  }
+  qr.value = next
+}, { immediate: true })
+const qrOf = (p: SetPerson) => qr.value[id.value + ':' + p.code]
+
+const when = computed(() => {
+  const d = date.value ? dateLong(Date.parse(`${date.value}T12:00:00+07:00`), false) : ''
+  return [d, km(time.value.trim())].filter(Boolean).join(' · ')
+})
+
+// Templates: the list's own, else the NIS default, else the built-in design. A new list on its own must be saved first.
+const tpl = ref<Record<CardSize, string | null>>({ small: null, large: null })
+const def = ref<Record<CardSize, string | null>>({ small: null, large: null })
+const tplBusy = ref(false)
+const tplErr = ref<string | null>(null)
+const canTemplate = computed(() => saved.value || !!meeting.value)
+async function loadTemplates() {
+  for (const s of ['small', 'large'] as const) {
+    tpl.value[s] = canTemplate.value ? await templateUrl(meetingTemplatePath(id.value, s)) : null
+    def.value[s] = await templateUrl(defaultTemplatePath(s))
+  }
+}
+watch([id, state], ([, st]) => { if (st === 'ok') void loadTemplates() })
+const fileInput = ref<HTMLInputElement | null>(null)
+async function tplRun(fn: () => Promise<unknown>) {
+  tplBusy.value = true
+  tplErr.value = null
+  try { await fn() } catch (e) { tplErr.value = (e as Error).message || 'failed' } finally { tplBusy.value = false }
+}
+function onFile(e: Event) {
+  const input = e.target as HTMLInputElement
+  const f = input.files?.[0]
+  input.value = ''
+  if (f) void tplRun(async () => { await saveTemplate(meetingTemplatePath(id.value, size.value), f); tpl.value[size.value] = await templateUrl(meetingTemplatePath(id.value, size.value)) })
+}
+const removeTemplate = () => tplRun(async () => { await dropTemplate(meetingTemplatePath(id.value, size.value)); tpl.value[size.value] = null })
+const own = computed(() => tpl.value[size.value])
+const bg = computed(() => own.value ?? def.value[size.value])
+const tplState = computed(() => (own.value ? 'using' : def.value[size.value] ? 'usingDefault' : 'none'))
+const sample = computed(() => chosen.value[0] ?? people.value.find((p) => p.name) ?? { key: '', name: 'ឈ្មោះអ្នកចូលរួម', position: 'មុខតំណែង', category: 'vip' as const, code: '' })
+const sampleQr = computed(() => (sample.value.code ? qrOf(sample.value as SetPerson) : undefined))
+const guide = () => downloadGuide(size.value, sampleQr.value ?? null)
+
+async function print() {
+  if (dirty.value && !(await save())) return
+  window.print()
+}
+function download(p: SetPerson) {
+  const a = document.createElement('a')
+  a.href = qrOf(p)
+  a.download = qrFileName(p.name, title.value)
+  a.click()
+}
+</script>
+
+<template>
+  <div class="wrap">
+    <header class="top no-print">
+      <RouterLink to="/cards" class="btn btn-ghost">‹ {{ t('mt.cards.list.back') }}</RouterLink>
+      <h1 class="grow">{{ title || t('mt.cards.list.untitled') }}</h1>
+      <RouterLink v-if="meeting" :to="`/meetings/${meeting}?tab=att`" class="btn btn-ghost">{{ t('mt.cards.list.openMeeting') }}</RouterLink>
+    </header>
+    <p v-if="state === 'loading'" class="no-print">{{ t('mt.cards.loading') }}</p>
+    <p v-else-if="state === 'none'" class="banner banner-err no-print">{{ t('mt.cards.list.noAccess') }}</p>
+
+    <template v-else>
+      <!-- 1. The list -->
+      <section class="card col panel no-print">
+        <h2 class="h2">{{ t('mt.cards.list.h1') }}</h2>
+        <p v-if="meeting" class="note">{{ t('mt.cards.list.fromMeeting') }}</p>
+        <div class="fields">
+          <label class="field wide"><span>{{ t('mt.cards.list.title') }}</span><input v-model="title" class="input" maxlength="200" /></label>
+          <label class="field"><span>{{ t('mt.cards.list.date') }}</span><input v-model="date" type="date" class="input" /></label>
+          <label class="field"><span>{{ t('mt.cards.list.time') }}</span><input v-model="time" class="input" maxlength="40" placeholder="08:00–11:00" /></label>
+          <label class="field wide"><span>{{ t('mt.cards.list.place') }}</span><input v-model="place" class="input" maxlength="120" /></label>
+        </div>
+
+        <div class="bar">
+          <h3 class="h3 grow">{{ t('mt.cards.list.people', { n: n(people.length) }) }}</h3>
+          <button v-if="meeting" type="button" class="btn btn-ghost" :disabled="!!busy" @click="refreshFromMeeting">{{ t('mt.cards.list.refresh') }}</button>
+          <button type="button" class="btn btn-ghost" @click="sortNow">{{ t('mt.cards.list.sort') }}</button>
+          <button type="button" class="btn btn-ghost" @click="pasteOpen = !pasteOpen">{{ t('mt.cards.list.paste') }}</button>
+          <button type="button" class="btn btn-ghost" @click="addPerson">{{ t('mt.cards.list.add') }}</button>
+        </div>
+        <div v-if="pasteOpen" class="col paste">
+          <p class="note">{{ t('mt.cards.list.pasteNote', { bar: '|' }) }}</p>
+          <textarea v-model="pasteText" class="input" rows="5" :placeholder="t('mt.cards.list.pasteEx', { bar: '|' })"></textarea>
+          <div class="bar"><button type="button" class="btn btn-primary" :disabled="!pasteText.trim()" @click="addPasted">{{ t('mt.cards.list.pasteAdd') }}</button></div>
+        </div>
+        <p v-if="!people.length" class="note">{{ t('mt.cards.list.empty') }}</p>
+        <ul class="rows">
+          <li v-for="(p, i) in people" :key="p.key" class="row">
+            <input type="checkbox" :checked="picked.has(p.key)" :aria-label="t('mt.cards.list.printThis', { name: p.name || i + 1 })" @change="toggle(p.key)" />
+            <span class="dot" :style="{ background: CATEGORIES[p.category].bg }" aria-hidden="true"></span>
+            <input v-model="p.name" class="input nm" :placeholder="t('mt.cards.list.name')" :aria-label="t('mt.cards.list.name')" maxlength="120" />
+            <input v-model="p.position" class="input pos" :placeholder="t('mt.cards.list.position')" :aria-label="t('mt.cards.list.position')" maxlength="120" />
+            <select v-model="p.category" class="input cat" :aria-label="t('mt.cards.list.category')">
+              <option v-for="c in CATEGORY_LIST" :key="c" :value="c">{{ CATEGORIES[c].km }}</option>
+            </select>
+            <button type="button" class="btn btn-ghost sm" :disabled="!qrOf(p)" @click="download(p)">{{ t('mt.cards.png') }}</button>
+            <button type="button" class="btn btn-ghost sm x" :aria-label="t('mt.cards.list.remove', { name: p.name })" @click="removePerson(p.key)">
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
+            </button>
+          </li>
+        </ul>
+        <div class="bar">
+          <span class="grow note">{{ dirty ? t('mt.cards.list.unsaved') : saved ? t('mt.cards.list.saved') : '' }}</span>
+          <button v-if="saved" type="button" class="btn btn-ghost" :disabled="!!busy" @click="remove">{{ t('mt.cards.list.delete') }}</button>
+          <button type="button" class="btn btn-primary" :disabled="!!busy || !dirty" @click="save">{{ t('mt.cards.list.save') }}</button>
+        </div>
+        <p v-if="msg" :class="msg.kind === 'bad' ? 'bad' : 'good'" role="status">{{ msg.text }}</p>
+      </section>
+
+      <!-- 2. Design and print -->
+      <section class="card col panel no-print">
+        <h2 class="h2">{{ t('mt.cards.list.h2') }}</h2>
+        <div class="pick-mode" role="group" :aria-label="t('mt.cards.h')">
+          <button v-for="m in (['cards', 'labels'] as const)" :key="m" type="button" :class="{ on: mode === m }" :aria-pressed="mode === m" @click="mode = m">{{ t('mt.cards.modes.' + m) }}</button>
+        </div>
+        <template v-if="mode === 'cards'">
+          <div class="pick-mode" role="group" :aria-label="t('mt.cards.size')">
+            <button v-for="s in (['small', 'large'] as const)" :key="s" type="button" :class="{ on: size === s }" :aria-pressed="size === s" @click="size = s">{{ t('mt.cards.sizes.' + s) }}</button>
+          </div>
+          <p class="note">{{ t('mt.cards.sizeNote.' + size, { n: n(PER_PAGE[size]) }) }}</p>
+          <div class="tpl">
+            <figure class="sample">
+              <BadgeCard :p="sample" :qr="sampleQr" :size="size" :bg="bg" :title="title" :when="when" :room="place" />
+              <figcaption>{{ t('mt.cards.tpl.sample') }}</figcaption>
+            </figure>
+            <div class="col tpl-text">
+              <h3 class="h3">{{ t('mt.cards.tpl.h') }}</h3>
+              <p class="note">{{ t('mt.cards.tpl.' + tplState) }}</p>
+              <p class="note">{{ t('mt.cards.tpl.guide', { mm: `${n(dims.w)} × ${n(dims.h)}`, px: `${pxOf(dims.w)} × ${pxOf(dims.h)}`, top: n(dims.h - dims.reserve) }) }}</p>
+              <p v-if="!canTemplate" class="note">{{ t('mt.cards.list.saveFirst') }}</p>
+              <div class="bar">
+                <input ref="fileInput" type="file" accept="image/png,image/jpeg" class="sr-only" :aria-label="t('mt.cards.tpl.upload')" @change="onFile" />
+                <button type="button" class="btn btn-ghost" :disabled="tplBusy || !canTemplate" @click="fileInput?.click()">{{ own ? t('mt.cards.tpl.replace') : t('mt.cards.tpl.upload') }}</button>
+                <button v-if="own" type="button" class="btn btn-ghost" :disabled="tplBusy" @click="removeTemplate">{{ t('mt.cards.tpl.remove') }}</button>
+                <button type="button" class="btn btn-ghost" @click="guide">{{ t('mt.cards.tpl.guideBtn') }}</button>
+              </div>
+              <p v-if="tplErr" class="bad" role="status">{{ t('mt.cards.tpl.err.' + tplErr) }}</p>
+            </div>
+          </div>
+        </template>
+        <p v-else class="note">{{ t('mt.cards.modeNote.labels') }}</p>
+        <div class="bar">
+          <button type="button" class="btn btn-ghost" @click="setAll(true)">{{ t('mt.cards.all') }}</button>
+          <button type="button" class="btn btn-ghost" @click="setAll(false)">{{ t('mt.cards.none') }}</button>
+          <span class="grow cnt">{{ t('mt.cards.count', { n: n(chosen.length), p: n(pages) }) }}</span>
+          <button type="button" class="btn btn-primary" :disabled="!chosen.length || !!busy" @click="print">{{ t('mt.cards.print') }}</button>
+        </div>
+      </section>
+
+      <div class="sheets">
+        <div v-for="(page, i) in sheets" :key="kind + i" class="sheet" :class="mode" :style="sheetStyle">
+          <template v-if="mode === 'cards'">
+            <BadgeCard v-for="p in page" :key="p.key" :p="p" :qr="qrOf(p)" :size="size" :bg="bg" :title="title" :when="when" :room="place" />
+          </template>
+          <template v-else>
+            <article v-for="p in page" :key="p.key" class="label">
+              <img v-if="qrOf(p)" :src="qrOf(p)" :alt="'QR ' + p.name" class="lq" />
+              <p class="ln">{{ p.name }}</p>
+            </article>
+          </template>
+        </div>
+      </div>
+    </template>
+  </div>
+</template>
+
+<style scoped>
+.wrap { display: flex; flex-direction: column; gap: 16px; }
+.top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.top h1 { margin: 0; font-size: 20px; }
+.grow { flex: 1; }
+.panel { gap: 12px; }
+.h2, .h3 { margin: 0; }
+.h3 { font-size: 16px; }
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.note { margin: 0; font-size: 14px; color: var(--muted); line-height: 1.7; }
+.bad { margin: 0; color: #A61B1B; font-weight: 600; }
+.good { margin: 0; color: #0B6E4F; font-weight: 600; }
+.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+.field { display: flex; flex-direction: column; gap: 4px; font-size: 14px; font-weight: 600; }
+.field.wide { grid-column: 1 / -1; }
+.paste textarea { font: inherit; }
+.rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 0; border-top: 1px solid var(--line, #E3E6EC); }
+.row input[type='checkbox'] { width: 20px; height: 20px; }
+.dot { width: 12px; height: 12px; border-radius: 50%; flex: none; }
+.row .nm { flex: 2 1 180px; min-height: 44px; }
+.row .pos { flex: 2 1 160px; min-height: 44px; }
+.row .cat { flex: 1 1 150px; min-height: 44px; }
+.btn.sm { min-height: 44px; }
+.x { min-width: 44px; padding: 0; display: inline-grid; place-items: center; }
+.cnt { font-weight: 600; text-align: right; }
+.pick-mode { display: inline-flex; gap: 4px; padding: 4px; border-radius: 12px; background: var(--surface-2, #EEF0F4); align-self: flex-start; }
+.pick-mode button { min-height: 44px; padding: 0 16px; border: 0; border-radius: 9px; background: transparent; font: inherit; font-weight: 600; cursor: pointer; }
+.pick-mode button.on { background: #FFFFFF; box-shadow: 0 1px 3px rgba(20, 24, 31, 0.15); }
+.tpl { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; padding: 12px; border: 1px solid var(--line, #E3E6EC); border-radius: 12px; }
+.sample { margin: 0; flex: none; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px; background: #F4F5F8; border-radius: 10px; }
+.sample > :first-child { box-shadow: 0 2px 8px rgba(20, 24, 31, 0.15); }
+.sample figcaption { font-size: 13px; color: var(--muted); }
+.tpl-text { flex: 1 1 240px; gap: 6px; min-width: 0; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+.sheets { display: flex; flex-direction: column; gap: 16px; overflow-x: auto; max-width: 100%; }
+.sheet { display: grid; gap: 0; background: #FFFFFF; margin: 0 auto; color: #000000; align-content: start; }
+.labels { grid-template-columns: repeat(4, 45mm); grid-auto-rows: 45mm; }
+.label { box-sizing: border-box; border: 1px dashed #9AA0AA; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 2mm; break-inside: avoid; }
+.lq { width: 33mm; height: 33mm; }
+.ln { margin: 1mm 0 0; font-size: 8pt; font-weight: 600; text-align: center; line-height: 1.3; max-height: 2.6em; overflow: hidden; }
+@media print {
+  .sheets { display: block; overflow: visible; }
+  .sheet { break-after: page; }
+  .sheet:last-child { break-after: auto; }
+}
+</style>
+
+<style>
+@media print {
+  /* 200 × 281 mm inside the margins: 3 × 3 small cards (162 × 258 mm) or 2 × 2 large ones (150 × 220 mm). */
+  @page { size: A4 portrait; margin: 8mm 5mm; }
+  html, body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .no-print, nav.side, nav.tabbar, .topbar, .offline { display: none !important; }
+  .shell, .main { display: block !important; padding: 0 !important; margin: 0 !important; zoom: 1 !important; }
+}
+</style>
