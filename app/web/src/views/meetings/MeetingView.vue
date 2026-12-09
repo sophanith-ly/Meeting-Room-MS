@@ -18,6 +18,7 @@ import { profile } from '../../lib/session'
 import ReportIssue from '../rooms/ReportIssue.vue'
 import CarriedTasks from '../tasks/CarriedTasks.vue'
 import MeetingTasks from '../tasks/MeetingTasks.vue'
+import FilesTab from '../files/FilesTab.vue'
 
 const { t, te, locale } = useI18n()
 const route = useRoute()
@@ -112,8 +113,9 @@ const facts = computed(() => {
 })
 const isTaker = computed(() => !!mine.value && mine.value.role === 'att' && !mine.value.cancelled && !['del', 'no'].includes(mine.value.reply))
 const canAtt = computed(() => isOrg.value || isTaker.value)
-const tabs = computed(() => (canAtt.value ? ['inv', 'ag', 'att', 'act'] : ['inv', 'ag', 'act']))
-const tab = computed(() => (route.query.tab === 'ag' ? 'ag' : route.query.tab === 'act' ? 'act' : route.query.tab === 'att' && canAtt.value ? 'att' : 'inv'))
+const onMeeting = computed(() => !!details.value?.people?.includes(me.value))
+const tabs = computed(() => ['inv', 'ag', ...(canAtt.value ? ['att'] : []), ...(onMeeting.value ? ['files'] : []), 'act'])
+const tab = computed(() => (route.query.tab === 'ag' ? 'ag' : route.query.tab === 'act' ? 'act' : route.query.tab === 'files' && onMeeting.value ? 'files' : route.query.tab === 'att' && canAtt.value ? 'att' : 'inv'))
 const organisers = computed(() => [booking.value?.bookedBy, booking.value?.onBehalfOf].filter((x): x is string => !!x))
 const pick = (x: string) => router.replace({ query: { ...route.query, tab: x === 'inv' ? undefined : x } })
 
@@ -555,6 +557,9 @@ async function sendReply() {
         <span v-else class="chip chip-off">{{ t('mt.att.notIn') }}</span>
       </div>
     </section>
+
+    <!-- Files (issue #7) -->
+    <FilesTab v-else-if="tab === 'files'" :booking-id="booking.id" :secret-meeting="!!booking.secret" :locked="!!details?.minutesApprovedAt" :organisers="organisers" :topics="(details?.agenda ?? []).map((a) => a.topic)" />
 
     <!-- Follow-up tasks (issue #8) -->
     <MeetingTasks v-else-if="tab === 'act'" :booking-id="booking.id" :is-org="isOrg" />
