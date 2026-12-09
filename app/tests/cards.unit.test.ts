@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { qrText } from '../web/src/lib/attendance'
 import { allShown, bandOf, CARD_TYPE, cleanShow, SHOW_KEYS, titleStep, DEFAULT_CATS, fgOf, fromRoster, mergeRoster, pagesFor, parsePasted, qrFileName, rowsToPeople, sortPeople, type SetPerson } from '../web/src/lib/cards'
-import { datesLine, daysOf, fileBase } from '../web/src/lib/cards'
+import { datesLine, daysOf, fileBase, nameKey } from '../web/src/lib/cards'
 import { crc32, readCsv, unzip, writeXlsx, zipFiles } from '../web/src/lib/sheetFiles'
 import { SHOW_KEYS as SERVER_SHOW, CATEGORIES as SERVER_CATEGORIES, DEFAULT_CATS as SERVER_CATS, daysOf as serverDays, fgOf as serverFg } from '../functions/src/cardSet'
 
@@ -65,6 +65,9 @@ describe('Attendee cards (issue #35)', () => {
     expect(datesLine('2026-12-30', '2027-01-02')).toBe('ថ្ងៃទី៣០ ខែធ្នូ ឆ្នាំ២០២៦ – ថ្ងៃទី០២ ខែមករា ឆ្នាំ២០២៧')
     expect(fileBase('កាត', 'សិក្ខាសាលា: ជំរឿន/កសិកម្ម\nបន្ទាត់ទី២', '2027-01-30')).toBe('កាត-សិក្ខាសាលា ជំរឿនកសិកម្ម-2027-01-30')
     expect(fileBase('QR', '', '')).toBe('QR')
+    expect(nameKey('ឯកឧត្តម ហង្ស  ច័ន្ទរតនា')).toBe(nameKey('ឯកឧត្តម\u200Bហង្ស ច័ន្ទរតនា'))
+    expect(nameKey('Ms Sarah Johnson')).toBe(nameKey(' ms  sarah johnson '))
+    expect(nameKey('សុខា')).not.toBe(nameKey('សុខ'))
     expect(datesLine('2027-01-05', '2027-02-02')).toBe('ថ្ងៃទី០៥ ខែមករា – ថ្ងៃទី០២ ខែកុម្ភៈ ឆ្នាំ២០២៧')
     expect(datesLine('2027-01-05', '2027-01-29')).toBe('ថ្ងៃទី០៥–២៩ ខែមករា ឆ្នាំ២០២៧')
     expect(datesLine('2027-01-05', '2027-01-01')).toBe('ថ្ងៃទី០៥ ខែមករា ឆ្នាំ២០២៧')

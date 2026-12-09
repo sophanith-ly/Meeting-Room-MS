@@ -91,6 +91,12 @@ export function rowsToPeople(rows: string[][], newKey: () => string, cats: Cat[]
   }))
 }
 
+/**
+ * How two names are matched on import: letter case, spaces and invisible characters (zero-width space, often left in
+ * Khmer text) are ignored, so "ឯកឧត្តម ហង្ស  ច័ន្ទរតនា" and "ឯកឧត្តមហង្ស ច័ន្ទរតនា" are the same person.
+ */
+export const nameKey = (name: string) => name.normalize('NFC').toLowerCase().replace(/[\s\u200B-\u200D\uFEFF]+/g, '')
+
 /** A random code for someone added by hand (the server keeps it), so their QR shows before saving. */
 export function newCode() {
   const b = new Uint8Array(9)
