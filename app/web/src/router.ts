@@ -29,6 +29,7 @@ export const router = createRouter({
     { path: '/v/:id', component: () => import('./views/VerifyView.vue'), meta: { public: true } },
     { path: '/meetings/:id/scan', component: () => import('./views/meetings/ScanView.vue') },
     { path: '/meetings/:id', component: () => import('./views/meetings/MeetingView.vue') },
+    { path: '/report', component: () => import('./views/rooms/ReportView.vue') },
     { path: '/notifications', component: () => import('./views/NotificationsView.vue') },
     { path: '/account', component: () => import('./views/AccountView.vue') },
     { path: '/:rest(.*)*', redirect: '/' },

@@ -15,6 +15,7 @@ import { initials } from '../../lib/initials'
 import { qrText, slotOn, type Attendance, type Roster } from '../../lib/attendance'
 import { agendaPlan, localInput, ROLES, type AgendaItem, type Details, type Guest, type Invite, type Role } from '../../lib/meeting'
 import { profile } from '../../lib/session'
+import ReportIssue from '../rooms/ReportIssue.vue'
 
 const { t, te, locale } = useI18n()
 const route = useRoute()
@@ -515,6 +516,7 @@ async function sendReply() {
             <span v-else class="v">{{ r.v }}</span>
           </div>
         </section>
+        <ReportIssue v-if="booking?.roomId" :room-id="booking.roomId" :room-name="booking.roomName ?? ''" :booking-id="booking.id" />
         <section v-if="isOrg" class="card col">
           <h2 class="h2">{{ t('mt.changes') }}</h2>
           <p v-if="!(details?.changes ?? []).length" class="note">{{ t('mt.noChanges') }}</p>

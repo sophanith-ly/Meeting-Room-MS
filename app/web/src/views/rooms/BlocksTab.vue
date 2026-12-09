@@ -3,6 +3,7 @@
 import { addDoc, collection, deleteDoc, doc, onSnapshot, serverTimestamp } from 'firebase/firestore'
 import { computed, onUnmounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRoute } from 'vue-router'
 import { today } from '../../lib/booking'
 import { db } from '../../lib/firebase'
 import { rangeLabel } from '../../lib/holidays'
@@ -20,7 +21,9 @@ onUnmounted(() => stops.forEach((f) => f()))
 
 const list = computed(() => [...blocks.value].sort((a, b) => Number(a.to < today()) - Number(b.to < today()) || a.from.localeCompare(b.from)))
 const roomName = (id: string) => rooms.value.find((r) => r.id === id)?.name ?? id
-const form = ref({ roomId: '', from: today(), to: today(), reason: '' })
+// From a room problem (Room problems tab, "Block room"): the room and the reason come in the address.
+const route = useRoute()
+const form = ref({ roomId: typeof route.query.room === 'string' ? route.query.room : '', from: today(), to: today(), reason: typeof route.query.reason === 'string' ? route.query.reason.slice(0, 200) : '' })
 const tried = ref(false)
 const bad = computed(() => !form.value.roomId || !form.value.from || !form.value.to || form.value.to < form.value.from)
 const status = ref<'' | 'saved' | 'error'>('')

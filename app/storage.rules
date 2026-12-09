@@ -1,10 +1,20 @@
 rules_version = '2';
 
-// Deny all until M4 (attachments) defines per-meeting access.
+// Everything is denied unless listed. Meeting attachments (M4, issue #7) will add their own paths.
 service firebase.storage {
   match /b/{bucket}/o {
     match /{allPaths=**} {
       allow read, write: if false;
+    }
+
+    // Room problem photos (issue #11): the reporter uploads into their own folder, once (no overwrite),
+    // an image under 5 MB. Only the reporter and Admins can open it.
+    match /roomIssues/{uid}/{name} {
+      allow create: if request.auth != null && request.auth.uid == uid && resource == null
+        && name.matches('[A-Za-z0-9_-]{1,60}[.](jpg|jpeg|png|webp)')
+        && request.resource.size < 5 * 1024 * 1024
+        && request.resource.contentType.matches('image/(jpeg|png|webp)');
+      allow read: if request.auth != null && (request.auth.uid == uid || request.auth.token.get('admin', false) == true);
     }
   }
 }
