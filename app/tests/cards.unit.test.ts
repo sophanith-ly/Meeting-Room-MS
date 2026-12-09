@@ -65,6 +65,9 @@ describe('Attendee cards (issue #35)', () => {
     expect(datesLine('2026-12-30', '2027-01-02')).toBe('ថ្ងៃទី៣០ ខែធ្នូ ឆ្នាំ២០២៦ – ថ្ងៃទី០២ ខែមករា ឆ្នាំ២០២៧')
     expect(fileBase('កាត', 'សិក្ខាសាលា: ជំរឿន/កសិកម្ម\nបន្ទាត់ទី២', '2027-01-30')).toBe('កាត-សិក្ខាសាលា ជំរឿនកសិកម្ម-2027-01-30')
     expect(fileBase('QR', '', '')).toBe('QR')
+    expect(datesLine('2027-01-05', '2027-02-02')).toBe('ថ្ងៃទី០៥ ខែមករា – ថ្ងៃទី០២ ខែកុម្ភៈ ឆ្នាំ២០២៧')
+    expect(datesLine('2027-01-05', '2027-01-29')).toBe('ថ្ងៃទី០៥–២៩ ខែមករា ឆ្នាំ២០២៧')
+    expect(datesLine('2027-01-05', '2027-01-01')).toBe('ថ្ងៃទី០៥ ខែមករា ឆ្នាំ២០២៧')
   })
   it('updating from the meeting adds new people, drops those gone, and keeps edits and people added by hand', () => {
     const p = (key: string, name: string, code = 'X' + key): SetPerson => ({ key, name, position: '', category: 'participant', code })
