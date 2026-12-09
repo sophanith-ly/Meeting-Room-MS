@@ -69,7 +69,7 @@ async function picked(e: Event) {
 // ---- open ----
 const viewing = ref<{ id: string; name: string; v?: number } | null>(null)
 async function open(f: MeetingFile, v = f.v) {
-  if (f.secret) { viewing.value = { id: f.id, name: f.name, v }; return }
+  if (f.secret || props.secretMeeting) { viewing.value = { id: f.id, name: f.name, v }; return }
   const ver = f.versions.find((x) => x.v === v)
   if (!ver) return
   try {

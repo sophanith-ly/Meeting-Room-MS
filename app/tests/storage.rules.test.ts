@@ -21,6 +21,9 @@ beforeAll(async () => {
     await setDoc(doc(db, 'bookingDetails/sm1'), { secret: false, people: ['org', 'inv'] })
     await setDoc(doc(db, 'bookingDetails/sm1/files/open1'), { secret: false })
     await setDoc(doc(db, 'bookingDetails/sm1/files/sec1'), { secret: true })
+    // An ordinary file attached before the meeting was made confidential.
+    await setDoc(doc(db, 'bookingDetails/sm2'), { secret: true, people: ['org', 'inv'] })
+    await setDoc(doc(db, 'bookingDetails/sm2/files/old1'), { secret: false })
   })
 })
 afterAll(() => env.cleanup())
@@ -68,5 +71,9 @@ describe('meeting attachments', () => {
     await assertFails(getBytes(ref(as('other'), 'meetingFiles/sm1/open1/a1.pdf')))
     await assertFails(getBytes(ref(as('org'), 'meetingFiles/sm1/sec1/b2.png')))
     await assertFails(getBytes(ref(as('admin1', { admin: true }), 'meetingFiles/sm1/sec1/b2.png')))
+  })
+  it('once the meeting is confidential, even its earlier ordinary files are not downloaded directly', async () => {
+    await env.withSecurityRulesDisabled((ctx) => uploadBytes(ref(ctx.storage(), 'meetingFiles/sm2/old1/o1.pdf'), png, { contentType: 'application/pdf' }).then(() => undefined))
+    await assertFails(getBytes(ref(as('inv'), 'meetingFiles/sm2/old1/o1.pdf')))
   })
 })
