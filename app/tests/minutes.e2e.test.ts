@@ -23,7 +23,7 @@ async function as(uid: string, claims: Record<string, unknown>) {
   const call = (name: string) => (data: unknown) => httpsCallable(fns, name)(data).then((r) => r.data as Record<string, unknown>)
   return {
     uid, db, save: call('saveBooking'), decide: call('decideBooking'), cancel: call('cancelBooking'),
-    meeting: call('saveMeeting'), letter: call('saveLetter'), signL: call('signLetter'), sendL: call('sendLetter'), reply: call('replyInvite'), remind: call('remindInvitees'), agenda: call('sendAgenda'), mSave: call('saveMinutes'), mSubmit: call('submitMinutes'), mReview: call('reviewMinutes'),
+    meeting: call('saveMeeting'), letter: call('saveLetter'), signL: call('signLetter'), sendL: call('sendLetter'), reply: call('replyInvite'), remind: call('remindInvitees'), agenda: call('sendAgenda'), mSave: call('saveMinutes'), mSubmit: call('submitMinutes'), mReview: call('reviewMinutes'), mShare: call('shareMinutes'),
   }
 }
 type Who = Awaited<ReturnType<typeof as>>
@@ -40,7 +40,7 @@ const kinds = (w: Who) => getDocs(query(collection(w.db, 'notifications'), where
 
 const now = Date.now()
 let env: RulesTestEnvironment
-let org: Who, chair: Who, taker: Who, member: Who, out: Who
+let org: Who, chair: Who, taker: Who, member: Who, out: Who, fin: Who
 async function admin<T>(f: (db: Firestore) => Promise<T>): Promise<T> {
   let res: T
   await env.withSecurityRulesDisabled(async (ctx) => { res = await f(ctx.firestore() as unknown as Firestore) })
@@ -58,10 +58,11 @@ beforeAll(async () => {
     const slot = { start: now - 2 * 3600e3, end: now - 600e3 }
     await setDoc(doc(db, 'bookings', 'MN1'), { title: 'ប្រជុំប្រចាំសប្តាហ៍', secret: false, format: 'room', roomId: 'mekong', roomName: 'មេគង្គ', slots: [slot], start: Timestamp.fromMillis(slot.start), status: 'approved', bookedBy: 'org', bookedByName: 'អ្នករៀបចំ', onBehalfOf: null, people: ['org'], invitees: [] })
     await setDoc(doc(db, 'bookingDetails', 'MN1'), { title: 'ប្រជុំប្រចាំសប្តាហ៍', secret: false, people: ['org'] })
+    await setDoc(doc(db, 'users', 'fin'), { name: 'រដ្ឋបាល', rank: 'staff', active: true, perms: { minutes_share: true } })
     // A meeting not started yet.
     await setDoc(doc(db, 'bookings', 'MN2'), { title: 'ក្រោយ', secret: false, format: 'room', roomId: 'mekong', roomName: 'មេគង្គ', slots: [{ start: now + 86400e3, end: now + 90000e3 }], status: 'approved', bookedBy: 'org', onBehalfOf: null, people: ['org'], invitees: [] })
   })
-  ;[org, chair, taker, member, out] = await Promise.all([as('org', { rank: 'head' }), as('chair', { rank: 'staff' }), as('taker', { rank: 'staff' }), as('member', { rank: 'staff' }), as('out', { rank: 'staff' })])
+  ;[org, chair, taker, member, out, fin] = await Promise.all([as('org', { rank: 'head' }), as('chair', { rank: 'staff' }), as('taker', { rank: 'staff' }), as('member', { rank: 'staff' }), as('out', { rank: 'staff' }), as('fin', { rank: 'staff' })])
   await admin(async (db) => {
     const b = (await getDoc(doc(db, 'bookings', 'MN1'))).data()!
     await setDoc(doc(db, 'bookings', 'MN1'), { ...b, slots: [{ start: now + 3600e3, end: now + 7200e3 }] })
@@ -110,9 +111,17 @@ describe('meeting minutes', () => {
   it('approved and shared: recipients read it, others cannot; files lock', async () => {
     await taker.mSave({ id: 'MN1', items: [{ topic: 'លទ្ធផលជំរឿន', body: 'គ្របដណ្តប់ ៩៦%', decision: 'ចុះពិនិត្យ' }, { topic: 'ថវិកា', body: '', decision: 'អនុម័ត' }], present: ['chair', 'taker', 'member'], closedAt: '12:05' })
     await taker.mSubmit({ id: 'MN1' })
-    expect(await why(chair.mReview({ id: 'MN1', approve: true, recipients: [] }))).toBe('no-recipients')
-    expect(await chair.mReview({ id: 'MN1', approve: true, recipients: ['member', 'org'] })).toEqual({ state: 'shared', version: 1 })
+    // The chair approves without choosing; Administration & Finance are asked to choose (issue #28).
+    expect(await chair.mReview({ id: 'MN1', approve: true, recipients: [] })).toEqual({ state: 'shared', version: 1, shared: false })
+    expect(await kinds(fin)).toContain('minutes-pick')
+    await expect(getDoc(doc(member.db, 'minutes', 'MN1', 'versions', '1'))).rejects.toThrow()
+    expect((await version(fin, 1)).get('shared')).toBe(false)
+    expect(await why(member.mShare({ id: 'MN1', v: 1, recipients: ['member'] }))).toBe('not-sharer')
+    expect(await why(fin.mShare({ id: 'MN1', v: 1, recipients: [] }))).toBe('no-recipients')
+    expect(await fin.mShare({ id: 'MN1', v: 1, recipients: ['member', 'org'] })).toEqual({ added: 2 })
+    expect(await fin.mShare({ id: 'MN1', v: 1, recipients: ['member'] })).toEqual({ added: 0 })
     const v = (await version(member, 1)).data()!
+    expect(v.shared).toBe(true)
     expect(v.items[1].decision).toBe('អនុម័ត')
     expect(v.attendees.filter((a: { present: boolean }) => a.present).map((a: { uid: string }) => a.uid).sort()).toEqual(['chair', 'head', 'member', 'taker'])
     expect(v.guests).toEqual([expect.objectContaining({ name: 'Ms. Anna Lee' })])
@@ -126,5 +135,10 @@ describe('meeting minutes', () => {
     await taker.mSave({ id: 'MN1', items: [{ topic: 'លទ្ធផលជំរឿន', body: 'កែ', decision: 'ចុះពិនិត្យ' }], present: ['chair'], closedAt: '12:10' })
     expect((await version(member, 1)).data()!.items[0].body).toBe('គ្របដណ្តប់ ៩៦%')
     expect((await admin((db) => getDoc(doc(db, 'minutes', 'MN1', 'versions', '2')))).exists()).toBe(false)
+  })
+  it('a confidential meeting: only the chair chooses, never Administration & Finance', async () => {
+    await admin((db) => setDoc(doc(db, 'minutes', 'MN9', 'versions', '1'), { bookingId: 'MN9', v: 1, secret: true, title: 'សម្ងាត់', start: now, roomName: null, approvers: ['chair'], sharers: ['chair', 'fin'], approvedBy: 'chair', recipients: [], readers: ['chair', 'fin'], shared: false, items: [] }))
+    expect(await why(fin.mShare({ id: 'MN9', v: 1, recipients: ['member'] }))).toBe('not-sharer')
+    expect(await chair.mShare({ id: 'MN9', v: 1, recipients: ['member'] })).toEqual({ added: 1 })
   })
 })

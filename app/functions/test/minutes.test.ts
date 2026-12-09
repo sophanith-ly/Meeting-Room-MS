@@ -39,3 +39,12 @@ describe('minutes (issue #6)', () => {
     expect(nextOnSave('shared', 1)).toEqual({ state: 'draft', version: 2 })
   })
 })
+
+describe('who chooses recipients (issue #28)', () => {
+  it('the chair, and Administration & Finance only when the meeting is not confidential', async () => {
+    const { sharersOf } = await import('../src/minutes')
+    expect(sharersOf(['chair'], ['af'], false)).toEqual(['chair', 'af'])
+    expect(sharersOf(['chair'], ['af'], true)).toEqual(['chair'])
+    expect(sharersOf(['chair'], ['chair'], false)).toEqual(['chair'])
+  })
+})

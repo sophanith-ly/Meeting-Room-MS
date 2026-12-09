@@ -7,6 +7,7 @@ import { dayLabel, dayOf, LIVE, timeRange, type Booking } from '../../lib/bookin
 import { db } from '../../lib/firebase'
 import type { Invite } from '../../lib/meeting'
 import { profile } from '../../lib/session'
+import MinutesSearch from './MinutesSearch.vue'
 
 const { t, locale } = useI18n()
 const me = computed(() => profile.value?.uid ?? '')
@@ -60,9 +61,11 @@ const RS_CLS: Record<string, string> = { yes: 'chip-ok', no: 'chip-bad', del: 'c
       </RouterLink>
     </section>
   </div>
+  <MinutesSearch class="search" />
 </template>
 
 <style scoped>
+.search { margin-top: 20px; }
 .wrap { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
 .col { flex: 1 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .row { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid #EEF1F3; color: var(--ink); text-decoration: none; }

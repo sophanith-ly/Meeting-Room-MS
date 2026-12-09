@@ -181,6 +181,11 @@ service cloud.firestore {
       }
     }
 
+    // Searching minutes (issue #28): a collection-group query over shared versions, same rule as above.
+    match /{path=**}/versions/{v} {
+      allow read: if signedIn() && request.auth.uid in resource.data.readers;
+    }
+
     // Room problems (issue #11). Written only by Cloud Functions (reportIssue, updateIssue).
     match /roomIssues/{id} {
       allow read: if signedIn() && (isAdmin() || resource.data.by == request.auth.uid);

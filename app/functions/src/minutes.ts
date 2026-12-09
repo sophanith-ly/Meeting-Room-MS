@@ -67,3 +67,9 @@ export function nextOnSave(state: MinutesState | null, version: number) {
   if (state === 'shared') return { state: 'draft' as const, version: version + 1 }
   return { state: 'draft' as const, version: version || 1 }
 }
+
+/**
+ * Who may choose (and later add) recipients of a version: the approvers, and for a meeting that is not confidential
+ * also Administration & Finance (staff with the minutes_share permission). Confidential: the chair alone.
+ */
+export const sharersOf = (approvers: string[], finance: string[], secret: boolean) => [...new Set([...approvers, ...(secret ? [] : finance)])]

@@ -1,5 +1,5 @@
 import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing'
-import { collection, deleteDoc, doc, getDoc, getDocs, query, setDoc, updateDoc, where } from 'firebase/firestore'
+import { collection, collectionGroup, deleteDoc, doc, getDoc, getDocs, query, setDoc, updateDoc, where } from 'firebase/firestore'
 import { readFileSync } from 'node:fs'
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest'
 
@@ -305,6 +305,11 @@ describe('minutes', () => {
     await assertSucceeds(getDoc(doc(env.authenticatedContext('rec').firestore(), 'minutes/M1/versions/1')))
     await assertFails(getDoc(doc(env.authenticatedContext('other', { admin: true }).firestore(), 'minutes/M1/versions/1')))
     await assertFails(setDoc(doc(env.authenticatedContext('chair').firestore(), 'minutes/M1/versions/1'), { readers: ['chair'] }))
+  })
+  it('search across meetings (collection group) returns only versions the person reads', async () => {
+    await assertSucceeds(getDocs(query(collectionGroup(env.authenticatedContext('rec').firestore(), 'versions'), where('readers', 'array-contains', 'rec'))))
+    await assertFails(getDocs(query(collectionGroup(env.authenticatedContext('other').firestore(), 'versions'), where('readers', 'array-contains', 'rec'))))
+    await assertFails(getDocs(collectionGroup(env.authenticatedContext('rec').firestore(), 'versions')))
   })
 })
 

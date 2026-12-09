@@ -42,6 +42,9 @@ onUnmounted(() => stops.forEach((f) => f()))
 const isWriter = computed(() => !!work.value?.writers.includes(me.value))
 const isApprover = computed(() => !!work.value?.approvers.includes(me.value))
 const state = computed(() => work.value?.state ?? null)
+// The shared version on show: the latest, or the one picked.
+const pickV = ref<number | null>(null)
+const shown = computed(() => versions.value.find((v) => v.v === pickV.value) ?? versions.value[0] ?? null)
 const STEP = { draft: 0, review: 1, shared: 2 } as const
 const steps = computed(() => {
   const at = state.value ? STEP[state.value] : -1
@@ -103,8 +106,9 @@ watch(() => [state.value, work.value?.version], () => {
   const w = work.value
   if (w?.state === 'review') recipients.value = [...new Set(w.present)]
 }, { immediate: true })
-watch(isApprover, (ok) => {
-  if (!ok || staff.value.length) return
+const isSharer = computed(() => !!shown.value?.sharers?.includes(me.value))
+watch([isApprover, isSharer], ([a, b]) => {
+  if (!(a || b) || staff.value.length) return
   stops.push(onSnapshot(collection(db, 'users'), (s) => {
     staff.value = s.docs.filter((d) => d.get('active') !== false).map((d) => ({ id: d.id, name: String(d.get('name') ?? d.id) })).sort((a, b) => a.name.localeCompare(b.name))
   }))
@@ -118,20 +122,57 @@ function addExtra() {
   if (extra.value && !recipients.value.includes(extra.value)) recipients.value = [...recipients.value, extra.value]
   extra.value = ''
 }
-const approve = () => run('approve', () => call('reviewMinutes', { id: props.bookingId, approve: true, recipients: recipients.value }), t('mt.mn.shared', { n: n(recipients.value.length) }))
+const approve = () => run('approve', () => call('reviewMinutes', { id: props.bookingId, approve: true, recipients: recipients.value }),
+  recipients.value.length ? t('mt.mn.shared', { n: n(recipients.value.length) }) : t('mt.mn.approvedOnly'))
+
+// ---- Sharing a locked version with more people: the chair, or Administration & Finance unless confidential.
+const more = ref<string[]>([])
+const moreExtra = ref('')
+watch(() => shown.value && `${shown.value.v}:${shown.value.shared}`, () => {
+  const v = shown.value
+  more.value = v && !v.shared ? v.attendees.filter((a) => a.present && !v.recipients.includes(a.uid)).map((a) => a.uid) : []
+}, { immediate: true })
+const toggleMore = (uid: string) => (more.value = more.value.includes(uid) ? more.value.filter((u) => u !== uid) : [...more.value, uid])
+function addMore() {
+  if (moreExtra.value && !more.value.includes(moreExtra.value)) more.value = [...more.value, moreExtra.value]
+  moreExtra.value = ''
+}
+const moreOthers = computed(() => {
+  const on = new Set(shown.value?.attendees.map((a) => a.uid) ?? [])
+  return more.value.filter((u) => !on.has(u)).map((u) => ({ uid: u, name: staff.value.find((s) => s.id === u)?.name ?? u }))
+})
+async function shareMore() {
+  const v = shown.value
+  if (!v) return
+  const k = more.value.length
+  if (await run('share', () => call('shareMinutes', { id: props.bookingId, v: v.v, recipients: more.value }), t('mt.mn.sharedMore', { n: n(k) }))) more.value = []
+}
 async function askChanges() {
   if (!note.value.trim()) { msg.value = { ok: false, text: t('mt.mn.err.note-missing') }; return }
   if (await run('changes', () => call('reviewMinutes', { id: props.bookingId, approve: false, note: note.value }), t('mt.mn.changesSent'))) note.value = ''
 }
 
 // ---- Shared versions.
-const pickV = ref<number | null>(null)
-const shown = computed(() => versions.value.find((v) => v.v === pickV.value) ?? versions.value[0] ?? null)
 const when = (ms: number | { toMillis(): number } | null | undefined) => {
   const v = typeof ms === 'number' ? ms : ms?.toMillis?.() ?? 0
   return v ? `${dayLabel(dayOf(v), locale.value, false)} ${hmOf(v)}` : ''
 }
 const roleName = (r: string) => (r === 'walkin' ? t('mt.mn.walkin') : te('mt.roles.' + r) ? t('mt.roles.' + r) : r)
+// Word download (issue #28): the docx library is loaded only when asked for.
+async function downloadWord(v: MinutesVersion) {
+  const { minutesDocx, docxName } = await import('../../lib/minutesDocx')
+  const url = URL.createObjectURL(await minutesDocx(v))
+  const a = document.createElement('a')
+  a.href = url
+  a.download = docxName(v)
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(url), 10000)
+}
+const wordBusy = ref(false)
+async function word(v: MinutesVersion) {
+  wordBusy.value = true
+  try { await downloadWord(v) } catch { msg.value = { ok: false, text: t('mt.mn.err.generic') } } finally { wordBusy.value = false }
+}
 const presentOf = (v: MinutesVersion) => v.attendees.filter((a) => a.present)
 const absentOf = (v: MinutesVersion) => v.attendees.filter((a) => !a.present)
 const workPresent = computed(() => (work.value?.people ?? []).filter((p) => work.value!.present.includes(p.uid)))
@@ -231,7 +272,7 @@ const workPresent = computed(() => (work.value?.people ?? []).filter((p) => work
         <label class="field">{{ t('mt.mn.changesL') }}<textarea v-model="note" class="input area" rows="2" maxlength="2000" /></label>
         <div class="acts">
           <button type="button" class="btn btn-ghost" :disabled="!!busy" @click="askChanges">{{ busy === 'changes' ? t('mt.mn.sending') : t('mt.mn.askChanges') }}</button>
-          <button type="button" class="btn btn-primary" :disabled="!!busy || !recipients.length" @click="approve">{{ busy === 'approve' ? t('mt.mn.sending') : t('mt.mn.approve', { n: n(recipients.length) }) }}</button>
+          <button type="button" class="btn btn-primary" :disabled="!!busy" @click="approve">{{ busy === 'approve' ? t('mt.mn.sending') : recipients.length ? t('mt.mn.approve', { n: n(recipients.length) }) : t('mt.mn.approveOnly') }}</button>
         </div>
       </section>
     </template>
@@ -245,9 +286,28 @@ const workPresent = computed(() => (work.value?.people ?? []).filter((p) => work
           <option v-for="v in versions" :key="v.v" :value="v.v">{{ t('mt.mn.v', { n: n(v.v) }) }} · {{ when(v.approvedAt) }}</option>
         </select>
         <RouterLink :to="`/meetings/${bookingId}/minutes/${shown.v}`" class="btn btn-ghost">{{ t('mt.mn.print') }}</RouterLink>
+        <button type="button" class="btn btn-ghost" :disabled="wordBusy" @click="word(shown)">{{ t('mt.mn.word') }}</button>
         <button v-if="isWriter && state === 'shared'" type="button" class="btn btn-ghost" :disabled="!!busy" @click="newVersion">{{ t('mt.mn.edit') }}</button>
       </div>
       <p class="chip chip-ok self">🔒 {{ t('mt.mn.locked', { n: n(shown.v), who: shown.approvedByName, when: when(shown.approvedAt) }) }}</p>
+      <p v-if="shown.shared === false" class="banner banner-warn">{{ t('mt.mn.waitPick') }}</p>
+      <p v-else-if="isSharer" class="note">{{ t('mt.mn.sharedWith', { n: n(shown.recipients.length) }) }}</p>
+      <div v-if="isSharer" class="box">
+        <span class="lbl">{{ shown.shared === false ? t('mt.mn.pickH') : t('mt.mn.moreH') }}</span>
+        <p class="note">{{ shown.secret ? t('mt.mn.pickSecret') : t('mt.mn.pickNote') }}</p>
+        <label v-for="a in shown.attendees.filter((x) => !shown!.recipients.includes(x.uid))" :key="a.uid" class="check">
+          <input type="checkbox" :checked="more.includes(a.uid)" @change="toggleMore(a.uid)" />
+          <span>{{ a.name }} <span class="sub">· {{ roleName(a.role) }}{{ a.present ? ' · ' + t('mt.mn.wasPresent') : '' }}</span></span>
+        </label>
+        <label v-for="p in moreOthers" :key="p.uid" class="check"><input type="checkbox" checked @change="toggleMore(p.uid)" /><span>{{ p.name }}</span></label>
+        <label class="field">{{ t('mt.mn.addRec') }}
+          <select v-model="moreExtra" class="input" @change="addMore">
+            <option value="">{{ t('mt.mn.pick') }}</option>
+            <option v-for="s in staff.filter((x) => !more.includes(x.id) && !shown!.recipients.includes(x.id))" :key="s.id" :value="s.id">{{ s.name }}</option>
+          </select>
+        </label>
+        <div class="acts"><button type="button" class="btn btn-primary" :disabled="!!busy || !more.length" @click="shareMore">{{ busy === 'share' ? t('mt.mn.sending') : t('mt.mn.shareBtn', { n: n(more.length) }) }}</button></div>
+      </div>
       <p class="note">{{ t('mt.mn.meta', { who: shown.writtenBy || '—', closed: shown.closedAt || '—', p: n(presentOf(shown).length), a: n(absentOf(shown).length) }) }}</p>
       <article v-for="(it, i) in shown.items" :key="i" class="item ro">
         <h3 class="h3">{{ n(i + 1) }}. {{ it.topic }}</h3>
