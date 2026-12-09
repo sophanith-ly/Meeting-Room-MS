@@ -441,25 +441,6 @@ async function downloadAll() {
       </section>
 
       <section v-show="tab === 'people'" class="card col panel no-print">
-        <div class="bar">
-          <h2 class="h2 grow">{{ t('mt.cards.list.people', { n: n(people.length) }) }}</h2>
-          <button v-if="meeting" type="button" class="btn btn-ghost" :disabled="!!busy" @click="refreshFromMeeting">{{ t('mt.cards.list.refresh') }}</button>
-          <button type="button" class="btn btn-ghost" @click="sortNow">{{ t('mt.cards.list.sort') }}</button>
-          <button type="button" class="btn btn-ghost" @click="pasteOpen = !pasteOpen">{{ t('mt.cards.list.paste') }}</button>
-          <input ref="importInput" type="file" accept=".xlsx,.csv,.txt,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" class="sr-only" :aria-label="t('mt.cards.list.import')" @change="onImport" />
-          <button type="button" class="btn btn-ghost" @click="importInput?.click()">{{ t('mt.cards.list.import') }}</button>
-          <button type="button" class="btn btn-ghost" @click="downloadExcel">{{ people.length ? t('mt.cards.list.export') : t('mt.cards.list.excelTpl') }}</button>
-          <button type="button" class="btn btn-ghost" @click="addPerson">{{ t('mt.cards.list.add') }}</button>
-        </div>
-        <div v-if="pasteOpen" class="col paste">
-          <p class="note">{{ t('mt.cards.list.pasteNote', { bar: '|' }) }}</p>
-          <textarea v-model="pasteText" class="input" rows="5" :placeholder="t('mt.cards.list.pasteEx', { bar: '|' })"></textarea>
-          <div class="bar">
-            <button type="button" class="btn btn-primary" :disabled="!pasteText.trim()" @click="addPasted">{{ t('mt.cards.list.pasteAdd') }}</button>
-            <button type="button" class="btn btn-ghost" @click="downloadExcel">{{ t('mt.cards.list.excelTpl') }}</button>
-          </div>
-        </div>
-        <p v-if="!people.length" class="note">{{ t('mt.cards.list.empty') }}</p>
         <!-- Categories and their colours -->
         <div class="cats">
           <button type="button" class="btn btn-ghost cats-h" :aria-expanded="catsOpen" @click="catsOpen = !catsOpen">
@@ -483,6 +464,25 @@ async function downloadAll() {
           </div>
         </div>
 
+        <div class="bar">
+          <h2 class="h2 grow">{{ t('mt.cards.list.people', { n: n(people.length) }) }}</h2>
+          <button v-if="meeting" type="button" class="btn btn-ghost" :disabled="!!busy" @click="refreshFromMeeting">{{ t('mt.cards.list.refresh') }}</button>
+          <button type="button" class="btn btn-ghost" @click="sortNow">{{ t('mt.cards.list.sort') }}</button>
+          <button type="button" class="btn btn-ghost" @click="pasteOpen = !pasteOpen">{{ t('mt.cards.list.paste') }}</button>
+          <input ref="importInput" type="file" accept=".xlsx,.csv,.txt,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" class="sr-only" :aria-label="t('mt.cards.list.import')" @change="onImport" />
+          <button type="button" class="btn btn-ghost" @click="importInput?.click()">{{ t('mt.cards.list.import') }}</button>
+          <button type="button" class="btn btn-ghost" @click="downloadExcel">{{ people.length ? t('mt.cards.list.export') : t('mt.cards.list.excelTpl') }}</button>
+          <button type="button" class="btn btn-ghost" @click="addPerson">{{ t('mt.cards.list.add') }}</button>
+        </div>
+        <div v-if="pasteOpen" class="col paste">
+          <p class="note">{{ t('mt.cards.list.pasteNote', { bar: '|' }) }}</p>
+          <textarea v-model="pasteText" class="input" rows="5" :placeholder="t('mt.cards.list.pasteEx', { bar: '|' })"></textarea>
+          <div class="bar">
+            <button type="button" class="btn btn-primary" :disabled="!pasteText.trim()" @click="addPasted">{{ t('mt.cards.list.pasteAdd') }}</button>
+            <button type="button" class="btn btn-ghost" @click="downloadExcel">{{ t('mt.cards.list.excelTpl') }}</button>
+          </div>
+        </div>
+        <p v-if="!people.length" class="note">{{ t('mt.cards.list.empty') }}</p>
         <div v-if="people.length" class="row head">
           <span class="no">{{ t('mt.cards.list.no') }}</span>
           <input type="checkbox" :checked="allPicked" :aria-label="t('mt.cards.list.pickAll')" @change="setAll(!allPicked)" />
