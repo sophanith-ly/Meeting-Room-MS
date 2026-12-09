@@ -1,20 +1,38 @@
 import { describe, expect, it } from 'vitest'
 import { qrText } from '../web/src/lib/attendance'
-import { cardPeople, pagesFor, qrFileName } from '../web/src/lib/cards'
+import { CATEGORIES, CATEGORY_LIST, fromRoster, mergeRoster, pagesFor, parsePasted, qrFileName, sortPeople, type SetPerson } from '../web/src/lib/cards'
+import { CATEGORIES as SERVER_CATEGORIES } from '../functions/src/cardSet'
 
 const person = (uid: string, name: string, role: string, reply = 'yes', code: string | null = 'C' + uid) => ({ uid, name, rank: 'staff', dept: null, role, reply, code })
+const rankKm = (r: string) => ({ staff: 'មន្ត្រី', dg: 'អគ្គនាយក' })[r] ?? ''
 
 describe('Attendee cards (issue #35)', () => {
-  it('lists staff by role (chair first), then guests; skips anyone without a code', () => {
+  it("a meeting's people start with a category from their role; guests are guests of honour; the declined are left out", () => {
     const r = {
-      people: [person('m', 'ខ', 'member'), person('c', 'ក', 'chair'), person('x', 'គ', 'member', 'wait', null), person('n', 'ឃ', 'note', 'no')],
+      people: [person('m', 'ខ', 'member'), person('c', 'ក', 'chair'), person('x', 'គ', 'member', 'wait', null), person('n', 'ឃ', 'note', 'no'), person('p', 'ង', 'presenter')],
       guests: [{ id: 'g1', name: 'Mr Smith', org: 'UNFPA', code: 'G1' }, { id: 'g2', name: 'No code', org: '' }],
     }
-    const ps = cardPeople(r)
-    expect(ps.map((p) => p.key)).toEqual(['u:c', 'u:n', 'u:m', 'g:g1'])
-    expect(ps[0]).toMatchObject({ sub: 'អធិបតី', code: 'Cc', guest: false, declined: false })
-    expect(ps[1].declined).toBe(true) // printed only if ticked by hand
-    expect(ps[3]).toMatchObject({ name: 'Mr Smith', sub: 'UNFPA', guest: true })
+    const ps = fromRoster(r, rankKm)
+    expect(ps.map((p) => [p.key, p.category])).toEqual([['u:c', 'chair'], ['g:g1', 'vip'], ['u:p', 'speaker'], ['u:m', 'participant']])
+    expect(ps[0]).toMatchObject({ position: 'មន្ត្រី', code: 'Cc' })
+    expect(ps[1]).toMatchObject({ name: 'Mr Smith', position: 'UNFPA' })
+  })
+  it('the web and the server know the same categories, each with a Khmer name and colours', () => {
+    expect(CATEGORY_LIST.sort()).toEqual([...SERVER_CATEGORIES].sort())
+    for (const c of CATEGORY_LIST) expect(CATEGORIES[c]).toMatchObject({ km: expect.any(String), bg: expect.stringMatching(/^#/), fg: expect.stringMatching(/^#/) })
+  })
+  it('updating from the meeting adds new people, drops those gone, and keeps edits and people added by hand', () => {
+    const p = (key: string, name: string, code = 'X' + key): SetPerson => ({ key, name, position: '', category: 'participant', code })
+    const list = [{ ...p('u:a', 'A (edited)'), category: 'vip' as const }, p('u:gone', 'Gone'), p('m:1', 'Hand')]
+    const m = mergeRoster(list, [p('u:a', 'A', 'NEWCODE'), p('u:b', 'B')])
+    expect(m.people.map((x) => [x.key, x.name, x.category, x.code])).toEqual([['u:a', 'A (edited)', 'vip', 'NEWCODE'], ['m:1', 'Hand', 'participant', 'Xm:1'], ['u:b', 'B', 'participant', 'Xu:b']])
+    expect([m.added, m.removed]).toEqual([1, 1])
+  })
+  it('reads a pasted list, with the category in Khmer or as its code', () => {
+    let i = 0
+    const ps = parsePasted('ឯកឧត្តម ក | អគ្គនាយក | អធិបតី\nMs B\tUNFPA\tvip\n\n  \nលោក គ', () => 'm:' + i++)
+    expect(ps.map((x) => [x.key, x.name, x.position, x.category])).toEqual([['m:0', 'ឯកឧត្តម ក', 'អគ្គនាយក', 'chair'], ['m:1', 'Ms B', 'UNFPA', 'vip'], ['m:2', 'លោក គ', '', 'participant']])
+    expect(sortPeople(ps.reverse()).map((x) => x.category)).toEqual(['chair', 'vip', 'participant'])
   })
   it('the printed QR is the same text the scanner reads from phones', () => {
     expect(qrText('B1', 'ABC')).toBe('NIS-A1:B1:ABC')

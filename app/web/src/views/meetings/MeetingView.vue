@@ -601,7 +601,7 @@ async function sendReply() {
         <select v-if="days.length > 1" v-model="attDay" class="input day" :aria-label="t('mt.att.day')">
           <option v-for="d in days" :key="d" :value="d">{{ dayLabel(d, locale, false) }}</option>
         </select>
-        <RouterLink v-if="booking.status === 'approved'" :to="`/meetings/${id}/cards`" class="btn btn-ghost">{{ t('mt.att.cardsBtn') }}</RouterLink>
+        <RouterLink v-if="booking.status === 'approved'" :to="`/cards/${id}?meeting=1`" class="btn btn-ghost">{{ t('mt.att.cardsBtn') }}</RouterLink>
         <RouterLink v-if="booking.status === 'approved'" :to="`/meetings/${id}/scan`" class="btn btn-primary">{{ t('mt.att.open') }}</RouterLink>
       </div>
       <p v-if="booking.status !== 'approved'" class="banner banner-warn">{{ t('mt.att.notApproved') }}</p>

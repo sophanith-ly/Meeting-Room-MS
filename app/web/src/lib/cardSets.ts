@@ -1,0 +1,50 @@
+// Attendee card lists in the app (issue #35). Stored in cardSets/{id} and saved only by the saveCardSet function.
+import { doc, getDoc } from 'firebase/firestore'
+import type { Roster } from './attendance'
+import { fromRoster, newCode, type SetPerson } from './cards'
+import { db } from './firebase'
+import { RANK_KM } from './i18n'
+import { call, dayOf } from './booking'
+
+export interface CardSet { title: string; place: string; date: string; time: string; people: SetPerson[]; bookingId: string | null; editors: string[]; updatedAt?: number }
+
+export const newListId = () => 'cs_' + newCode()
+export const newPersonKey = () => 'm:' + newCode()
+const rankKm = (r: string) => RANK_KM[r] ?? ''
+
+/** The list, or null when it does not exist or the caller may not read it. */
+export async function loadList(id: string): Promise<CardSet | null> {
+  try {
+    const s = await getDoc(doc(db, 'cardSets', id))
+    return s.exists() ? (s.data() as CardSet) : null
+  } catch {
+    return null
+  }
+}
+
+/** The meeting's roster (only its organisers and attendance-takers can read it), or null. */
+export async function loadRoster(bookingId: string): Promise<Roster | null> {
+  try {
+    const s = await getDoc(doc(db, 'rosters', bookingId))
+    return s.exists() ? (s.data() as Roster) : null
+  } catch {
+    return null
+  }
+}
+
+const hhmm = (ms: number) => new Date(ms + 7 * 3600e3).toISOString().slice(11, 16)
+
+/** A new list for a meeting, filled from its roster. */
+export function listFromRoster(r: Roster): CardSet {
+  const s = r.slots?.[0]
+  return {
+    title: r.title ?? '', place: r.roomName ?? '', date: s ? dayOf(s.start) : '', time: s ? `${hhmm(s.start)}–${hhmm(s.end)}` : '',
+    people: fromRoster(r, rankKm), bookingId: r.bookingId, editors: r.scanners,
+  }
+}
+export const meetingPeople = (r: Roster) => fromRoster(r, rankKm)
+
+export function saveList(id: string, meeting: string | null, s: Pick<CardSet, 'title' | 'place' | 'date' | 'time' | 'people'>) {
+  return call<{ id: string; people: SetPerson[] }>('saveCardSet', { ...(meeting ? { meeting } : { id }), title: s.title, place: s.place, date: s.date, time: s.time, people: s.people })
+}
+export const deleteList = (id: string) => call<{ removed: boolean }>('deleteCardSet', { id })

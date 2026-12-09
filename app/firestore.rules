@@ -196,6 +196,11 @@ service cloud.firestore {
     // QR attendance (spec M3 §3). Rosters come from Cloud Functions. Attendance is written by the scanner app,
     // so it works offline; the fixed id (meeting_day_person) means a second scan can never count twice.
     function rosterOf(b) { return get(/databases/$(database)/documents/rosters/$(b)).data; }
+    // Attendee card lists (issue #35): read by their editors and Admins; written only by saveCardSet.
+    match /cardSets/{id} {
+      allow read: if isAdmin() || (signedIn() && request.auth.uid in resource.data.editors);
+      allow write: if false;
+    }
     match /rosters/{id} {
       allow read: if signedIn() && request.auth.uid in resource.data.scanners;
       allow write: if false;

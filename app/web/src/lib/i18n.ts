@@ -28,7 +28,7 @@ const km = {
   later: 'ដំ.២',
   nav: {
     dashboard: 'ផ្ទាំងគ្រប់គ្រង', myschedule: 'កាលវិភាគរបស់ខ្ញុំ', booking: 'ប្រតិទិន & កក់បន្ទប់', meeting: 'កិច្ចប្រជុំ',
-    leaders: 'ប្រតិទិនថ្នាក់ដឹកនាំ', docs: 'ឯកសារផ្លូវការ', rooms: 'បន្ទប់ & ការកំណត់', users: 'អ្នកប្រើប្រាស់', reports: 'របាយការណ៍',
+    cards: 'កាតចូលរួម', leaders: 'ប្រតិទិនថ្នាក់ដឹកនាំ', docs: 'ឯកសារផ្លូវការ', rooms: 'បន្ទប់ & ការកំណត់', users: 'អ្នកប្រើប្រាស់', reports: 'របាយការណ៍',
   },
   rank: {
     chair: 'ប្រធានក្រុមប្រឹក្សាភិបាល', dg: 'អគ្គនាយក', ddg: 'អគ្គនាយករង', head: 'ប្រធាននាយកដ្ឋាន', dhead: 'អនុប្រធាននាយកដ្ឋាន',
@@ -102,7 +102,7 @@ const en: typeof km = {
   later: 'Ph.2',
   nav: {
     dashboard: 'Dashboard', myschedule: 'My schedule', booking: 'Book a room', meeting: 'Meetings',
-    leaders: "Leaders' calendar", docs: 'Official documents', rooms: 'Rooms & settings', users: 'Users', reports: 'Reports',
+    cards: 'Attendee cards', leaders: "Leaders' calendar", docs: 'Official documents', rooms: 'Rooms & settings', users: 'Users', reports: 'Reports',
   },
   rank: {
     chair: 'Chair of the Board', dg: 'Director General', ddg: 'Deputy Director General', head: 'Head of Department', dhead: 'Deputy Head of Department',
@@ -157,6 +157,9 @@ const en: typeof km = {
     },
   },
 }
+
+/** Rank names in Khmer, for the printed cards (always Khmer). */
+export const RANK_KM: Record<string, string> = km.rank
 
 export const i18n = createI18n({
   legacy: false,

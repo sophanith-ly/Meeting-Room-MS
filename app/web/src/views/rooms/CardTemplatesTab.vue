@@ -16,7 +16,7 @@ const url = ref<Record<CardSize, string | null>>({ small: null, large: null })
 const busy = ref<CardSize | null>(null)
 const err = ref<Record<CardSize, string | null>>({ small: null, large: null })
 const sampleQr = ref<string>('')
-const sample = { name: 'ឈ្មោះអ្នកចូលរួម', sub: 'អ្នកចូលរួម' }
+const sample = { name: 'ឈ្មោះអ្នកចូលរួម', position: 'មុខតំណែង', category: 'vip' as const }
 
 onMounted(async () => {
   sampleQr.value = await QRCode.toDataURL('NIS-A1:SAMPLE:SAMPLE', { errorCorrectionLevel: 'M', margin: 1, width: 480 })
