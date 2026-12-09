@@ -185,7 +185,7 @@ export async function designGuide(size: CardSize, qrImage: string | null): Promi
   g.fillStyle = '#555555'
   line('ឈ្មោះអ្នកចូលរួម', L.pt.name, 700, yName)
   line('មុខតំណែង', L.pt.pos, 500, yPos)
-  line('ស្កេន QR នេះពេលមកដល់', L.pt.hint, 500, yHint)
+  line(HINT, L.pt.hint, 500, yHint)
   return new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error('canvas'))), 'image/png'))
 }
 
@@ -244,6 +244,9 @@ export type Quality = keyof typeof QUALITY
 
 
 /** What prints on a card besides the name and the QR (same as functions/src/cardSet.ts). All on by default. */
+/** The line at the very bottom of a card: the holder shows the card, the attendance taker scans it. */
+export const HINT = 'សូមបង្ហាញកាតនេះនៅពេលមកដល់'
+
 export const SHOW_KEYS = ['logo', 'title', 'date', 'time', 'place', 'band', 'category', 'position', 'hint'] as const
 export type ShowKey = (typeof SHOW_KEYS)[number]
 export type Show = Record<ShowKey, boolean>
@@ -356,7 +359,7 @@ export async function cardPng(o: {
     g.fillStyle = color
     for (const l of [...ls].reverse()) { g.fillText(l, W / 2, b - (pt(size) * 1.4) / 2); b -= pt(size) * 1.4 }
   }
-  if (o.show.hint) up('ស្កេន QR នេះពេលមកដល់', T.hint, 500, '#555555')
+  if (o.show.hint) up(HINT, T.hint, 500, '#555555')
   if (o.show.position && o.p.position) up(o.p.position, T.pos, 500, '#333333')
   up(o.p.name, T.name[longName(o.p.name, o.size) ? 1 : 0], 700, '#000000', 2)
   b -= mm(0.6)

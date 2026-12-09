@@ -7,7 +7,7 @@
 // when the template already has it). The title keeps the line breaks typed into it (up to 4 lines).
 // cardPng in lib/cards.ts draws the same layout for the PNG download, from the same CARD_TYPE numbers.
 import { computed } from 'vue'
-import { allShown, bandOf, CARD_TYPE, DEFAULT_CATS, longName, SIZES, titleStep, type Band, type CardSize, type Show } from '../../lib/cards'
+import { allShown, bandOf, CARD_TYPE, DEFAULT_CATS, HINT, longName, SIZES, titleStep, type Band, type CardSize, type Show } from '../../lib/cards'
 
 const props = defineProps<{
   p: { name: string; position: string; category: string }; band?: Band; qr?: string; size: CardSize; bg: string | null
@@ -46,7 +46,7 @@ const vars = computed(() => {
       <p v-else-if="s.category" class="cat-text">{{ cat.km }}</p>
       <p class="bn">{{ p.name }}</p>
       <p v-if="s.position && p.position" class="bs">{{ p.position }}</p>
-      <p v-if="s.hint" class="hint">ស្កេន QR នេះពេលមកដល់</p>
+      <p v-if="s.hint" class="hint">{{ HINT }}</p>
     </div>
   </article>
 </template>
