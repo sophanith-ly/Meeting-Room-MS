@@ -72,7 +72,8 @@ export const checkAttendance = onDocumentCreated('attendance/{id}', async (event
   if (!s) return
   const d = s.data() as { bookingId: string; day: string; uid: string; at: number; late: boolean; by: string; method: string }
   const [bs, rs] = await Promise.all([db().doc(`bookings/${d.bookingId}`).get(), db().doc(`rosters/${d.bookingId}`).get()])
-  const b = bs.data() as { status: string; slots: Slot[] } | undefined
+  // A card list made on its own (issue #35) has no booking: its roster holds the day and hours.
+  const b = (bs.data() ?? (rs.get('kind') === 'cardSet' ? rs.data() : undefined)) as { status: string; slots: Slot[] } | undefined
   const slot = b ? slotOn(b.slots, d.day) : null
   let why = ''
   if (!b || b.status !== 'approved') why = 'not-approved'
@@ -87,7 +88,7 @@ export const checkAttendance = onDocumentCreated('attendance/{id}', async (event
     return
   }
   const invited = ((rs.get('people') ?? []) as { uid: string }[]).some((p) => p.uid === d.uid) || guest
-  const fix: Record<string, unknown> = { late: isLate(d.at, slot!), invited, syncedAt: FieldValue.serverTimestamp() }
+  const fix: Record<string, unknown> = { late: rs.get('noLate') === true ? false : isLate(d.at, slot!), invited, syncedAt: FieldValue.serverTimestamp() }
   if (user?.exists) Object.assign(fix, { name: String(user.get('name') ?? ''), rank: String(user.get('rank') ?? ''), dept: user.get('dept') ?? null })
   await s.ref.update(fix)
 })

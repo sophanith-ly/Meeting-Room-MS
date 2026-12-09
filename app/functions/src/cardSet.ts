@@ -57,3 +57,24 @@ export function withCodes(people: SetPerson[], meetingCodes: Map<string, string>
   }
   return out
 }
+
+/** The guest id a standalone list's person is checked in under ("guest-…", like a meeting's external guests). */
+export const setGuestId = (key: string) => 'guest-' + key.replace(':', '-')
+
+/**
+ * The scanning roster of a list made on its own (rosters/{id}, kind "cardSet"), so the scanner accepts its cards on
+ * its day. Everyone on the list is a guest of it, with their category. A time "08:00–12:00" (or "8:00-12:00") sets the
+ * hours and who is late; with no time it is open all day and nobody is late. No date → no roster (nothing to scan).
+ */
+export function cardSetRoster(s: CardSetIn & { people: SetPerson[] }, editors: string[], id: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s.date)) return null
+  const hm = [...s.time.matchAll(/(\d{1,2})[:.h](\d{2})/g)].map((m) => `${m[1].padStart(2, '0')}:${m[2]}`).filter((x) => x <= '23:59')
+  const at = (t: string) => Date.parse(`${s.date}T${t}:00+07:00`)
+  const start = hm[0] ? at(hm[0]) : at('00:00')
+  const end = hm[1] && hm[1] > hm[0] ? at(hm[1]) : at('23:59')
+  return {
+    bookingId: id, kind: 'cardSet', status: 'approved', secret: false, noLate: !hm[0],
+    slots: [{ start, end }], title: s.title, roomName: s.place || null, scanners: editors, people: [],
+    guests: s.people.map((p) => ({ id: setGuestId(p.key), name: p.name, org: p.position, code: p.code, category: p.category })),
+  }
+}

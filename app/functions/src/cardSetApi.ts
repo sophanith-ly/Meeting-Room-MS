@@ -1,9 +1,9 @@
 // Attendee card lists (issue #35): save and delete. See cardSet.ts.
 import { randomBytes } from 'node:crypto'
-import { getFirestore } from 'firebase-admin/firestore'
+import { FieldValue, getFirestore } from 'firebase-admin/firestore'
 import { getStorage } from 'firebase-admin/storage'
 import { HttpsError as BaseError, onCall, type FunctionsErrorCode } from 'firebase-functions/v2/https'
-import { cardSetErrors, cleanCardSet, withCodes } from './cardSet'
+import { cardSetErrors, cardSetRoster, cleanCardSet, withCodes } from './cardSet'
 
 class HttpsError extends BaseError {
   constructor(code: FunctionsErrorCode, reason: string) {
@@ -65,6 +65,13 @@ export const saveCardSet = onCall(async (req) => {
     title: s.title, place: s.place, date: s.date, time: s.time, people, bookingId: bookingId ?? null, editors,
     createdBy: old.exists ? old.get('createdBy') : me.uid, updatedBy: me.uid, updatedAt: Date.now(),
   })
+  // A list on its own gets a scanning roster of its own, so its cards record attendance on its day.
+  if (!bookingId) {
+    const roster = cardSetRoster({ ...s, people }, editors, id)
+    const rref = db().doc(`rosters/${id}`)
+    if (roster) await rref.set({ ...roster, updatedAt: FieldValue.serverTimestamp() })
+    else await rref.delete()
+  }
   return { id, people }
 })
 
@@ -78,6 +85,7 @@ export const deleteCardSet = onCall(async (req) => {
   if (!old.exists) return { removed: false }
   if (!me.admin && !(old.get('editors') as string[]).includes(me.uid)) throw new HttpsError('permission-denied', 'not-editor')
   await ref.delete()
+  if (!old.get('bookingId')) await db().doc(`rosters/${id}`).delete() // its scanning roster; attendance already taken stays
   try {
     await getStorage().bucket().deleteFiles({ prefix: `cardTemplates/${id}/` })
   } catch {

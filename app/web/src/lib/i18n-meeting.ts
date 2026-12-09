@@ -66,6 +66,10 @@ export const mtKm = {
       refreshed: 'បានធ្វើបច្ចុប្បន្នភាព៖ បន្ថែម {a} នាក់ ដកចេញ {r} នាក់។ ចុច «រក្សាទុក»។',
       saveFirst: 'សូមរក្សាទុកបញ្ជីជាមុនសិន ដើម្បី upload គំរូរបស់បញ្ជីនេះ។',
       noAccess: 'រកមិនឃើញបញ្ជីកាតនេះ ឬអ្នកមិនមានសិទ្ធិកែវា។',
+      h3: 'វត្តមាន', scan: 'ស្កេនវត្តមាន', scanFull: 'ត្រឡប់ទៅបញ្ជីកាត', arrivedN: 'មកដល់ {n} / {total} នាក់', arrived: 'មកដល់ម៉ោង {hm}',
+      scanNote: 'នៅថ្ងៃកម្មវិធី ស្កេន QR លើកាតដើម្បីកត់វត្តមាន (ដំណើរការទាំងគ្មានអ៊ីនធឺណិត)។ បើបញ្ចូលម៉ោង អ្នកមកក្រោយម៉ោងចាប់ផ្តើម ១០ នាទី ត្រូវកត់ថាមកយឺត។',
+      scanSave: 'សូមរក្សាទុកការកែប្រែជាមុនសិន ទើបម៉ាស៊ីនស្កេនស្គាល់កាតថ្មី។',
+      scanNeedsDate: 'បញ្ចូលកាលបរិច្ឆេទ ហើយរក្សាទុក ដើម្បីស្កេនវត្តមាននៅថ្ងៃនោះ។', scanNeedsSave: 'រក្សាទុកបញ្ជី (មានកាលបរិច្ឆេទ) ដើម្បីស្កេនវត្តមាន។',
       err: { 'title-required': 'សូមបញ្ចូលចំណងជើង។', 'name-required': 'អ្នកចូលរួមម្នាក់ៗត្រូវមានឈ្មោះ។', 'not-editor': 'អ្នកមិនមានសិទ្ធិកែបញ្ជីនេះទេ។', 'no-meeting': 'រកមិនឃើញកិច្ចប្រជុំនេះ។', 'too-many': 'ច្រើនបំផុត ៥០០ នាក់ក្នុងមួយបញ្ជី។', unknown: 'មិនបានសម្រេច។ សូមសាកម្តងទៀត។' },
     },
     def: {
@@ -197,6 +201,10 @@ export const mtEn: typeof mtKm = {
       refreshed: 'Updated: {a} added, {r} removed. Press Save.',
       saveFirst: 'Save the list first to upload a template of its own.',
       noAccess: 'This card list does not exist, or you cannot edit it.',
+      h3: 'Attendance', scan: 'Scan attendance', scanFull: 'Back to the card list', arrivedN: '{n} of {total} arrived', arrived: 'Arrived at {hm}',
+      scanNote: 'On the day, scan the QR on each card to record attendance (works with no internet). If a time is given, anyone more than 10 minutes after the start is marked late.',
+      scanSave: 'Save your changes first, so the scanner knows the new cards.',
+      scanNeedsDate: 'Enter a date and save, to scan attendance on that day.', scanNeedsSave: 'Save the list (with a date) to scan attendance.',
       err: { 'title-required': 'Please enter a title.', 'name-required': 'Every attendee needs a name.', 'not-editor': 'You cannot edit this list.', 'no-meeting': 'This meeting was not found.', 'too-many': 'At most 500 people in a list.', unknown: 'That did not work. Please try again.' },
     },
     def: {

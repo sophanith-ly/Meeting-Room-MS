@@ -10,7 +10,10 @@ import { useI18n } from 'vue-i18n'
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 import { qrText } from '../../lib/attendance'
 import { CATEGORIES, CATEGORY_LIST, mergeRoster, newCode, PER_PAGE, pagesFor, parsePasted, pxOf, qrFileName, SIZES, sortPeople, type CardSize, type SetPerson, type SheetKind } from '../../lib/cards'
-import { deleteList, listFromRoster, loadList, loadRoster, meetingPeople, newListId, newPersonKey, saveList } from '../../lib/cardSets'
+import { deleteList, listFromRoster, loadList, loadRoster, meetingPeople, newListId, newPersonKey, saveList, setGuestId } from '../../lib/cardSets'
+import { collection, onSnapshot, query, where } from 'firebase/firestore'
+import { db } from '../../lib/firebase'
+import { hmOf } from '../../lib/booking'
 import { defaultTemplatePath, downloadGuide, dropTemplate, meetingTemplatePath, saveTemplate, templateUrl } from '../../lib/cardTemplates'
 import { num } from '../../lib/holidays'
 import { dateLong, km } from '../../lib/letter'
@@ -83,6 +86,28 @@ function set(s: { title: string; place: string; date: string; time: string; peop
   snap.value = current.value
 }
 watch(() => route.params.id, (v, old) => { if (v !== old && !(old === 'new' && v === id.value)) void load() }, { immediate: true })
+
+// ---- Attendance of a list made on its own: its cards are scanned on its day (the roster comes from saveCardSet).
+const arrived = ref(new Map<string, number>()) // guest id → time of the first check-in
+let stopAtt: (() => void) | null = null
+const scannable = computed(() => saved.value && !meeting.value && !!date.value)
+watch([id, scannable], ([listId, ok]) => {
+  stopAtt?.()
+  stopAtt = null
+  arrived.value = new Map()
+  if (!ok) return
+  stopAtt = onSnapshot(query(collection(db, 'attendance'), where('bookingId', '==', listId)), (s) => {
+    const m = new Map<string, number>()
+    for (const d of s.docs) {
+      const a = d.data() as { uid: string; at: number }
+      if (!m.has(a.uid) || a.at < m.get(a.uid)!) m.set(a.uid, a.at)
+    }
+    arrived.value = m
+  }, () => (arrived.value = new Map()))
+}, { immediate: true })
+onBeforeUnmount(() => stopAtt?.())
+const arrivedAt = (p: SetPerson) => arrived.value.get(setGuestId(p.key))
+const arrivedCount = computed(() => people.value.filter((p) => arrivedAt(p)).length)
 
 function addPerson() {
   const p: SetPerson = { key: newPersonKey(), name: '', position: '', category: 'participant', code: newCode() }
@@ -275,6 +300,7 @@ function download(p: SetPerson) {
             <span class="dot" :style="{ background: CATEGORIES[p.category].bg }" aria-hidden="true"></span>
             <input v-model="p.name" class="input nm" :placeholder="t('mt.cards.list.name')" :aria-label="t('mt.cards.list.name')" maxlength="120" />
             <input v-model="p.position" class="input pos" :placeholder="t('mt.cards.list.position')" :aria-label="t('mt.cards.list.position')" maxlength="120" />
+            <span v-if="arrivedAt(p)" class="here" :title="t('mt.cards.list.arrived', { hm: hmOf(arrivedAt(p)!) })"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M5 12l5 5 9-10" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" /></svg> {{ hmOf(arrivedAt(p)!) }}</span>
             <select v-model="p.category" class="input cat" :aria-label="t('mt.cards.list.category')">
               <option v-for="c in CATEGORY_LIST" :key="c" :value="c">{{ CATEGORIES[c].km }}</option>
             </select>
@@ -290,6 +316,20 @@ function download(p: SetPerson) {
           <button type="button" class="btn btn-primary" :disabled="!!busy || !dirty" @click="save">{{ t('mt.cards.list.save') }}</button>
         </div>
         <p v-if="msg" :class="msg.kind === 'bad' ? 'bad' : 'good'" role="status">{{ msg.text }}</p>
+      </section>
+
+      <!-- Attendance: a list on its own is scanned with its own roster; a meeting's list uses the meeting's scanner. -->
+      <section v-if="!meeting" class="card col panel no-print">
+        <h2 class="h2">{{ t('mt.cards.list.h3') }}</h2>
+        <template v-if="scannable">
+          <p class="note">{{ t('mt.cards.list.scanNote') }}</p>
+          <div class="bar">
+            <span class="grow"><strong>{{ t('mt.cards.list.arrivedN', { n: n(arrivedCount), total: n(people.length) }) }}</strong></span>
+            <RouterLink :to="`/cards/${id}/scan`" class="btn btn-primary" :class="{ off: dirty }" @click="dirty && $event.preventDefault()">{{ t('mt.cards.list.scan') }}</RouterLink>
+          </div>
+          <p v-if="dirty" class="note">{{ t('mt.cards.list.scanSave') }}</p>
+        </template>
+        <p v-else class="note">{{ saved ? t('mt.cards.list.scanNeedsDate') : t('mt.cards.list.scanNeedsSave') }}</p>
       </section>
 
       <!-- 2. Design and print -->
@@ -396,6 +436,8 @@ function download(p: SetPerson) {
   .sheet { break-after: page; }
   .sheet:last-child { break-after: auto; }
 }
+.here { flex: none; padding: 2px 8px; border-radius: 999px; background: #EAF3E5; color: #2F5E1D; font-size: 12.5px; font-weight: 700; white-space: nowrap; }
+.off { opacity: 0.5; pointer-events: none; }
 </style>
 
 <style>
