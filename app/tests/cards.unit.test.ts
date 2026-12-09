@@ -119,4 +119,20 @@ describe('Card sizes and templates (issue #35)', () => {
     expect([titleStep('x'.repeat(40)), titleStep('x'.repeat(60)), titleStep('x'.repeat(100))]).toEqual([0, 1, 2])
     expect(CARD_TYPE.large.title[0]).toBeGreaterThan(CARD_TYPE.small.title[0])
   })
+  it('attendance report: every day, arrival times, late, absent, walk-ins and totals', async () => {
+    const { attendanceSheet } = await import('../web/src/lib/attendance')
+    const day = (d: string, h: number, m = 0) => Date.parse(`${d}T00:00:00Z`) - 7 * 3600e3 + (h * 60 + m) * 60000
+    const slots = [{ start: day('2027-01-30', 8), end: day('2027-01-30', 11) }, { start: day('2027-02-01', 8), end: day('2027-02-01', 11) }]
+    const rec = (d: string, uid: string, at: number, late = false, name = uid) => ({ id: '', bookingId: 'b', day: d, uid, name, rank: '', dept: null, role: 'member', at, late, method: 'qr' as const, by: 'x', invited: true })
+    const rows = attendanceSheet(
+      { slots, people: [], guests: [{ id: 'g1', name: 'សុខា', org: 'NIS', band: { km: 'អធិបតី', bg: '#000', fg: '#fff' } }, { id: 'g2', name: 'Sarah', org: 'UNFPA' }], kind: 'cardSet' },
+      [rec('2027-01-30', 'g1', day('2027-01-30', 7, 55)), rec('2027-02-01', 'g1', day('2027-02-01', 8, 20), true), rec('2027-02-01', 'w1', day('2027-02-01', 9), false, 'ភ្ញៀវថ្មី')],
+      () => '',
+    )
+    expect(rows[0]).toEqual(['ល.រ', 'ឈ្មោះ', 'មុខតំណែង / អង្គភាព', 'ប្រភេទ', '៣០/០១/២០២៧', '០១/០២/២០២៧', 'ចំនួនថ្ងៃមក'])
+    expect(rows[1]).toEqual(['១', 'សុខា', 'NIS', 'អធិបតី', '០៧:៥៥', '០៨:២០ (យឺត)', '២ / ២'])
+    expect(rows[2]).toEqual(['២', 'Sarah', 'UNFPA', '', 'អវត្តមាន', 'អវត្តមាន', '០ / ២'])
+    expect(rows[3].slice(1, 6)).toEqual(['ភ្ញៀវថ្មី', '', 'មកដោយមិនមានក្នុងបញ្ជី', 'អវត្តមាន', '០៩:០០'])
+    expect(rows[4]).toEqual(['', 'សរុបមកដល់', '', '', '១ / ៣', '២ / ៣', ''])
+  })
 })

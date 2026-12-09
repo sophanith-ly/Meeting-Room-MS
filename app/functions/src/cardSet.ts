@@ -18,7 +18,7 @@ const CAT_KEY = /^[a-z0-9_-]{1,24}$/
 const HEX = /^#[0-9A-Fa-f]{6}$/
 export const MAX_PEOPLE = 500
 /** What prints on the card besides the name and the QR; each can be ticked off (e.g. when a template already has it). */
-export const SHOW_KEYS = ['logo', 'title', 'date', 'time', 'place', 'category', 'position', 'hint'] as const
+export const SHOW_KEYS = ['logo', 'title', 'date', 'time', 'place', 'band', 'category', 'position', 'hint'] as const
 export type Show = Record<(typeof SHOW_KEYS)[number], boolean>
 export function cleanShow(v: unknown): Show {
   const o = (v ?? {}) as Record<string, unknown>
@@ -30,6 +30,8 @@ const KEY = /^[ugm]:[A-Za-z0-9_-]{1,64}$/
 export interface SetPerson { key: string; name: string; position: string; category: string; code: string }
 export interface CardSetIn { title: string; place: string; date: string; endDate: string; time: string; categories: Cat[]; show: Show; people: SetPerson[] }
 
+/** The title keeps its line breaks (at most 3 lines; blank lines dropped), so it breaks on the card where the organiser chose. */
+export const titleText = (v: unknown, max: number) => (typeof v === 'string' ? v.split(/\r?\n/).map((l) => l.replace(/\s+/g, ' ').trim()).filter(Boolean).slice(0, 3).join('\n').slice(0, max) : '')
 const str = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '')
 
 /** The list's categories: well-formed, unique, at most MAX_CATS; the built-in ones when none were sent. */
@@ -61,7 +63,7 @@ export function cleanCardSet(d: unknown): CardSetIn {
   })
   const date = str(o.date, 10)
   const endDate = str(o.endDate, 10)
-  return { title: str(o.title, 200), place: str(o.place, 120), date, endDate: endDate === date ? '' : endDate, time: str(o.time, 40), categories, show: cleanShow(o.show), people }
+  return { title: titleText(o.title, 200), place: str(o.place, 120), date, endDate: endDate === date ? '' : endDate, time: str(o.time, 40), categories, show: cleanShow(o.show), people }
 }
 
 const DAY = 86400000

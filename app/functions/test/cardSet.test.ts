@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cardSetErrors, cardSetRoster, cleanCardSet, cleanCats, cleanShow, DEFAULT_CATS, SHOW_KEYS, setGuestId, withCodes, type SetPerson } from '../src/cardSet'
+import { cardSetErrors, cardSetRoster, cleanCardSet, cleanCats, cleanShow, titleText, DEFAULT_CATS, SHOW_KEYS, setGuestId, withCodes, type SetPerson } from '../src/cardSet'
 
 const p = (key: string, name = 'សុខា', code = ''): SetPerson => ({ key, name, position: '', category: 'participant', code })
 
@@ -62,5 +62,10 @@ describe('Attendee card lists (issue #35)', () => {
     expect(cleanCardSet({ title: 'x' }).show).toEqual(Object.fromEntries(SHOW_KEYS.map((k) => [k, true])))
     expect(cleanShow({ title: false, logo: false, junk: false, date: 'no' })).toMatchObject({ title: false, logo: false, date: true, hint: true })
     expect(Object.keys(cleanShow({ junk: true }))).toEqual([...SHOW_KEYS])
+  })
+  it('keeps the line breaks typed into the title, at most 3 lines', () => {
+    expect(titleText('សិក្ខាសាលា \r\n\n  ផ្សព្វផ្សាយ   លទ្ធផល\nជំរឿន\nបន្ថែម', 200)).toBe('សិក្ខាសាលា\nផ្សព្វផ្សាយ លទ្ធផល\nជំរឿន')
+    expect(cleanCardSet({ title: 'ក\nខ' }).title).toBe('ក\nខ')
+    expect(cleanShow({ band: false })).toMatchObject({ band: false, category: true })
   })
 })
