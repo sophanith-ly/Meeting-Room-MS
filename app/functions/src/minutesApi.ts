@@ -3,7 +3,7 @@
 import { FieldValue, getFirestore, type Transaction } from 'firebase-admin/firestore'
 import { HttpsError as BaseError, onCall, type CallableRequest, type FunctionsErrorCode } from 'firebase-functions/v2/https'
 import type { Slot } from './booking'
-import { cleanMinutes, minutesErrors, nextOnSave, presentFrom, readersOf, rolesOf, seedItems, type InviteLite, type MinutesItem, type MinutesState } from './minutes'
+import { cleanMinutes, minutesErrors, nextOnSave, presentFrom, readersOf, rolesOf, seedItems, sharersOf, type InviteLite, type MinutesItem, type MinutesState } from './minutes'
 
 class HttpsError extends BaseError {
   constructor(code: FunctionsErrorCode, reason: string, extra: Record<string, unknown> = {}) {
@@ -110,9 +110,19 @@ export const submitMinutes = onCall(async (req) => {
   })
 })
 
+const cleanIds = (v: unknown) => [...new Set((Array.isArray(v) ? v : []).filter((u): u is string => typeof u === 'string' && ID.test(u)))].slice(0, 500)
+async function checkStaff(uids: string[]) {
+  if (!uids.length) return
+  const users = await db().getAll(...uids.map((u) => db().doc(`users/${u}`)))
+  if (users.some((u) => !u.exists || u.get('active') === false)) throw new HttpsError('invalid-argument', 'recipient-unknown')
+}
+/** Administration & Finance: active staff with the minutes_share permission. */
+const financeStaff = async () => (await db().collection('users').where('perms.minutes_share', '==', true).get()).docs.filter((u) => u.get('active') !== false).map((u) => u.id)
+
 /**
- * The chair approves and shares with the recipients they tick, or asks for changes with a note.
- * Once shared, that version is locked (minutes/{id}/versions/{v}) and the meeting's files lock too.
+ * The chair approves, or asks for changes with a note. Approving locks that version (minutes/{id}/versions/{v}) and
+ * the meeting's files. The chair may share with recipients at once; otherwise the version waits for recipients,
+ * which the chair, or Administration & Finance for a meeting that is not confidential, choose with shareMinutes.
  */
 export const reviewMinutes = onCall(async (req) => {
   const me = caller(req)
@@ -123,12 +133,9 @@ export const reviewMinutes = onCall(async (req) => {
   const note = typeof d.note === 'string' ? d.note.trim().slice(0, 2000) : ''
   const approve = d.approve === true
   if (!approve && !note) throw new HttpsError('invalid-argument', 'note-missing')
-  const recipients = approve ? [...new Set((Array.isArray(d.recipients) ? d.recipients : []).filter((u): u is string => typeof u === 'string' && ID.test(u)))].slice(0, 500) : []
-  if (approve && !recipients.length) throw new HttpsError('invalid-argument', 'no-recipients')
-  if (approve) {
-    const users = await db().getAll(...recipients.map((u) => db().doc(`users/${u}`)))
-    if (users.some((u) => !u.exists || u.get('active') === false)) throw new HttpsError('invalid-argument', 'recipient-unknown')
-  }
+  const recipients = approve ? cleanIds(d.recipients) : []
+  await checkStaff(recipients)
+  const sharers = approve ? sharersOf(m.roles.approvers, m.secret ? [] : await financeStaff(), m.secret) : []
   const myName = await nameOf(me.uid)
   const ref = db().doc(`minutes/${id}`)
   // People who came without an invitation were present too.
@@ -152,13 +159,44 @@ export const reviewMinutes = onCall(async (req) => {
       bookingId: id, v: cur.version, secret: m.secret, title: m.fullTitle, start: m.about.start, roomName: m.about.room,
       items: cur.items, closedAt: cur.closedAt, attendees, guests: m.det.get('guests') ?? [], tasks: cur.tasks ?? [],
       writtenBy: cur.submittedByName ?? '', approvedBy: me.uid, approvedByName: myName, approvedAt: FieldValue.serverTimestamp(),
-      recipients, readers: readersOf(recipients, m.roles),
+      recipients, approvers: m.roles.approvers, sharers, shared: recipients.length > 0, readers: readersOf([...recipients, ...sharers], m.roles),
     })
     tx.update(ref, { state: 'shared', sharedVersion: cur.version, note: '', ...m.roles })
     // Files attached to the meeting lock once minutes are approved (issue #7).
     if (!m.det.get('minutesApprovedAt')) tx.set(db().doc(`bookingDetails/${id}`), { minutesApprovedAt: Date.now() }, { merge: true })
     for (const r of new Set([...recipients, ...m.roles.writers])) if (r !== me.uid) notify(tx, r, 'minutes-shared', id, m, { n: cur.version, who: myName })
-    audit(tx, 'minutes-share', me.uid, { bookingId: id, version: cur.version, recipients: recipients.length })
-    return { state: 'shared', version: cur.version }
+    // Nobody chosen yet: Administration & Finance are asked to choose (never for a confidential meeting).
+    if (!recipients.length) for (const f of sharers) if (!m.roles.approvers.includes(f)) notify(tx, f, 'minutes-pick', id, m, { n: cur.version, who: myName })
+    audit(tx, 'minutes-approve', me.uid, { bookingId: id, version: cur.version, recipients: recipients.length })
+    return { state: 'shared', version: cur.version, shared: recipients.length > 0 }
+  })
+})
+
+/** The chair, or Administration & Finance for a meeting that is not confidential, share an approved version with more people. */
+export const shareMinutes = onCall(async (req) => {
+  const me = caller(req)
+  const d = (req.data ?? {}) as { id?: unknown; v?: unknown; recipients?: unknown }
+  const id = typeof d.id === 'string' && ID.test(d.id) ? d.id : ''
+  const v = typeof d.v === 'number' && Number.isInteger(d.v) && d.v > 0 ? d.v : 0
+  if (!id || !v) throw new HttpsError('invalid-argument', 'minutes-missing')
+  const recipients = cleanIds(d.recipients)
+  if (!recipients.length) throw new HttpsError('invalid-argument', 'no-recipients')
+  await checkStaff(recipients)
+  const [myName, finance] = await Promise.all([nameOf(me.uid), financeStaff()])
+  const ref = db().doc(`minutes/${id}/versions/${v}`)
+  return db().runTransaction(async (tx) => {
+    const s = await tx.get(ref)
+    if (!s.exists) throw new HttpsError('not-found', 'minutes-missing')
+    const secret = s.get('secret') === true
+    const approvers = (s.get('approvers') as string[] | undefined) ?? [String(s.get('approvedBy'))]
+    // Checked again now: a confidential meeting stays with the chair, and a permission taken away no longer counts.
+    if (!sharersOf(approvers, finance, secret).includes(me.uid)) throw new HttpsError('permission-denied', 'not-sharer')
+    const before = new Set((s.get('recipients') ?? []) as string[])
+    const added = recipients.filter((u) => !before.has(u))
+    tx.update(ref, { recipients: FieldValue.arrayUnion(...recipients), readers: FieldValue.arrayUnion(...recipients), shared: true })
+    const about = { title: secret ? null : s.get('title'), room: s.get('roomName') ?? null, start: s.get('start') }
+    for (const r of added) if (r !== me.uid) tx.set(db().collection('notifications').doc(), { uid: r, kind: 'minutes-shared', bookingId: id, data: { ...about, n: v, who: myName }, read: false, at: FieldValue.serverTimestamp() })
+    tx.set(db().collection('auditLog').doc(), { action: 'minutes-share', uid: me.uid, bookingId: id, version: v, added: added.length, at: new Date() })
+    return { added: added.length }
   })
 })

@@ -28,6 +28,17 @@ const absent = computed(() => doc_.value?.attendees.filter((a) => !a.present) ??
 const chairName = computed(() => doc_.value?.attendees.find((a) => a.role === 'chair')?.name ?? doc_.value?.approvedByName ?? '')
 const dueKm = (d: string) => (d ? dateLong(Date.parse(`${d}T12:00:00+07:00`), false) : '—')
 const print = () => window.print()
+// Word download (issue #28): the docx library is loaded only when asked for.
+async function downloadWord(v: MinutesVersion) {
+  const { minutesDocx, docxName } = await import('../../lib/minutesDocx')
+  const url = URL.createObjectURL(await minutesDocx(v))
+  const a = document.createElement('a')
+  a.href = url
+  a.download = docxName(v)
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(url), 10000)
+}
+const word = () => doc_.value && downloadWord(doc_.value)
 </script>
 
 <template>
@@ -35,6 +46,7 @@ const print = () => window.print()
     <header class="top no-print">
       <RouterLink :to="`/meetings/${id}?tab=min`" class="btn btn-ghost">‹ {{ t('mt.mn.back') }}</RouterLink>
       <h1 class="grow">{{ t('mt.mn.printH') }}</h1>
+      <button v-if="doc_" type="button" class="btn btn-ghost" @click="word">Word</button>
       <button v-if="doc_" type="button" class="btn btn-primary" @click="print">{{ t('mt.mn.printBtn') }}</button>
     </header>
     <p v-if="doc_ === null" class="banner banner-err">{{ t('mt.mn.noAccess') }}</p>
