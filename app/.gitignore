@@ -2,3 +2,4 @@ node_modules/
 *.log
 .firebase/
 web/.env.local
+functions/.env.local

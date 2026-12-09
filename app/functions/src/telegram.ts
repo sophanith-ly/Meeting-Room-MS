@@ -1,5 +1,6 @@
 import { logger } from 'firebase-functions/v2'
 import { defineSecret } from 'firebase-functions/params'
+import { getFirestore } from 'firebase-admin/firestore'
 
 export const BOT_TOKEN = defineSecret('TELEGRAM_BOT_TOKEN')
 export const WEBHOOK_SECRET = defineSecret('TELEGRAM_WEBHOOK_SECRET')
@@ -20,6 +21,8 @@ export async function sendMessage(chatId: number | string, text: string, replyMa
   if (!t || t === 'dev') {
     if (!inEmulator) throw new Error('TELEGRAM_BOT_TOKEN is not set')
     logger.info(`[telegram dev] to ${chatId}: ${text}`)
+    // Kept in the emulator only, so tests can read what would have been sent.
+    await getFirestore().collection('_telegramOutbox').add({ chatId, text, replyMarkup: replyMarkup ? JSON.stringify(replyMarkup) : null, at: Date.now() })
     return
   }
   const res = await fetch(`https://api.telegram.org/bot${t}/sendMessage`, {
