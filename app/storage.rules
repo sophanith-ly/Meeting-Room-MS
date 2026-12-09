@@ -38,6 +38,16 @@ service firebase.storage {
         && firestore.get(/databases/(default)/documents/bookingDetails/$(bookingId)/files/$(fileId)).data.secret == false;
     }
 
+    // The NIS default card templates (issue #35): Admins set one per card size; every meeting without its own
+    // template uses it, so anyone signed in reads it. PNG or JPG under 5 MB.
+    match /cardTemplateDefaults/{size} {
+      allow read: if request.auth != null && size in ['small', 'large'];
+      allow delete: if request.auth != null && request.auth.token.get('admin', false) == true && size in ['small', 'large'];
+      allow create, update: if request.auth != null && request.auth.token.get('admin', false) == true && size in ['small', 'large']
+        && request.resource.size < 5 * 1024 * 1024
+        && request.resource.contentType.matches('image/(jpeg|png)');
+    }
+
     // Attendee card templates (issue #35): a portrait background image per meeting and card size, replaced or removed
     // by whoever may print the cards (the roster's scanners: organisers and attendance-takers). PNG or JPG under 5 MB.
     match /cardTemplates/{bookingId}/{size} {
