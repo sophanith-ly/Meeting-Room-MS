@@ -9,7 +9,7 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 import { qrText } from '../../lib/attendance'
-import { allShown, bandOf, cardPng, fileBase, QUALITY, type Quality, cleanShow, loadTemplateImage, SHOW_KEYS, type Show, DEFAULT_CATS, MAX_CATS, mergeRoster, newCatKey, newCode, PER_PAGE, pagesFor, parsePasted, pxOf, qrFileName, qrPng, rowsToPeople, SIZES, sortPeople, type Cat, type CardSize, type SetPerson, type SheetKind } from '../../lib/cards'
+import { nameKey, allShown, bandOf, cardPng, fileBase, QUALITY, type Quality, cleanShow, loadTemplateImage, SHOW_KEYS, type Show, DEFAULT_CATS, MAX_CATS, mergeRoster, newCatKey, newCode, PER_PAGE, pagesFor, parsePasted, pxOf, qrFileName, qrPng, rowsToPeople, SIZES, sortPeople, type Cat, type CardSize, type SetPerson, type SheetKind } from '../../lib/cards'
 import { datesLine, daysOf, deleteList, listFromRoster, loadList, loadRoster, MAX_DAYS, meetingPeople, newListId, newPersonKey, saveList, setGuestId } from '../../lib/cardSets'
 import { readCsv, readXlsx, writeXlsx, zipFiles } from '../../lib/sheetFiles'
 import { collection, onSnapshot, query, where } from 'firebase/firestore'
@@ -103,7 +103,7 @@ function set(s: { title: string; place: string; date: string; endDate?: string; 
 watch(() => route.params.id, (v, old) => { if (v !== old && !(old === 'new' && v === id.value)) void load() }, { immediate: true })
 
 // ---- Attendance of a list made on its own: its cards are scanned on its day (the roster comes from saveCardSet).
-const arrived = ref(new Map<string, number>()) // guest id → time of the first check-in
+const arrivedAll = ref(new Map<string, { at: number; late: boolean }>()) // "day|guest id" → first check-in, every day
 let stopAtt: (() => void) | null = null
 const scannable = computed(() => saved.value && !meeting.value && !!date.value)
 const days = computed(() => daysOf(date.value, endDate.value))
@@ -111,23 +111,28 @@ const today = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10)
 const attDay = ref('')
 watch(days, (d) => { if (!d.includes(attDay.value)) attDay.value = d.includes(today()) ? today() : d[0] ?? '' }, { immediate: true })
 const dayName = (d: string) => datesLine(d)
-watch([id, scannable, attDay], ([listId, ok, day]) => {
+watch([id, scannable], ([listId, ok]) => {
   stopAtt?.()
   stopAtt = null
-  arrived.value = new Map()
+  arrivedAll.value = new Map()
   if (!ok) return
-  stopAtt = onSnapshot(query(collection(db, 'attendance'), where('bookingId', '==', listId), where('day', '==', day)), (s) => {
-    const m = new Map<string, number>()
+  stopAtt = onSnapshot(query(collection(db, 'attendance'), where('bookingId', '==', listId)), (s) => {
+    const m = new Map<string, { at: number; late: boolean }>()
     for (const d of s.docs) {
-      const a = d.data() as { uid: string; at: number }
-      if (!m.has(a.uid) || a.at < m.get(a.uid)!) m.set(a.uid, a.at)
+      const a = d.data() as { uid: string; day: string; at: number; late: boolean }
+      const k = a.day + '|' + a.uid
+      if (!m.has(k) || a.at < m.get(k)!.at) m.set(k, { at: a.at, late: !!a.late })
     }
-    arrived.value = m
-  }, () => (arrived.value = new Map()))
+    arrivedAll.value = m
+  }, () => (arrivedAll.value = new Map()))
 }, { immediate: true })
 onBeforeUnmount(() => stopAtt?.())
-const arrivedAt = (p: SetPerson) => arrived.value.get(setGuestId(p.key))
-const arrivedCount = computed(() => people.value.filter((p) => arrivedAt(p)).length)
+const seen = (p: SetPerson, day: string) => arrivedAll.value.get(day + '|' + setGuestId(p.key))
+const arrivedAt = (p: SetPerson) => seen(p, attDay.value)?.at
+// The attendance grid: one row per person, one column per day (arrival time, late, or not yet).
+const dayCount = (d: string) => people.value.filter((p) => seen(p, d)).length
+const daysCame = (p: SetPerson) => days.value.filter((d) => seen(p, d)).length
+const dayShort = (d: string) => `${km(d.slice(8, 10))}/${km(d.slice(5, 7))}`
 
 // ---- Categories of this list: rename, recolour, add (up to MAX_CATS), remove one nobody is in.
 const catsOpen = ref(false)
@@ -191,12 +196,13 @@ async function onImport(e: Event) {
     const rows = /\.xlsx$/i.test(f.name) ? await readXlsx(await f.arrayBuffer()) : readCsv(await f.text())
     // Someone already on the list (same name) is updated, not added twice, so an exported list can be edited in
     // Excel and imported again.
-    const byName = new Map(people.value.map((p) => [p.name.trim().toLowerCase(), p]))
+    // Only the name is compared (see nameKey): the position and category come from the file.
+    const byName = new Map(people.value.map((p) => [nameKey(p.name), p]))
     const fresh: SetPerson[] = []
     let updated = 0
     for (const p of rowsToPeople(rows, newPersonKey, categories.value)) {
-      const old = byName.get(p.name.trim().toLowerCase())
-      if (old) { old.position = p.position; old.category = p.category; updated++ } else fresh.push(p)
+      const old = byName.get(nameKey(p.name))
+      if (old) { old.position = p.position; old.category = p.category; updated++ } else { fresh.push(p); byName.set(nameKey(p.name), p) }
     }
     const n = addPeople(fresh)
     msg.value = n || updated ? { kind: 'ok', text: t('mt.cards.list.imported2', { n: num(n, locale.value), u: num(updated, locale.value) }) } : { kind: 'bad', text: t('mt.cards.list.importEmpty') }
@@ -432,6 +438,28 @@ async function downloadAll() {
         </div>
         <p v-if="days.length > 1" class="note">{{ t('mt.cards.list.manyDays', { n: n(days.length) }) }}</p>
 
+      </section>
+
+      <section v-show="tab === 'people'" class="card col panel no-print">
+        <div class="bar">
+          <h2 class="h2 grow">{{ t('mt.cards.list.people', { n: n(people.length) }) }}</h2>
+          <button v-if="meeting" type="button" class="btn btn-ghost" :disabled="!!busy" @click="refreshFromMeeting">{{ t('mt.cards.list.refresh') }}</button>
+          <button type="button" class="btn btn-ghost" @click="sortNow">{{ t('mt.cards.list.sort') }}</button>
+          <button type="button" class="btn btn-ghost" @click="pasteOpen = !pasteOpen">{{ t('mt.cards.list.paste') }}</button>
+          <input ref="importInput" type="file" accept=".xlsx,.csv,.txt,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" class="sr-only" :aria-label="t('mt.cards.list.import')" @change="onImport" />
+          <button type="button" class="btn btn-ghost" @click="importInput?.click()">{{ t('mt.cards.list.import') }}</button>
+          <button type="button" class="btn btn-ghost" @click="downloadExcel">{{ people.length ? t('mt.cards.list.export') : t('mt.cards.list.excelTpl') }}</button>
+          <button type="button" class="btn btn-ghost" @click="addPerson">{{ t('mt.cards.list.add') }}</button>
+        </div>
+        <div v-if="pasteOpen" class="col paste">
+          <p class="note">{{ t('mt.cards.list.pasteNote', { bar: '|' }) }}</p>
+          <textarea v-model="pasteText" class="input" rows="5" :placeholder="t('mt.cards.list.pasteEx', { bar: '|' })"></textarea>
+          <div class="bar">
+            <button type="button" class="btn btn-primary" :disabled="!pasteText.trim()" @click="addPasted">{{ t('mt.cards.list.pasteAdd') }}</button>
+            <button type="button" class="btn btn-ghost" @click="downloadExcel">{{ t('mt.cards.list.excelTpl') }}</button>
+          </div>
+        </div>
+        <p v-if="!people.length" class="note">{{ t('mt.cards.list.empty') }}</p>
         <!-- Categories and their colours -->
         <div class="cats">
           <button type="button" class="btn btn-ghost cats-h" :aria-expanded="catsOpen" @click="catsOpen = !catsOpen">
@@ -455,28 +483,6 @@ async function downloadAll() {
           </div>
         </div>
 
-      </section>
-
-      <section v-show="tab === 'people'" class="card col panel no-print">
-        <div class="bar">
-          <h2 class="h2 grow">{{ t('mt.cards.list.people', { n: n(people.length) }) }}</h2>
-          <button v-if="meeting" type="button" class="btn btn-ghost" :disabled="!!busy" @click="refreshFromMeeting">{{ t('mt.cards.list.refresh') }}</button>
-          <button type="button" class="btn btn-ghost" @click="sortNow">{{ t('mt.cards.list.sort') }}</button>
-          <button type="button" class="btn btn-ghost" @click="pasteOpen = !pasteOpen">{{ t('mt.cards.list.paste') }}</button>
-          <input ref="importInput" type="file" accept=".xlsx,.csv,.txt,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" class="sr-only" :aria-label="t('mt.cards.list.import')" @change="onImport" />
-          <button type="button" class="btn btn-ghost" @click="importInput?.click()">{{ t('mt.cards.list.import') }}</button>
-          <button type="button" class="btn btn-ghost" @click="downloadExcel">{{ people.length ? t('mt.cards.list.export') : t('mt.cards.list.excelTpl') }}</button>
-          <button type="button" class="btn btn-ghost" @click="addPerson">{{ t('mt.cards.list.add') }}</button>
-        </div>
-        <div v-if="pasteOpen" class="col paste">
-          <p class="note">{{ t('mt.cards.list.pasteNote', { bar: '|' }) }}</p>
-          <textarea v-model="pasteText" class="input" rows="5" :placeholder="t('mt.cards.list.pasteEx', { bar: '|' })"></textarea>
-          <div class="bar">
-            <button type="button" class="btn btn-primary" :disabled="!pasteText.trim()" @click="addPasted">{{ t('mt.cards.list.pasteAdd') }}</button>
-            <button type="button" class="btn btn-ghost" @click="downloadExcel">{{ t('mt.cards.list.excelTpl') }}</button>
-          </div>
-        </div>
-        <p v-if="!people.length" class="note">{{ t('mt.cards.list.empty') }}</p>
         <div v-if="people.length" class="row head">
           <span class="no">{{ t('mt.cards.list.no') }}</span>
           <input type="checkbox" :checked="allPicked" :aria-label="t('mt.cards.list.pickAll')" @change="setAll(!allPicked)" />
@@ -516,35 +522,43 @@ async function downloadAll() {
         </ul>
       </section>
 
-      <!-- Save and delete: on every tab. -->
-      <div class="card col savebar no-print">
-        <div class="bar">
-          <span class="grow note">{{ dirty ? t('mt.cards.list.unsaved') : saved ? t('mt.cards.list.saved') : '' }}</span>
-          <button v-if="saved && !askDelete" type="button" class="btn btn-ghost" :disabled="!!busy" @click="askDelete = true">{{ t('mt.cards.list.delete') }}</button>
-          <button type="button" class="btn btn-primary" :disabled="!!busy || !dirty" @click="save">{{ t('mt.cards.list.save') }}</button>
-        </div>
-        <div v-if="askDelete" class="confirm" role="alertdialog" aria-labelledby="del-q">
-          <p id="del-q" class="confirm-q">{{ t('mt.cards.list.confirmDelete', { t: title.split('\n')[0] }) }}</p>
-          <div class="bar">
-            <button type="button" class="btn btn-danger" :disabled="!!busy" @click="remove">{{ t('mt.cards.list.yesDelList') }}</button>
-            <button type="button" class="btn btn-ghost" @click="askDelete = false">{{ t('mt.cards.list.cancel') }}</button>
-          </div>
-        </div>
-        <p v-if="msg" :class="msg.kind === 'bad' ? 'bad' : 'good'" role="status">{{ msg.text }}</p>
-      </div>
-
       <!-- Attendance: a list on its own is scanned with its own roster; a meeting's list uses the meeting's scanner. -->
       <section v-if="!meeting" v-show="tab === 'att'" class="card col panel no-print">
         <h2 class="h2">{{ t('mt.cards.list.h3') }}</h2>
         <template v-if="scannable">
           <p class="note">{{ t('mt.cards.list.scanNote') }}</p>
-          <label v-if="days.length > 1" class="field day-pick"><span>{{ t('mt.cards.list.day') }}</span>
-            <select v-model="attDay" class="input"><option v-for="d in days" :key="d" :value="d">{{ dayName(d) }}</option></select>
-          </label>
           <div class="bar">
-            <span class="grow"><strong>{{ t('mt.cards.list.arrivedN', { n: n(arrivedCount), total: n(people.length) }) }}</strong></span>
+            <span class="grow note">{{ days.length > 1 ? t('mt.cards.list.gridNote', { n: n(days.length) }) : '' }}</span>
             <button type="button" class="btn btn-ghost" :disabled="reporting" @click="report">{{ reporting ? t('mt.cards.loading') : t('mt.scan.report') }}</button>
             <RouterLink :to="`/cards/${id}/scan`" class="btn btn-primary" :class="{ off: dirty }" @click="dirty && $event.preventDefault()">{{ t('mt.cards.list.scan') }}</RouterLink>
+          </div>
+          <div class="grid-wrap">
+            <table class="att-grid">
+              <thead>
+                <tr>
+                  <th class="c-no">{{ t('mt.cards.list.no') }}</th>
+                  <th class="c-name">{{ t('mt.cards.list.name') }}</th>
+                  <th v-for="d in days" :key="d" :class="{ today: d === today() }" :title="dayName(d)">{{ days.length > 1 ? dayShort(d) : t('mt.cards.list.arrivedH') }}</th>
+                  <th v-if="days.length > 1">{{ t('mt.cards.list.daysCame') }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="(p, i) in people" :key="p.key">
+                  <td class="c-no">{{ n(i + 1) }}</td>
+                  <td class="c-name"><span class="dot" :style="{ background: band(p.category).bg }" aria-hidden="true"></span>{{ p.name }}<small v-if="p.position"> · {{ p.position }}</small></td>
+                  <td v-for="d in days" :key="d" :class="{ today: d === today(), late: seen(p, d)?.late, came: seen(p, d) && !seen(p, d)?.late }">{{ seen(p, d) ? hmOf(seen(p, d)!.at) + (seen(p, d)!.late ? ' ' + t('mt.cards.list.lateMark') : '') : '—' }}</td>
+                  <td v-if="days.length > 1" class="c-tot">{{ n(daysCame(p)) }} / {{ n(days.length) }}</td>
+                </tr>
+              </tbody>
+              <tfoot>
+                <tr>
+                  <td></td>
+                  <td class="c-name">{{ t('mt.cards.list.dayTotal') }}</td>
+                  <td v-for="d in days" :key="d" :class="{ today: d === today() }">{{ n(dayCount(d)) }} / {{ n(people.length) }}</td>
+                  <td v-if="days.length > 1"></td>
+                </tr>
+              </tfoot>
+            </table>
           </div>
           <p v-if="dirty" class="note">{{ t('mt.cards.list.scanSave') }}</p>
         </template>
@@ -554,8 +568,8 @@ async function downloadAll() {
       <!-- Design and print -->
       <section v-show="tab === 'design'" class="card col panel no-print">
         <h2 class="h2">{{ t('mt.cards.list.tabs.design') }}</h2>
-        <div class="pick-mode" role="group" :aria-label="t('mt.cards.h')">
-          <button v-for="m in (['cards', 'labels'] as const)" :key="m" type="button" :class="{ on: mode === m }" :aria-pressed="mode === m" @click="mode = m">{{ t('mt.cards.modes.' + m) }}</button>
+        <div role="tablist" class="tabs sub" :aria-label="t('mt.cards.h')">
+          <button v-for="m in (['cards', 'labels'] as const)" :key="m" type="button" role="tab" :aria-selected="mode === m" @click="mode = m">{{ t('mt.cards.list.designTab.' + m) }}</button>
         </div>
         <template v-if="mode === 'cards'">
           <div class="pick-mode" role="group" :aria-label="t('mt.cards.size')">
@@ -589,15 +603,15 @@ async function downloadAll() {
         <p v-else class="note">{{ t('mt.cards.modeNote.labels') }}</p>
         <label class="qual"><span>{{ t('mt.cards.list.quality') }}</span>
           <select v-model="quality" class="input">
-            <option value="std">{{ t('mt.cards.list.q.std') }}</option>
-            <option value="high">{{ t('mt.cards.list.q.high') }}</option>
+            <option value="std">{{ mode === 'cards' ? t('mt.cards.list.q.std') : t('mt.cards.list.qrq.std') }}</option>
+            <option value="high">{{ mode === 'cards' ? t('mt.cards.list.q.high') : t('mt.cards.list.qrq.high') }}</option>
           </select>
         </label>
         <div class="bar">
           <button type="button" class="btn btn-ghost" @click="setAll(true)">{{ t('mt.cards.all') }}</button>
           <button type="button" class="btn btn-ghost" @click="setAll(false)">{{ t('mt.cards.none') }}</button>
           <button v-if="mode === 'cards'" type="button" class="btn btn-ghost" :disabled="!chosen.length || cardsZipping" @click="downloadCards">{{ cardsZipping ? t('mt.cards.loading') : t('mt.cards.list.zipCards', { n: n(chosen.length) }) }}</button>
-          <button type="button" class="btn btn-ghost" :disabled="!chosen.length || zipping" @click="downloadAll">{{ zipping ? t('mt.cards.loading') : t('mt.cards.list.zip', { n: n(chosen.length) }) }}</button>
+          <button v-else type="button" class="btn btn-ghost" :disabled="!chosen.length || zipping" @click="downloadAll">{{ zipping ? t('mt.cards.loading') : t('mt.cards.list.zip', { n: n(chosen.length) }) }}</button>
           <span class="grow cnt">{{ t('mt.cards.count', { n: n(chosen.length), p: n(pages) }) }}</span>
           <button type="button" class="btn btn-primary" :disabled="!chosen.length || !!busy" @click="print">{{ t('mt.cards.print') }}</button>
         </div>
@@ -615,6 +629,23 @@ async function downloadAll() {
             </article>
           </template>
         </div>
+      </div>
+
+      <!-- Save and delete: on every tab. -->
+      <div class="card col savebar no-print">
+        <div class="bar">
+          <span class="grow note">{{ dirty ? t('mt.cards.list.unsaved') : saved ? t('mt.cards.list.saved') : '' }}</span>
+          <button v-if="saved && !askDelete" type="button" class="btn btn-ghost" :disabled="!!busy" @click="askDelete = true">{{ t('mt.cards.list.delete') }}</button>
+          <button type="button" class="btn btn-primary" :disabled="!!busy || !dirty" @click="save">{{ t('mt.cards.list.save') }}</button>
+        </div>
+        <div v-if="askDelete" class="confirm" role="alertdialog" aria-labelledby="del-q">
+          <p id="del-q" class="confirm-q">{{ t('mt.cards.list.confirmDelete', { t: title.split('\n')[0] }) }}</p>
+          <div class="bar">
+            <button type="button" class="btn btn-danger" :disabled="!!busy" @click="remove">{{ t('mt.cards.list.yesDelList') }}</button>
+            <button type="button" class="btn btn-ghost" @click="askDelete = false">{{ t('mt.cards.list.cancel') }}</button>
+          </div>
+        </div>
+        <p v-if="msg" :class="msg.kind === 'bad' ? 'bad' : 'good'" role="status">{{ msg.text }}</p>
       </div>
     </template>
   </div>
@@ -640,7 +671,7 @@ async function downloadAll() {
 .rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 0; border-top: 1px solid var(--line, #E3E6EC); }
 .row input[type='checkbox'] { width: 20px; height: 20px; }
-.row.head { border-top: 0; padding: 0; font-size: 13px; font-weight: 600; color: var(--muted); }
+.row.head { border-top: 0; padding: 0; margin-top: 6px; font-size: 13px; font-weight: 600; color: var(--muted); }
 .who { flex: 1 1 200px; min-width: 0; display: flex; flex-direction: column; line-height: 1.5; }
 .wn { font-weight: 600; overflow-wrap: anywhere; }
 .wp { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
@@ -703,7 +734,21 @@ async function downloadAll() {
 .cat-row .input { flex: 1 1 180px; min-height: 44px; }
 .swatch { width: 48px; height: 44px; padding: 2px; border: 1px solid var(--line, #E3E6EC); border-radius: 10px; background: #FFFFFF; cursor: pointer; }
 .prev { min-width: 120px; padding: 6px 10px; border-radius: 6px; font-weight: 700; font-size: 13px; text-align: center; }
-.day-pick { max-width: 320px; }
+.tabs.sub { background: #EEF0F4; }
+.grid-wrap { overflow-x: auto; border: 1px solid var(--line, #E3E6EC); border-radius: 12px; }
+.att-grid { border-collapse: collapse; width: 100%; font-size: 14px; }
+.att-grid th, .att-grid td { padding: 8px 10px; border-bottom: 1px solid var(--line, #E3E6EC); text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.att-grid th { font-size: 13px; color: var(--muted); font-weight: 600; background: #F7F8FA; }
+.att-grid .c-no { width: 40px; color: var(--muted); }
+.att-grid .c-name { text-align: left; position: sticky; left: 0; background: #FFFFFF; min-width: 180px; white-space: normal; }
+.att-grid th.c-name { background: #F7F8FA; }
+.att-grid .c-name small { color: var(--muted); }
+.att-grid .c-name .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 8px; vertical-align: middle; }
+.att-grid td.came { color: #0B6E4F; font-weight: 600; }
+.att-grid td.late { color: #A65015; font-weight: 600; }
+.att-grid .today { background: #F2F6FF; }
+.att-grid tfoot td { font-weight: 700; border-bottom: 0; }
+.att-grid .c-tot { font-weight: 600; }
 .here { flex: none; padding: 2px 8px; border-radius: 999px; background: #EAF3E5; color: #2F5E1D; font-size: 12.5px; font-weight: 700; white-space: nowrap; }
 .off { opacity: 0.5; pointer-events: none; }
 </style>
