@@ -9,6 +9,7 @@ import { defaultSettings, type Room, type Settings } from '../lib/rooms'
 import type { Invite } from '../lib/meeting'
 import { markRead as seen, noticeLink, unread as notices, useNoticeText } from '../lib/notices'
 import { profile } from '../lib/session'
+import MyTasks from './tasks/MyTasks.vue'
 
 const { t, te, locale } = useI18n()
 const me = computed(() => profile.value?.uid ?? '')
@@ -253,6 +254,8 @@ const greeting = computed(() => t('bk.hello', { name: profile.value?.name ?? '' 
         </div>
       </article>
     </section>
+
+    <MyTasks class="narrow" />
 
     <section class="card narrow">
       <h2 class="h2">{{ t('bk.roomsToday') }}</h2>

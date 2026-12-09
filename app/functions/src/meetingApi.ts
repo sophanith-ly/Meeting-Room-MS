@@ -10,6 +10,7 @@ import { LIVE, type Slot } from './booking'
 import { rebuildRoster } from './attendanceApi'
 import { markLetterOutdated } from './letterApi'
 import { changesOf, cleanMeeting, isOrganiser, meetingErrors, REPLIES, type Role } from './meeting'
+import { carried, withCarryItem, type AgendaItem } from './task'
 
 class HttpsError extends BaseError {
   constructor(code: FunctionsErrorCode, reason: string, extra: Record<string, unknown> = {}) {
@@ -189,7 +190,10 @@ export const remindInvitees = onCall(async (req) => {
   })
 })
 
-/** Organiser sends the agenda to everyone invited. */
+/**
+ * Organiser sends the agenda to everyone invited. Unfinished tasks from the same organisers' earlier meetings
+ * (issue #8) go on top as one review item, and their ids are kept so the agenda tab can list them.
+ */
 export const sendAgenda = onCall(async (req) => {
   const me = caller(req)
   const id = typeof (req.data as { id?: unknown })?.id === 'string' ? (req.data as { id: string }).id : ''
@@ -200,9 +204,13 @@ export const sendAgenda = onCall(async (req) => {
     if (!isOrganiser(b, me.uid, false)) throw new HttpsError('permission-denied', 'not-organiser')
     if (b.status !== 'approved') throw new HttpsError('failed-precondition', 'not-approved')
     if (!(det.get('agenda') ?? []).length) throw new HttpsError('failed-precondition', 'agenda-empty')
+    const orgs = organisers(b)
+    const open = (await tx.get(db().collection('tasks').where('organisers', 'array-contains-any', orgs).where('done', '==', false).where('secret', '==', false))).docs
+    const carry = carried(open.map((d) => ({ id: d.id, ...(d.data() as Parameters<typeof carried>[0][number]) })), { id, organisers: orgs, start: b.slots[0].start })
+    const agenda = withCarryItem((det.get('agenda') ?? []) as AgendaItem[], carry.length)
     const to = (await tx.get(db().collection('invites').where('bookingId', '==', id))).docs.filter((d) => d.get('sent') && !d.get('cancelled') && d.get('reply') !== 'del' && d.get('reply') !== 'no')
-    for (const d of to) notify(tx, d.get('uid'), 'agenda', id, b, { items: (det.get('agenda') ?? []).length })
-    tx.set(db().doc(`bookingDetails/${id}`), { agendaSentAt: Date.now() }, { merge: true })
+    for (const d of to) notify(tx, d.get('uid'), 'agenda', id, b, { items: agenda.length })
+    tx.set(db().doc(`bookingDetails/${id}`), { agendaSentAt: Date.now(), agenda, carriedTasks: carry.map((t) => t.id) }, { merge: true })
     return { sent: to.length }
   })
 })

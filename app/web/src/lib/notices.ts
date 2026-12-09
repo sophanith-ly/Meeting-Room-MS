@@ -32,11 +32,11 @@ export function useNoticeText() {
     const free = Array.isArray(d.freeRooms) ? (d.freeRooms as { name: string }[]).map((r) => r.name).join(', ') : ''
     return t('bk.n.' + x.kind, {
       title: d.title ?? t('bk.secretMeeting'), reason: d.reason || '—', room: d.room ?? '', when, rank: rankName(String(d.rank ?? '')), free: free || t('bk.noneFree'), from: String(d.from ?? ''),
-      who: String(d.who ?? ''), what: te('ri.kind.' + d.kind) ? t('ri.kind.' + d.kind) : '', by: String(d.by ?? ''), ref: String(d.ref ?? ''), reply: te('mt.rs.' + d.reply) ? t('mt.rs.' + d.reply) : '',
+      who: String(d.who ?? ''), what: te('ri.kind.' + d.kind) ? t('ri.kind.' + d.kind) : '', due: typeof d.due === 'string' ? dayLabel(d.due, locale.value, false) : '', by: String(d.by ?? ''), ref: String(d.ref ?? ''), reply: te('mt.rs.' + d.reply) ? t('mt.rs.' + d.reply) : '',
     })
   }
 }
 
 /** Where a notice leads: the meeting page for invitations, the dashboard for everything else. */
 export const noticeLink = (x: Pick<Notice, 'kind' | 'bookingId'>) =>
-  x.kind.startsWith('entry-') ? '/my-schedule' : x.kind === 'issue-new' ? '/rooms?tab=issues' : x.kind === 'issue-fixed' ? '/report' : x.bookingId && x.kind.startsWith('letter') ? `/meetings/${x.bookingId}/letter` : x.bookingId && (x.kind.startsWith('invite') || ['invited', 'agenda', 'booking-moved', 'approved'].includes(x.kind)) ? `/meetings/${x.bookingId}` : null
+  x.kind.startsWith('entry-') ? '/my-schedule' : x.kind.startsWith('task-') ? (x.bookingId ? `/meetings/${x.bookingId}?tab=act` : '/') : x.kind === 'issue-new' ? '/rooms?tab=issues' : x.kind === 'issue-fixed' ? '/report' : x.bookingId && x.kind.startsWith('letter') ? `/meetings/${x.bookingId}/letter` : x.bookingId && (x.kind.startsWith('invite') || ['invited', 'agenda', 'booking-moved', 'approved'].includes(x.kind)) ? `/meetings/${x.bookingId}` : null

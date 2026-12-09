@@ -269,3 +269,23 @@ describe('room problems', () => {
     await assertFails(setDoc(doc(env.authenticatedContext('u1').firestore(), 'settings/maintenance'), { telegramChatId: '-100' }))
   })
 })
+
+// Follow-up tasks (issue #8): the owner, whoever assigned it and the meeting's organisers read it; nobody writes from the app.
+describe('follow-up tasks', () => {
+  beforeAll(async () => {
+    await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), 'tasks/t1'), { title: 'x', owner: 'own', createdBy: 'org', organisers: ['org'], readers: ['own', 'org'], done: false, due: '2026-12-20' }))
+  })
+  it('readers only, and the queries the app runs', async () => {
+    await assertSucceeds(getDoc(doc(env.authenticatedContext('own').firestore(), 'tasks/t1')))
+    await assertSucceeds(getDoc(doc(env.authenticatedContext('org').firestore(), 'tasks/t1')))
+    await assertFails(getDoc(doc(env.authenticatedContext('other').firestore(), 'tasks/t1')))
+    await assertFails(getDoc(doc(env.authenticatedContext('admin1', { admin: true }).firestore(), 'tasks/t1')))
+    await assertSucceeds(getDocs(query(collection(env.authenticatedContext('own').firestore(), 'tasks'), where('owner', '==', 'own'), where('done', '==', false))))
+    await assertSucceeds(getDocs(query(collection(env.authenticatedContext('org').firestore(), 'tasks'), where('readers', 'array-contains', 'org'), where('done', '==', false))))
+    await assertFails(getDocs(query(collection(env.authenticatedContext('other').firestore(), 'tasks'), where('done', '==', false))))
+  })
+  it('nobody writes tasks from the app', async () => {
+    await assertFails(updateDoc(doc(env.authenticatedContext('own').firestore(), 'tasks/t1'), { done: true }))
+    await assertFails(setDoc(doc(env.authenticatedContext('own').firestore(), 'tasks/t2'), { title: 'y', owner: 'own', readers: ['own'] }))
+  })
+})
