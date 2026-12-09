@@ -20,10 +20,32 @@ describe('Attendee cards (issue #35)', () => {
     expect(qrText('B1', 'ABC')).toBe('NIS-A1:B1:ABC')
   })
   it('counts A4 pages and makes safe file names', () => {
-    expect(pagesFor(0, 'cards')).toBe(0)
-    expect(pagesFor(9, 'cards')).toBe(2)
+    expect(pagesFor(0, 'small')).toBe(0)
+    expect(pagesFor(9, 'small')).toBe(1)
     expect(pagesFor(24, 'labels')).toBe(1)
     expect(qrFileName('សុខា / ដារ៉ា', 'ប្រជុំ: CPI?')).toBe('QR-សុខា ដារ៉ា-ប្រជុំ CPI.png')
     expect(qrFileName('A', '')).toBe('QR-A.png')
+  })
+})
+
+describe('Card sizes and templates (issue #35)', () => {
+  it('two portrait sizes fit an A4 page inside the print margins (200 × 281 mm)', async () => {
+    const { SIZES, PER_PAGE } = await import('../web/src/lib/cards')
+    for (const s of ['small', 'large'] as const) {
+      const z = SIZES[s]
+      expect(z.h).toBeGreaterThan(z.w)
+      expect(z.w * z.cols).toBeLessThanOrEqual(200)
+      expect(z.h * z.rows).toBeLessThanOrEqual(281)
+      expect(PER_PAGE[s]).toBe(z.cols * z.rows)
+    }
+    expect(pagesFor(10, 'small')).toBe(2)
+    expect(pagesFor(10, 'large')).toBe(3)
+  })
+  it('accepts PNG or JPG templates under 5 MB only', async () => {
+    const { templateProblem } = await import('../web/src/lib/cards')
+    expect(templateProblem({ type: 'image/png', size: 100 })).toBeNull()
+    expect(templateProblem({ type: 'image/jpeg', size: 5 * 1024 * 1024 - 1 })).toBeNull()
+    expect(templateProblem({ type: 'image/svg+xml', size: 100 })).toBe('type')
+    expect(templateProblem({ type: 'image/png', size: 5 * 1024 * 1024 })).toBe('size')
   })
 })

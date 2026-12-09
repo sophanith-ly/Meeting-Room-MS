@@ -48,7 +48,15 @@ export const mtKm = {
     method: { qr: 'QR', hand: 'ដោយដៃ', walkin: 'បន្ថែម' }, cardsBtn: 'បោះពុម្ពកាត និង QR' },
   cards: {
     h: 'កាតចូលរួម និង QR', back: 'ត្រលប់ទៅវត្តមាន', modes: { cards: 'កាតចូលរួម', labels: 'QR តែម្តង' },
-    modeNote: { cards: '៨ កាតក្នុងមួយទំព័រ A4 ។ កាត់តាមបន្ទាត់ ហើយដាក់ក្នុងស្រោមកាត។', labels: '២៤ ស្លាកក្នុងមួយទំព័រ A4 សម្រាប់បិទលើកាតដែលមានស្រាប់ ឬលើតុ។' },
+    modeNote: { labels: '២៤ ស្លាកក្នុងមួយទំព័រ A4 សម្រាប់បិទលើកាតដែលមានស្រាប់ ឬលើតុ។' },
+    size: 'ទំហំកាត', sizes: { small: 'តូច · ៥៤ × ៨៦ មម', large: 'ធំ · ១០០ × ១៤០ មម' },
+    sizeNote: { small: 'ទំហំកាត ID (បញ្ឈរ)។ {n} កាតក្នុងមួយទំព័រ A4 ។ កាត់តាមបន្ទាត់ ហើយដាក់ក្នុងស្រោមកាត។', large: 'កាតធំ (បញ្ឈរ) សម្រាប់ព្យួរក។ {n} កាតក្នុងមួយទំព័រ A4 ។' },
+    tpl: {
+      h: 'គំរូកាត (Template)', none: 'កំពុងប្រើគំរូដើមរបស់ NIS។', using: 'កំពុងប្រើគំរូដែលបាន upload សម្រាប់ទំហំនេះ។',
+      guide: 'រូបភាព PNG ឬ JPG បញ្ឈរ {mm} មម (ល្អបំផុត {px} pixel)។ ទុកផ្នែកខាងក្រោមឲ្យទំនេរ — ឈ្មោះ តួនាទី និង QR នឹងបោះពុម្ពនៅទីនោះ។',
+      upload: 'Upload គំរូ', replace: 'ប្តូរគំរូ', remove: 'ប្រើគំរូដើមវិញ',
+      err: { type: 'សូមជ្រើសរូបភាព PNG ឬ JPG។', size: 'រូបភាពធំពេក (ត្រូវតិចជាង ៥ MB)។', failed: 'មិនបានសម្រេច។ សូមសាកម្តងទៀត។' },
+    },
     who: 'អ្នកដែលត្រូវបោះពុម្ព', all: 'ជ្រើសទាំងអស់', none: 'មិនជ្រើស', staff: 'មន្ត្រី', guests: 'ភ្ញៀវ', declined: 'បានបដិសេធ',
     count: 'បានជ្រើស {n} នាក់ · {p} ទំព័រ', print: 'បោះពុម្ព', png: 'ទាញយក QR', empty: 'មិនទាន់មាននរណាមាន QR ទេ។ QR ចេញពេលកិច្ចប្រជុំត្រូវបានអនុម័ត ហើយការអញ្ជើញត្រូវបានផ្ញើ។',
     noAccess: 'មានតែអ្នករៀបចំ និងអ្នកចុះវត្តមានទេ ដែលអាចបោះពុម្ពកាតបាន។', loading: 'កំពុងបើក…',
@@ -144,7 +152,15 @@ export const mtEn: typeof mtKm = {
     method: { qr: 'QR', hand: 'By hand', walkin: 'Added' }, cardsBtn: 'Print cards and QR' },
   cards: {
     h: 'Attendee cards and QR', back: 'Back to attendance', modes: { cards: 'Attendee cards', labels: 'QR only' },
-    modeNote: { cards: '8 cards on each A4 page. Cut along the lines and put them in badge holders.', labels: '24 labels on each A4 page, to stick on existing badges or on desks.' },
+    modeNote: { labels: '24 labels on each A4 page, to stick on existing badges or on desks.' },
+    size: 'Card size', sizes: { small: 'Small · 54 × 86 mm', large: 'Large · 100 × 140 mm' },
+    sizeNote: { small: 'ID-card size (portrait). {n} cards on each A4 page. Cut along the lines and put them in badge holders.', large: 'Large lanyard card (portrait). {n} cards on each A4 page.' },
+    tpl: {
+      h: 'Card template', none: 'Using the standard NIS design.', using: 'Using the uploaded template for this size.',
+      guide: 'A portrait PNG or JPG, {mm} mm (best {px} pixels). Leave the lower part plain — the name, role and QR print there.',
+      upload: 'Upload template', replace: 'Replace template', remove: 'Use the standard design',
+      err: { type: 'Please choose a PNG or JPG image.', size: 'The image is too large (it must be under 5 MB).', failed: 'That did not work. Please try again.' },
+    },
     who: 'Who to print', all: 'Select all', none: 'Select none', staff: 'Staff', guests: 'Guests', declined: 'Declined',
     count: '{n} selected · {p} pages', print: 'Print', png: 'Download QR', empty: 'Nobody has a QR yet. QR codes appear once the meeting is approved and the invitations are sent.',
     noAccess: 'Only the organisers and attendance-takers can print cards.', loading: 'Opening…',
