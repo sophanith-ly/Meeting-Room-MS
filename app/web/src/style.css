@@ -50,3 +50,13 @@ textarea.input { padding: 10px 12px; line-height: 1.7; }
 .banner-err { background: #FDECEC; color: #A61B1B; }
 .banner-warn { background: #FBEEE3; color: #8F4510; }
 .banner-ok { background: #EAF3E5; color: #2F5E1D; }
+
+/* Phone sizes, from the mobile design (design/canvas/build/mshell.py). */
+@media (max-width: 760px) {
+  .page-title { font-size: 22px; }
+  .card { padding: 16px; border-radius: 16px; }
+  .input { min-height: 46px; font-size: 16px; } /* 16px stops iPhone zooming in on focus */
+  .btn { min-height: 46px; }
+  .tabs { max-width: 100%; overflow-x: auto; flex-wrap: nowrap; }
+  .tabs button { flex: none; }
+}

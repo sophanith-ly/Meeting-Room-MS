@@ -139,4 +139,18 @@ function key(e: KeyboardEvent, roomId: string) {
 .sw.pend { background: #FFFFFF; border: 1px dashed #A65015; }
 .sw.hatch { background: repeating-linear-gradient(135deg, #CDD3D8 0 3px, transparent 3px 7px); border: 1px solid #CDD3D8; }
 .sw.sel { background: var(--accent-soft); border: 1.5px dashed var(--accent); }
+
+/* Phone: room name above a full-width lane, so the whole day fits without sideways scrolling. */
+@media (max-width: 760px) {
+  .grid { grid-template-columns: 1fr; row-gap: 4px; overflow: visible; }
+  .head-cell { display: none; }
+  .hours, .lane { min-width: 0; }
+  .hours { padding: 4px 0; overflow: hidden; font-size: 11px; }
+  .hours span { padding-left: 2px; }
+  .hours span:nth-child(even) { color: transparent; }
+  .room { flex-direction: row; justify-content: flex-start; align-items: baseline; gap: 8px; margin-top: 8px; }
+  .lane { min-height: 48px; }
+  .bk { padding: 0 4px; font-size: 11px; }
+  .bk-h { display: none; }
+}
 </style>

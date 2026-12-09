@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { collection, doc, limit, onSnapshot, orderBy, query, Timestamp, updateDoc, where } from 'firebase/firestore'
+import { collection, doc, limit, onSnapshot, orderBy, query, Timestamp, where } from 'firebase/firestore'
 import { computed, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { at, call, dayLabel, dayOf, hmOf, LIVE, timeRange, today, type Booking, type CallError } from '../lib/booking'
 import { db } from '../lib/firebase'
 import { num } from '../lib/holidays'
 import { defaultSettings, type Room, type Settings } from '../lib/rooms'
+import { markRead as seen, unread as notices, useNoticeText } from '../lib/notices'
 import { profile } from '../lib/session'
 
 const { t, te, locale } = useI18n()
@@ -22,7 +23,6 @@ const todays = ref<Booking[]>([])
 const mine = ref<Booking[]>([])
 const waiting = ref<Booking[]>([])
 const prep = ref<Booking[]>([])
-const notices = ref<{ id: string; kind: string; data: Record<string, unknown> }[]>([])
 const blocks = ref<{ roomId: string; from: string; to: string }[]>([])
 const equipNames = ref<Record<string, string>>({})
 const asBookings = (s: { docs: { id: string; data: () => unknown }[] }) => s.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Booking, 'id'>) }))
@@ -39,9 +39,6 @@ watch([me, isApprover, () => profile.value?.admin], ([uid, appr, admin]) => {
     onSnapshot(collection(db, 'roomBlocks'), (s) => (blocks.value = s.docs.map((d) => d.data() as { roomId: string; from: string; to: string }))),
     onSnapshot(query(collection(db, 'bookings'), where('start', '>=', dayStart), where('start', '<=', Timestamp.fromMillis(at(today(), '23:59'))), orderBy('start')), (s) => (todays.value = asBookings(s))),
     onSnapshot(query(collection(db, 'bookings'), where('people', 'array-contains', uid), where('start', '>=', dayStart), orderBy('start')), (s) => (mine.value = asBookings(s))),
-    onSnapshot(query(collection(db, 'notifications'), where('uid', '==', uid), orderBy('at', 'desc'), limit(20)), (s) => {
-      notices.value = s.docs.filter((d) => !d.get('read')).map((d) => ({ id: d.id, kind: String(d.get('kind')), data: (d.get('data') ?? {}) as Record<string, unknown> }))
-    }),
   )
   if (appr) stops.push(onSnapshot(query(collection(db, 'bookings'), where('status', 'in', ['pending', 'take-pending']), orderBy('start')), (s) => (waiting.value = asBookings(s))))
   if (admin) stops.push(onSnapshot(collection(db, 'equipment'), (s) => (equipNames.value = Object.fromEntries(s.docs.map((d) => [d.id, String(d.get('name'))])))))
@@ -155,15 +152,7 @@ const stats = computed(() => {
 })
 
 // ---- Notifications.
-function noticeText(x: { kind: string; data: Record<string, unknown> }) {
-  const d = x.data
-  const when = typeof d.start === 'number' ? `${dayLabel(dayOf(d.start), locale.value, false)} ${hmOf(d.start)}` : ''
-  const free = Array.isArray(d.freeRooms) ? (d.freeRooms as { name: string }[]).map((r) => r.name).join(', ') : ''
-  return t('bk.n.' + x.kind, {
-    title: d.title ?? t('bk.secretMeeting'), reason: d.reason || '—', room: d.room ?? '', when, rank: rankName(String(d.rank ?? '')), free: free || t('bk.noneFree'), from: String(d.from ?? ''),
-  })
-}
-const seen = (id: string) => updateDoc(doc(db, 'notifications', id), { read: true }).catch(() => undefined)
+const noticeText = useNoticeText()
 
 // ---- Service requests for Administration & Finance (Admin for now).
 const prepList = computed(() => prep.value.filter((b) => b.services?.length || Object.keys(b.portable ?? {}).length || b.layout).slice(0, 10))
@@ -296,4 +285,11 @@ const greeting = computed(() => t('bk.hello', { name: profile.value?.name ?? '' 
 .row.col { flex-direction: column; align-items: flex-start; gap: 4px; }
 .tiny { min-height: 36px; padding: 0 12px; font-size: 13px; }
 .more { margin-top: 8px; font-size: 14px; font-weight: 600; color: var(--accent); }
+@media (max-width: 760px) {
+  .stats { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .stat { padding: 12px 14px; }
+  .sv { font-size: 24px; }
+  .cols { gap: 16px; }
+  .acts .btn { flex: 1 1 auto; }
+}
 </style>

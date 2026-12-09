@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { collection, doc, getDoc, onSnapshot } from 'firebase/firestore'
-import { computed, onUnmounted, ref, watch } from 'vue'
+import { computed, nextTick, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import {
@@ -46,6 +46,8 @@ const heading = computed(() => {
   if (view.value === 'week') return `${dayLabel(days.value[0], locale.value, false)} – ${dayLabel(days.value[6], locale.value)}`
   return dayLabel(cur.value.slice(0, 8) + '01', locale.value).split(' ').slice(2).join(' ')
 })
+// The phone bar's Schedule and Book tabs both open this page; follow the view they ask for.
+watch(() => route.query.view, (v) => (view.value = (['week', 'month'] as const).find((x) => x === v) ?? 'day'))
 watch([view, cur], () => router.replace({ query: { ...route.query, view: view.value === 'day' ? undefined : view.value, date: cur.value === today() ? undefined : cur.value } }))
 function openDay(d: string) {
   cur.value = d
@@ -71,7 +73,12 @@ function onPick(roomId: string, hm: string) {
   const end = hmOf(at(cur.value, hm) + len * 60000)
   form.value = { ...form.value, roomId, date: cur.value, start: hm, end: end > hm ? end : '18:00', format: needsRoom(form.value.format) ? form.value.format : 'room' }
   take.value = null
+  // On a phone the form sits below the timeline: bring it up after a tap.
+  if (phone()) nextTick(() => formEl.value?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
 }
+const formEl = ref<HTMLElement | null>(null)
+const doneEl = ref<HTMLElement | null>(null)
+const phone = () => window.matchMedia('(max-width: 760px)').matches
 
 // Who the booking is for: myself (with any acting rank now) or the leader I book for.
 const staff = ref<{ id: string; name: string; rank: string; active?: boolean }[]>([])
@@ -171,6 +178,7 @@ async function submit(takeOver = false) {
     const f = form.value
     const r = await call<{ id: string; status: string }>('saveBooking', { ...f, endDate: f.multi ? f.endDate : f.date, id: editId.value, takeOver })
     done.value = t('bk.done.' + r.status)
+    if (phone()) nextTick(() => doneEl.value?.scrollIntoView({ behavior: 'smooth', block: 'center' }))
     take.value = null
     if (editId.value) {
       router.push('/')
@@ -288,9 +296,9 @@ const cta = computed(() => (busy.value ? t('bk.saving') : editId.value ? t('bk.s
     </div>
   </section>
 
-  <p v-if="done" class="banner banner-ok" role="status">{{ done }}</p>
-  <div class="wrap">
-    <section class="card form">
+  <p v-if="done" ref="doneEl" class="banner banner-ok" role="status">{{ done }}</p>
+  <div class="wrap" :class="{ 'hide-phone': view !== 'day' }">
+    <section ref="formEl" class="card form">
       <div class="fh">
         <h2 class="h2 grow">{{ editId ? t('bk.editForm') : t('bk.form') }}</h2>
         <button v-if="editId" type="button" class="btn btn-ghost" @click="stopEdit">{{ t('bk.cancelEdit') }}</button>
@@ -487,4 +495,12 @@ const cta = computed(() => (busy.value ? t('bk.saving') : editId.value ? t('bk.s
 dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 14px; margin: 0; font-size: 14px; }
 dt { color: var(--muted); }
 dd { margin: 0; font-weight: 600; }
+@media (max-width: 760px) {
+  .nav { width: 100%; }
+  .date { flex: 1; min-width: 0; }
+  .wrap { gap: 16px; }
+  .side { position: static; flex-basis: 100%; }
+  .lay { width: calc(33.3% - 6px); }
+  .hide-phone { display: none; } /* Schedule tab: just the calendar; tap a day to book */
+}
 </style>

@@ -45,6 +45,7 @@ const weekend = (d: string) => [0, 6].includes(weekday(d))
       <span class="dn">{{ num(Number(d.slice(8)), locale) }}</span>
       <span v-if="holidays[d]" class="hol">{{ holidays[d] }}</span>
       <span v-else-if="byDay[d]?.length" class="cnt">{{ t('bk.monthCount', { n: num(byDay[d].length, locale) }) }}</span>
+      <span v-if="byDay[d]?.length" class="cnt-n" aria-hidden="true">{{ num(byDay[d].length, locale) }}</span>
     </button>
   </div>
 </template>
@@ -65,7 +66,21 @@ const weekend = (d: string) => [0, 6].includes(weekday(d))
 .mh { font-size: 12.5px; font-weight: 600; color: var(--muted); padding: 0 4px; }
 .cell { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-height: 84px; padding: 8px; border: 1px solid var(--line); border-radius: 10px; background: #FFFFFF; font: inherit; color: var(--ink); cursor: pointer; text-align: left; }
 .cell:hover { border-color: var(--accent); }
+.cnt-n { display: none; }
 .cell.off { opacity: 0.45; }
 .dn { font-size: 14px; font-weight: 700; }
 .cnt { font-size: 12px; font-weight: 600; color: var(--accent-dark); background: var(--accent-soft); border-radius: 6px; padding: 2px 6px; }
+
+/* Phone: the week becomes a list of days; the month grid fits the screen width. */
+@media (max-width: 760px) {
+  .week { grid-template-columns: 1fr; overflow: visible; }
+  .col { min-height: 0; }
+  .month { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; overflow: visible; }
+  .mh { font-size: 11px; padding: 0; text-align: center; }
+  .cell { min-height: 52px; padding: 4px; align-items: center; border-radius: 8px; }
+  .dn { font-size: 13px; }
+  .cell .hol { display: none; }
+  .cnt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .cnt-n { display: grid; place-items: center; min-width: 20px; height: 20px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-dark); font-size: 11px; font-weight: 700; }
+}
 </style>

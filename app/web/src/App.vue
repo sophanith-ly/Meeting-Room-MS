@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { signOut } from 'firebase/auth'
-import { computed, ref, watch } from 'vue'
+import { computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
-import { auth } from './lib/firebase'
 import { setLang } from './lib/i18n'
 import { initials } from './lib/initials'
 import { NAV } from './lib/nav'
+import { unread } from './lib/notices'
+import { big, logout, toggleBig } from './lib/prefs'
 import { profile, user } from './lib/session'
 
 const { t, te, locale } = useI18n()
@@ -18,7 +18,6 @@ const router = useRouter()
 watch(user, (u) => {
   if (!u && !route.meta.public) router.replace('/login')
 })
-const big = ref(localStorage.getItem('big') === '1')
 
 const items = computed(() => NAV.filter((n) => !n.adminOnly || profile.value?.admin))
 const myInitials = computed(() => initials(profile.value?.name ?? ''))
@@ -28,15 +27,22 @@ const rankLabel = computed(() => {
   return profile.value?.admin ? `Admin · ${label}` : label
 })
 
-function toggleBig() {
-  big.value = !big.value
-  localStorage.setItem('big', big.value ? '1' : '0')
-}
-
-async function logout() {
-  await signOut(auth)
-  await router.replace('/login')
-}
+// Phone bottom bar, as in design/canvas/build/mshell.py. Schedule shows the week view until "My schedule" comes in M4.
+const TABS = [
+  { key: 'home', to: '/', d: 'M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z' },
+  { key: 'schedule', to: '/booking?view=week', d: 'M3 5h18v16H3zM3 10h18M8 3v4M16 3v4' },
+  { key: 'book', to: '/booking', d: 'M12 5v14M5 12h14' },
+  { key: 'notices', to: '/notifications', d: 'M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0' },
+  { key: 'account', to: '/account', d: 'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8' },
+]
+const curTab = computed(() => {
+  const p = route.path
+  if (p === '/booking') return route.query.view === 'week' || route.query.view === 'month' ? 'schedule' : 'book'
+  if (p === '/') return 'home'
+  if (p === '/notifications') return 'notices'
+  return 'account'
+})
+const unreadText = computed(() => (unread.value.length > 9 ? '9+' : String(unread.value.length)).replace(/\d/g, (d) => (locale.value === 'km' ? '០១២៣៤៥៦៧៨៩'[Number(d)] : d)))
 </script>
 
 <template>
@@ -76,6 +82,13 @@ async function logout() {
       </div>
     </nav>
     <main class="main" :style="{ zoom: big ? 1.15 : 1 }"><RouterView /></main>
+    <nav class="tabbar" :aria-label="t('menu')">
+      <RouterLink v-for="x in TABS" :key="x.key" :to="x.to" class="tb" :class="{ on: curTab === x.key }" :aria-current="curTab === x.key ? 'page' : undefined">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="x.d" /></svg>
+        {{ t('tab.' + x.key) }}
+        <span v-if="x.key === 'notices' && unread.length" class="tb-dot">{{ unreadText }}</span>
+      </RouterLink>
+    </nav>
   </div>
 </template>
 
@@ -108,4 +121,15 @@ async function logout() {
 .logout { margin-left: auto; width: 44px; min-height: 44px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--muted); display: flex; align-items: center; justify-content: center; flex: none; }
 .logout:hover { background: #F5F7F8; }
 .main { flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 28px 36px 40px; display: flex; flex-direction: column; gap: 22px; }
+.tabbar { display: none; }
+
+/* Phone: no sidebar; a bottom bar with the five main places, like the mobile design. */
+@media (max-width: 760px) {
+  .side { display: none; }
+  .main { flex-basis: 100%; padding: 18px 16px calc(96px + env(safe-area-inset-bottom)); gap: 16px; }
+  .tabbar { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; padding: 6px 4px calc(8px + env(safe-area-inset-bottom)); background: #FFFFFF; border-top: 1px solid var(--line); }
+  .tb { position: relative; flex: 1; min-height: 58px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: 12px; color: #5B6470; text-decoration: none; font-size: 12px; font-weight: 500; }
+  .tb.on { color: var(--accent); font-weight: 700; }
+  .tb-dot { position: absolute; top: 4px; left: calc(50% + 6px); min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: #C93A3A; color: #FFFFFF; font-size: 11px; font-weight: 700; display: grid; place-items: center; }
+}
 </style>

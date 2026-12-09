@@ -22,6 +22,8 @@ export const router = createRouter({
       props: PAGES[n.key] ? {} : { navKey: n.key, milestone: n.milestone },
       meta: { adminOnly: !!n.adminOnly },
     })),
+    { path: '/notifications', component: () => import('./views/NotificationsView.vue') },
+    { path: '/account', component: () => import('./views/AccountView.vue') },
     { path: '/:rest(.*)*', redirect: '/' },
   ],
 })
