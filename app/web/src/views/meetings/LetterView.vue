@@ -327,7 +327,7 @@ const print = () => window.print()
 </template>
 
 <style scoped>
-.back { display: inline-flex; align-items: center; gap: 4px; align-self: flex-start; font-size: 14px; font-weight: 600; text-decoration: none; }
+.back { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; align-self: flex-start; font-size: 14px; font-weight: 600; text-decoration: none; }
 .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .grow { flex: 1 1 auto; min-width: 0; }
 .wrap { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
@@ -336,11 +336,11 @@ const print = () => window.print()
 .col { display: flex; flex-direction: column; gap: 10px; }
 .who { display: flex; flex-direction: column; gap: 6px; }
 .pills { display: flex; flex-wrap: wrap; gap: 6px; }
-.pill { min-height: 36px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px; background: #FFFFFF; font: inherit; font-size: 13px; color: #3B434D; }
+.pill { min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px; background: #FFFFFF; font: inherit; font-size: 13px; color: #3B434D; }
 .pill[aria-pressed='true'] { background: var(--accent-soft); border-color: #BFC0EC; color: var(--accent-dark); font-weight: 600; }
 .lbl { font-size: 13px; font-weight: 600; color: #3B434D; }
 .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 12px; background: #EEF1F3; }
-.seg button { min-height: 40px; border: 0; border-radius: 9px; background: transparent; font: inherit; font-size: 13.5px; color: #4B5563; }
+.seg button { min-height: 44px; border: 0; border-radius: 9px; background: transparent; font: inherit; font-size: 13.5px; color: #4B5563; }
 .seg button[aria-pressed='true'] { background: #FFFFFF; color: #14181F; font-weight: 600; box-shadow: 0 1px 2px rgba(20, 24, 31, 0.12); }
 .check { display: flex; gap: 10px; align-items: flex-start; padding: 6px 0; }
 .check input { width: 20px; height: 20px; margin-top: 3px; accent-color: var(--accent); flex: none; }

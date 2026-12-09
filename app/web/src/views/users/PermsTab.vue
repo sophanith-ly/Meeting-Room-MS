@@ -10,7 +10,7 @@ import type { Dept, Staff } from './types'
 const props = defineProps<{ staff: Staff[]; depts: Record<string, Dept> }>()
 const { t, te, locale } = useI18n()
 
-const PERMS = ['admin', 'can_book', 'can_book_on_behalf', 'can_approve', 'backup_approver', 'can_view_private', 'attendance', 'note_taker', 'can_sign', 'security_post', 'minutes_share']
+const PERMS = ['admin', 'can_book', 'can_book_on_behalf', 'can_approve', 'backup_approver', 'can_view_private', 'attendance', 'note_taker', 'can_sign', 'security_post', 'minutes_share', 'it_support']
 const LEADERS = ['chair', 'dg', 'ddg', 'head', 'dhead', 'ohead', 'odhead']
 const me = computed(() => profile.value?.uid ?? '')
 const byId = computed(() => new Map(props.staff.map((s) => [s.id, s])))
@@ -205,8 +205,8 @@ const deptName = (d: Dept) => (locale.value === 'en' && d.nameEn ? d.nameEn : d.
 .acting { flex: 1 1 360px; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
 .head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .grow { flex: 1 1 200px; }
-.small { min-height: 40px; }
-.tiny { min-height: 36px; padding: 0 12px; font-size: 13px; }
+.small { min-height: 44px; }
+.tiny { min-height: 44px; padding: 0 12px; font-size: 13px; }
 .note { margin-bottom: 6px; }
 .add { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; padding: 12px; margin-bottom: 6px; border: 1px solid var(--line); border-radius: 12px; background: #FAFBFC; }
 .row { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid #EEF1F3; flex-wrap: wrap; }

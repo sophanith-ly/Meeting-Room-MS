@@ -17,6 +17,12 @@ const km = {
   menu: 'ម៉ឺនុយចម្បង',
   language: 'ភាសា',
   bigText: 'ពង្រីកអក្សរ',
+  fb: {
+    btn: 'រាយការណ៍បញ្ហា / ផ្តល់យោបល់', h: 'រាយការណ៍បញ្ហា ឬផ្តល់យោបល់', note: 'សារនេះផ្ញើទៅក្រុម IT ជាមួយឈ្មោះរបស់អ្នក និងទំព័រដែលអ្នកកំពុងមើល។',
+    kinds: { problem: 'មានបញ្ហា', idea: 'យោបល់' }, label: 'សរសេរនៅទីនេះ', ph: 'ឧ. ប៊ូតុង «រក្សាទុក» មិនដំណើរការលើទូរស័ព្ទ',
+    send: 'ផ្ញើ', cancel: 'បិទ', sent: 'បានផ្ញើ។ អរគុណ! ក្រុម IT នឹងពិនិត្យ។',
+    err: { 'text-short': 'សូមសរសេរយ៉ាងតិច ៥ តួអក្សរ។', 'too-many': 'អ្នកបានផ្ញើច្រើនពេក។ សូមរង់ចាំមួយម៉ោង។', generic: 'ផ្ញើមិនបាន។ សូមសាកម្តងទៀត។' },
+  },
   signOut: 'ចាកចេញ',
   later: 'ដំ.២',
   nav: {
@@ -75,6 +81,12 @@ const en: typeof km = {
   menu: 'Main menu',
   language: 'Language',
   bigText: 'Larger text',
+  fb: {
+    btn: 'Report a problem / Feedback', h: 'Report a problem or give feedback', note: 'This goes to the IT team with your name and the page you are on.',
+    kinds: { problem: 'Problem', idea: 'Idea' }, label: 'Write here', ph: 'e.g. The Save button does not work on my phone',
+    send: 'Send', cancel: 'Close', sent: 'Sent. Thank you! The IT team will look at it.',
+    err: { 'text-short': 'Please write at least 5 characters.', 'too-many': 'You have sent a lot. Please wait an hour.', generic: 'Could not send. Please try again.' },
+  },
   signOut: 'Sign out',
   later: 'Ph.2',
   nav: {

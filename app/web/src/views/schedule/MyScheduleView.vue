@@ -334,7 +334,7 @@ const privNote = computed(() => (form.kind === 'PB' ? t('sc.privNote.pb') : t('s
 .form { flex: 1 1 360px; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
 .list-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .pills { display: flex; flex-wrap: wrap; gap: 6px; }
-.pill { min-height: 38px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line); background: #FFFFFF; color: #3B434D; font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; }
+.pill { min-height: 44px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line); background: #FFFFFF; color: #3B434D; font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; }
 .pill[aria-pressed='true'] { background: var(--accent-soft); color: var(--accent-dark); border-color: #BFC0EC; }
 .pill.dark[aria-pressed='true'] { background: var(--ink); color: #FFFFFF; border-color: var(--ink); }
 .dot { width: 8px; height: 8px; border-radius: 50%; }
@@ -348,6 +348,7 @@ const privNote = computed(() => (form.kind === 'PB' ? t('sc.privNote.pb') : t('s
 .time { width: 92px; flex: none; font-size: 13.5px; font-weight: 700; line-height: 1.6; }
 .body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
 .title { font-size: 14.5px; font-weight: 700; line-height: 1.6; color: var(--ink); text-decoration: none; overflow-wrap: anywhere; }
+a.title { display: flex; align-items: center; min-height: 44px; }
 a.title:hover { color: var(--accent); }
 .sub { display: block; font-size: 12.5px; color: var(--muted); line-height: 1.6; overflow-wrap: anywhere; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }

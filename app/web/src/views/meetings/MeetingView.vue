@@ -677,7 +677,7 @@ async function sendReply() {
 </template>
 
 <style scoped>
-.back { display: inline-flex; align-items: center; gap: 4px; align-self: flex-start; font-size: 14px; font-weight: 600; text-decoration: none; }
+.back { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; align-self: flex-start; font-size: 14px; font-weight: 600; text-decoration: none; }
 .head { display: flex; flex-direction: column; gap: 6px; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip-info { background: #E3F2FA; color: #005A8C; }

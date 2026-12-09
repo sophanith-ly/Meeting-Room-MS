@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PrefsBar from '../components/PrefsBar.vue'
 import QRCode from 'qrcode'
 import { browserLocalPersistence, browserSessionPersistence, setPersistence, signInWithCustomToken } from 'firebase/auth'
 import { httpsCallable, type FunctionsError } from 'firebase/functions'
@@ -6,7 +7,6 @@ import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { auth, functions } from '../lib/firebase'
-import { setLang } from '../lib/i18n'
 
 const { t, tm, rt, locale } = useI18n()
 const router = useRouter()
@@ -159,10 +159,7 @@ function changePhone() {
 
     <section class="panel">
       <div class="panel-inner">
-        <div role="group" :aria-label="t('language')" class="seg">
-          <button type="button" :class="{ on: locale === 'km' }" :aria-pressed="locale === 'km'" @click="setLang('km')">ខ្មែរ</button>
-          <button type="button" :class="{ on: locale === 'en' }" :aria-pressed="locale === 'en'" @click="setLang('en')">EN</button>
-        </div>
+        <PrefsBar class="prefs-top" />
 
         <form v-if="!sent" class="step" @submit.prevent="send">
           <h2>{{ t('login.title') }}</h2>
@@ -240,9 +237,7 @@ h1 { margin: 28px 0 0; font-size: 38px; line-height: 1.45; font-weight: 700; max
 
 .panel { flex: 1 1 480px; padding: 40px 32px; display: flex; justify-content: center; align-items: center; }
 .panel-inner { width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 22px; }
-.seg { align-self: flex-end; display: flex; gap: 2px; padding: 3px; background: #F5F7F8; border-radius: 10px; }
-.seg button { min-height: 36px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; font-size: 13px; font-weight: 600; }
-.seg button.on { background: #FFFFFF; box-shadow: 0 1px 2px rgba(20, 24, 31, 0.08); }
+.prefs-top { align-self: flex-end; }
 
 .step { display: flex; flex-direction: column; gap: 12px; }
 h2 { margin: 0; font-size: 28px; font-weight: 700; line-height: 1.5; }

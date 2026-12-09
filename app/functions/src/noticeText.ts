@@ -32,6 +32,8 @@ export const NOTICE_KM: Record<string, string> = {
     'security-again': 'បញ្ជីភ្ញៀវកែប្រែ ({n} នាក់) — «{title}» {when} បន្ទប់ {room}៖ {what}',
     'security-cancelled': 'កិច្ចប្រជុំ «{title}» {when} ត្រូវបានលុបចោល — ភ្ញៀវនឹងមិនមកទេ',
     'letter-outdated': 'កិច្ចប្រជុំ «{title}» បានផ្លាស់ប្តូរ។ លិខិត {ref} ត្រូវចុះហត្ថលេខាម្តងទៀត',
+    'feedback-problem': '{by} រាយការណ៍បញ្ហា (ទំព័រ {what})៖ {reason}',
+    'feedback-idea': '{by} ផ្តល់យោបល់ (ទំព័រ {what})៖ {reason}',
 }
 export const RANK_KM: Record<string, string> = {
   chair: 'ប្រធានក្រុមប្រឹក្សាភិបាល', dg: 'អគ្គនាយក', ddg: 'អគ្គនាយករង', head: 'ប្រធាននាយកដ្ឋាន', dhead: 'អនុប្រធាននាយកដ្ឋាន',

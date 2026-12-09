@@ -214,7 +214,7 @@ const workPresent = computed(() => (work.value?.people ?? []).filter((p) => work
               <label class="field grow"><span class="sr">{{ t('mt.mn.topic') }}</span>
                 <input v-model="it.topic" type="text" class="input" maxlength="200" :placeholder="t('mt.mn.topic')" :aria-invalid="!it.topic" @input="touch" />
               </label>
-              <button type="button" class="btn btn-ghost sm" :aria-label="t('mt.mn.drop', { n: n(i + 1) })" @click="dropItem(i)">✕</button>
+              <button type="button" class="btn btn-ghost sm" :aria-label="t('mt.mn.drop', { n: n(i + 1) })" @click="dropItem(i)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg></button>
             </div>
             <label class="field">{{ t('mt.mn.body') }}<textarea v-model="it.body" class="input area" rows="4" maxlength="5000" @input="touch" /></label>
             <label class="field">{{ t('mt.mn.decision') }}<textarea v-model="it.decision" class="input area dec" rows="2" maxlength="2000" @input="touch" /></label>
@@ -289,7 +289,7 @@ const workPresent = computed(() => (work.value?.people ?? []).filter((p) => work
         <button type="button" class="btn btn-ghost" :disabled="wordBusy" @click="word(shown)">{{ t('mt.mn.word') }}</button>
         <button v-if="isWriter && state === 'shared'" type="button" class="btn btn-ghost" :disabled="!!busy" @click="newVersion">{{ t('mt.mn.edit') }}</button>
       </div>
-      <p class="chip chip-ok self">🔒 {{ t('mt.mn.locked', { n: n(shown.v), who: shown.approvedByName, when: when(shown.approvedAt) }) }}</p>
+      <p class="chip chip-ok self"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>{{ t('mt.mn.locked', { n: n(shown.v), who: shown.approvedByName, when: when(shown.approvedAt) }) }}</p>
       <p v-if="shown.shared === false" class="banner banner-warn">{{ t('mt.mn.waitPick') }}</p>
       <p v-else-if="isSharer" class="note">{{ t('mt.mn.sharedWith', { n: n(shown.recipients.length) }) }}</p>
       <div v-if="isSharer" class="box">
@@ -346,14 +346,14 @@ const workPresent = computed(() => (work.value?.people ?? []).filter((p) => work
 .dec-ro { margin: 0; padding: 8px 12px; border-radius: 10px; background: #EAF3E5; color: #2F5E1D; font-size: 13.5px; line-height: 1.7; white-space: pre-wrap; }
 .box { margin: 0; border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; display: flex; flex-direction: column; gap: 2px; }
 .lbl { font-size: 13.5px; font-weight: 700; padding: 0 4px; }
-.check { display: flex; gap: 10px; align-items: center; min-height: 40px; font-size: 14px; border-top: 1px solid #EEF1F3; }
+.check { display: flex; gap: 10px; align-items: center; min-height: 44px; font-size: 14px; border-top: 1px solid #EEF1F3; }
 .check input { width: 20px; height: 20px; accent-color: var(--accent); flex: none; }
 .sub { color: var(--muted); font-size: 12.5px; }
 .narrow { max-width: 200px; }
 .auto { width: auto; }
 .self { align-self: flex-start; margin: 0; white-space: normal; }
 .acts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; padding-top: 12px; border-top: 1px solid var(--line); }
-.sm { min-height: 40px; padding: 0 12px; }
+.sm { min-height: 44px; min-width: 44px; padding: 0 12px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .tasks { margin: 0; padding-left: 20px; font-size: 14px; line-height: 1.8; }
 @media (max-width: 760px) {

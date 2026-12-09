@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import FeedbackButton from '../components/FeedbackButton.vue'
 // Phone only: what the desktop sidebar holds — who is signed in, language, larger text, every page, sign out.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -51,6 +52,7 @@ const rank = computed(() => {
     </RouterLink>
   </section>
 
+  <FeedbackButton />
   <button type="button" class="btn btn-danger out" @click="logout">{{ t('signOut') }}</button>
 </template>
 

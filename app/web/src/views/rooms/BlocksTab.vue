@@ -84,5 +84,5 @@ async function remove(b: Block) {
 .row.past { opacity: 0.65; }
 .grow { flex: 1 1 auto; min-width: 0; }
 .sub { display: block; font-size: 13px; color: var(--muted); }
-.tiny { min-height: 36px; padding: 0 12px; font-size: 13px; }
+.tiny { min-height: 44px; padding: 0 12px; font-size: 13px; }
 </style>

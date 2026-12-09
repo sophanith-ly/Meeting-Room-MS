@@ -101,5 +101,5 @@ td { padding: 8px 6px; border-bottom: 1px solid #EEF1F3; }
 .free { font-weight: 700; }
 .acts { display: flex; gap: 6px; justify-content: flex-end; }
 .new td { background: #FAFBFC; }
-.tiny { min-height: 36px; padding: 0 12px; font-size: 13px; }
+.tiny { min-height: 44px; padding: 0 12px; font-size: 13px; }
 </style>

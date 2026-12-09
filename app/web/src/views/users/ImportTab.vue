@@ -195,7 +195,7 @@ function reset() {
 .fname { font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
 .meta { font-size: 12.5px; color: var(--muted); }
 .row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
-.small { min-height: 40px; }
+.small { min-height: 44px; }
 .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
 .stat { padding: 10px 12px; border-radius: 12px; display: flex; flex-direction: column; }
 .stat .n { font-size: 24px; font-weight: 700; line-height: 1.4; }
@@ -206,9 +206,9 @@ function reset() {
 .chip-err { background: #FDE8E8; color: #A3121A; }
 .chip-new { background: #E3F2FA; color: #005A8C; }
 .chip-chg { background: #EBEBFA; color: #14147A; }
-.off-check { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 12px; border: 1px solid var(--field); border-radius: 10px; font-size: 13.5px; font-weight: 600; cursor: pointer; }
+.off-check { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border: 1px solid var(--field); border-radius: 10px; font-size: 13.5px; font-weight: 600; cursor: pointer; }
 .off-check input { width: 18px; height: 18px; accent-color: #A61B1B; }
-.details summary { cursor: pointer; min-height: 40px; display: flex; align-items: center; font-size: 13.5px; font-weight: 600; color: var(--accent); }
+.details summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-size: 13.5px; font-weight: 600; color: var(--accent); }
 .foot { display: flex; justify-content: flex-end; gap: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
 .start { align-self: flex-start; }
 </style>

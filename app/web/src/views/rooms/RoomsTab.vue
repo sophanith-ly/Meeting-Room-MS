@@ -213,12 +213,12 @@ async function confirmDelete() {
 .qr img { display: block; }
 .qr-none { color: #9AA3AD; background: #FAFBFC; }
 .qr-note { flex: 1; font-size: 12.5px; color: var(--muted); line-height: 1.6; }
-.small { min-height: 38px; }
+.small { min-height: 44px; }
 .side { flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 12px; scroll-margin-top: 20px; }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .equip { margin: 0; padding: 0; border: 0; display: flex; flex-wrap: wrap; gap: 6px; }
 .equip legend { padding: 0; margin-bottom: 6px; font-size: 13px; font-weight: 600; }
-.pill { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 10px; border: 1px solid var(--line); border-radius: 999px; font-size: 13px; cursor: pointer; }
+.pill { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px; font-size: 13px; cursor: pointer; }
 .pill.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-dark); }
 .pill input { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); }
 .tight { margin-top: -4px; font-size: 12.5px; }
