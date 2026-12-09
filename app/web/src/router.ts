@@ -30,6 +30,7 @@ export const router = createRouter({
     { path: '/meetings/:id/minutes/:v', component: () => import('./views/meetings/MinutesPrint.vue') },
     { path: '/g/:token', component: () => import('./views/GuestCardView.vue'), meta: { public: true } },
     { path: '/v/:id', component: () => import('./views/VerifyView.vue'), meta: { public: true } },
+    { path: '/meetings/:id/cards', component: () => import('./views/meetings/CardsPrint.vue') },
     { path: '/meetings/:id/scan', component: () => import('./views/meetings/ScanView.vue') },
     { path: '/meetings/:id', component: () => import('./views/meetings/MeetingView.vue') },
     { path: '/report', component: () => import('./views/rooms/ReportView.vue') },
