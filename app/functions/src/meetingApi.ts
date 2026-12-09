@@ -45,7 +45,7 @@ const organisers = (b: BookingDoc) => [...new Set([b.bookedBy, b.onBehalfOf].fil
 const snap = (b: BookingDoc) => ({ start: b.slots[0].start, end: b.slots[b.slots.length - 1].end, roomName: b.roomName ?? null })
 const inviteId = (bookingId: string, uid: string) => `${bookingId}_${uid}`
 const newCode = () => randomBytes(18).toString('base64url')
-const notice = (b: BookingDoc) => ({ title: b.secret ? null : b.title, room: b.roomName, start: b.slots[0].start, end: b.slots[0].end })
+const notice = (b: BookingDoc) => ({ title: b.secret ? null : b.title, room: b.roomName ?? null, start: b.slots[0]?.start ?? null, end: b.slots[0]?.end ?? null })
 function notify(tx: Transaction | FirebaseFirestore.WriteBatch, uid: string, kind: string, bookingId: string, b: BookingDoc, data: Record<string, unknown> = {}) {
   ;(tx as FirebaseFirestore.WriteBatch).set(db().collection('notifications').doc(), { uid, kind, bookingId, data: { ...notice(b), ...data }, read: false, at: FieldValue.serverTimestamp() })
 }
@@ -256,7 +256,7 @@ export const syncInvites = onDocumentWritten({ document: 'bookings/{id}', secret
       const what = changesOf(old, now)
       if (!what.length) continue
       batch.update(d.ref, { ...now, startTs: Timestamp.fromMillis(now.start) })
-      if (d.get('reply') !== 'del') notify(batch, d.get('uid'), 'invite-changed', id, after, { what, oldStart: old.start, oldRoom: old.roomName })
+      if (d.get('reply') !== 'del') notify(batch, d.get('uid'), 'invite-changed', id, after, { what, oldStart: old.start ?? null, oldRoom: old.roomName })
       if (!log.length) log.push({ what, from: old, to: now, at: Date.now() })
       n++
     }
