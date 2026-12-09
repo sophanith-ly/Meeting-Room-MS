@@ -1,7 +1,7 @@
 // Users page (design/canvas/build/users.py). Avoid "@" in messages: vue-i18n treats it as a link.
 export const usKm = {
-  sub: 'បញ្ជីបុគ្គលិកពី Excel សិទ្ធិ ថ្នាក់ដឹកនាំស្តីទី និងកំណត់ត្រាសកម្មភាព',
-  tabs: { staff: 'បុគ្គលិក', import: 'នាំចូល Excel', perm: 'សិទ្ធិ & ស្តីទី', audit: 'កំណត់ត្រាសកម្មភាព' },
+  sub: 'បញ្ជីបុគ្គលិកពី Excel សិទ្ធិ ថ្នាក់ដឹកនាំស្តីទី និងបុគ្គលិកចាកចេញ',
+  tabs: { staff: 'បុគ្គលិក', import: 'នាំចូល Excel', perm: 'សិទ្ធិ & ស្តីទី', leave: 'ចាកចេញ / ផ្ទេរ', audit: 'កំណត់ត្រាសកម្មភាព' },
   search: 'ស្វែងរកឈ្មោះ ទូរស័ព្ទ ឬ Email', allDept: 'គ្រប់នាយកដ្ឋាន', allRank: 'គ្រប់ឋានៈ', allState: 'គ្រប់ស្ថានភាព',
   count: 'បុគ្គលិក {n} នាក់ · ភ្ជាប់ Telegram {tg} នាក់', shown: 'បង្ហាញ {n}',
   cName: 'ឈ្មោះ និងឋានៈ', cDept: 'នាយកដ្ឋាន / ការិយាល័យ', cPhone: 'ទូរស័ព្ទ', cPerm: 'សិទ្ធិ', cState: 'ស្ថានភាព',
@@ -31,6 +31,15 @@ export const usKm = {
     'self-admin': 'មិនអាចដកសិទ្ធិ Admin ពីខ្លួនឯងបានទេ', 'dept-code': 'កូដនាយកដ្ឋានមិនត្រឹមត្រូវ «{v}»', 'dept-dup': 'កូដនាយកដ្ឋានស្ទួន «{v}»', 'dept-name': 'គ្មានឈ្មោះនាយកដ្ឋាន',
   },
   err: { 'no-sheet': 'រកមិនឃើញសន្លឹក «បុគ្គលិក» ក្នុងឯកសារនេះទេ។ សូមប្រើគំរូ Excel។', 'no-rows': 'សន្លឹក «បុគ្គលិក» គ្មានជួរទិន្នន័យទេ។', 'not-xlsx': 'សូមជ្រើសឯកសារ .xlsx', 'not-admin': 'មានតែ Admin ទេដែលនាំចូលបាន។', generic: 'មានបញ្ហា។ សូមព្យាយាមម្តងទៀត។' },
+  lv: {
+    h: 'បុគ្គលិកចាកចេញ ឬផ្លាស់ប្តូរ', pick: 'ជ្រើសបុគ្គលិក', choose: 'ជ្រើសបុគ្គល…', toMove: 'ផ្ទេររបស់ដែលនៅសល់ទៅ', moveTo: 'ផ្ទេរទៅ',
+    bookings: 'ការកក់ខាងមុខ {n}', noBookings: 'គ្មានការកក់ខាងមុខ', cancelThem: 'លុបការកក់ទាំងនេះ', ddg: 'នាយកដ្ឋានដែលគ្រប់គ្រង (អគ្គនាយករង) {n}', noDdg: '— មិនកំណត់ —',
+    acting: 'រយៈពេលស្តីទី {n} នឹងត្រូវបញ្ចប់', perms: 'សិទ្ធិ៖ {list} — នឹងបាត់ជាមួយគណនី', later: 'ការងារតាមដាន និងកិច្ចប្រជុំប្រចាំ នឹងបន្ថែមនៅទីនេះ នៅ M3–M4។',
+    leaveNote: 'គណនីត្រូវបិទ មិនមែនលុបទេ។ កិច្ចប្រជុំ កំណត់ហេតុ និងវត្តមានពីមុន នៅរក្សាឈ្មោះរបស់គាត់។',
+    cancel: 'បោះបង់', deactivate: 'បិទគណនី', deactivateYes: 'បិទគណនី {name}?', working: 'កំពុងធ្វើ…', self: 'អ្នកមិនអាចបិទគណនីខ្លួនឯងបានទេ',
+    done: 'បានបិទគណនី {name}៖ ផ្ទេរការកក់ {moved} · លុប {cancelled}', recent: 'បានចាកចេញ', none: 'មិនទាន់មាននរណាចាកចេញទេ។', when: 'ចាកចេញ {d}',
+    err: { 'not-admin': 'សម្រាប់ Admin តែប៉ុណ្ណោះ', self: 'អ្នកមិនអាចបិទគណនីខ្លួនឯងបានទេ', 'same-person': 'មិនអាចផ្ទេរទៅអ្នកដដែលបានទេ', 'target-inactive': 'អ្នកទទួលត្រូវជាបុគ្គលិកសកម្ម', unknown: 'មិនបានសម្រេច។ សូមព្យាយាមម្តងទៀត។' },
+  },
   pm: {
     grants: 'សិទ្ធិដែលបានផ្តល់', addGrant: '+ ផ្តល់សិទ្ធិ', remove: 'ដកចេញ', removeYes: 'ដកចេញ?', person: 'បុគ្គល', choose: 'ជ្រើសបុគ្គល…', permission: 'សិទ្ធិ', give: 'ផ្តល់សិទ្ធិ',
     by: 'ផ្តល់ដោយ {name}', byExcel: 'ពីបញ្ជី Excel', noGrants: 'មិនទាន់មានសិទ្ធិបន្ថែមទេ។',
@@ -44,12 +53,12 @@ export const usKm = {
     saved: 'បានរក្សាទុក', err: 'រក្សាទុកមិនបាន។ សូមព្យាយាមម្តងទៀត។',
   },
   audit: 'កំណត់ត្រាសកម្មភាព', auditNote: 'សកម្មភាពសំខាន់ៗត្រូវបានកត់ត្រា ហើយមិនអាចកែប្រែបានទេ។ បង្ហាញ ១០០ ចុងក្រោយ។', auditEmpty: 'មិនទាន់មានសកម្មភាពទេ។',
-  act: { 'sign-in': 'បានចូលប្រព័ន្ធ', 'perm-change': 'សិទ្ធិរបស់ {target}៖ {changes}', 'acting-set': 'តែងតាំង {target} ជា{rank}ស្តីទី {dates}', 'acting-end': 'បញ្ចប់ការស្តីទីរបស់ {target} ({rank} {dates})', 'staff-import': 'នាំចូលបុគ្គលិក៖ ថ្មី {new} · ប្តូរ {changed} · រំលង {skipped} · បិទគណនី {deactivated}' },
+  act: { 'sign-in': 'បានចូលប្រព័ន្ធ', 'perm-change': 'សិទ្ធិរបស់ {target}៖ {changes}', 'acting-set': 'តែងតាំង {target} ជា{rank}ស្តីទី {dates}', 'acting-end': 'បញ្ចប់ការស្តីទីរបស់ {target} ({rank} {dates})', 'staff-leave': '{target} ចាកចេញ៖ ផ្ទេរការកក់ {moved} · លុប {cancelled} · ផ្ទេរទៅ {to}', 'staff-import': 'នាំចូលបុគ្គលិក៖ ថ្មី {new} · ប្តូរ {changed} · រំលង {skipped} · បិទគណនី {deactivated}' },
 }
 
 export const usEn: typeof usKm = {
-  sub: 'Staff list from Excel, permissions, acting leaders and the activity log',
-  tabs: { staff: 'Staff', import: 'Excel import', perm: 'Permissions & acting', audit: 'Activity log' },
+  sub: 'Staff list from Excel, permissions, acting leaders and leavers',
+  tabs: { staff: 'Staff', import: 'Excel import', perm: 'Permissions & acting', leave: 'Leavers', audit: 'Activity log' },
   search: 'Search name, phone or email', allDept: 'All departments', allRank: 'All ranks', allState: 'Any status',
   count: '{n} staff · {tg} linked to Telegram', shown: '{n} shown',
   cName: 'Name and rank', cDept: 'Department / office', cPhone: 'Phone', cPerm: 'Permissions', cState: 'Status',
@@ -79,6 +88,15 @@ export const usEn: typeof usKm = {
     'self-admin': 'You cannot remove your own Admin role', 'dept-code': 'Department code not valid "{v}"', 'dept-dup': 'Department code repeated "{v}"', 'dept-name': 'No department name',
   },
   err: { 'no-sheet': 'No "បុគ្គលិក" (staff) sheet in this file. Please use the Excel template.', 'no-rows': 'The staff sheet has no rows.', 'not-xlsx': 'Please choose an .xlsx file', 'not-admin': 'Only the Admin can import.', generic: 'Something went wrong. Please try again.' },
+  lv: {
+    h: 'Staff who left or moved', pick: 'Choose a staff member', choose: 'Choose a person…', toMove: 'Move their items to', moveTo: 'Move to',
+    bookings: '{n} upcoming bookings', noBookings: 'No upcoming bookings', cancelThem: 'Cancel these bookings', ddg: 'Departments overseen (Deputy DG) {n}', noDdg: '— not set —',
+    acting: '{n} acting periods will end', perms: 'Permissions: {list} — removed with the account', later: 'Follow-up tasks and recurring meetings will be added here in M3–M4.',
+    leaveNote: "The account is switched off, not deleted. Past meetings, minutes and attendance keep the person's name.",
+    cancel: 'Cancel', deactivate: 'Switch off the account', deactivateYes: 'Switch off {name}?', working: 'Working…', self: 'You cannot switch off your own account',
+    done: '{name} switched off: {moved} bookings moved · {cancelled} cancelled', recent: 'Left', none: 'Nobody has left yet.', when: 'Left {d}',
+    err: { 'not-admin': 'Admin only', self: 'You cannot switch off your own account', 'same-person': 'Cannot move items to the same person', 'target-inactive': 'The receiver must be an active staff member', unknown: 'Could not finish. Please try again.' },
+  },
   pm: {
     grants: 'Granted permissions', addGrant: '+ Grant permission', remove: 'Remove', removeYes: 'Remove?', person: 'Person', choose: 'Choose a person…', permission: 'Permission', give: 'Grant',
     by: 'Given by {name}', byExcel: 'From the Excel list', noGrants: 'No extra permissions yet.',
@@ -92,5 +110,5 @@ export const usEn: typeof usKm = {
     saved: 'Saved', err: 'Could not save. Please try again.',
   },
   audit: 'Activity log', auditNote: 'Important actions are recorded and cannot be edited. Showing the last 100.', auditEmpty: 'No activity yet.',
-  act: { 'sign-in': 'Signed in', 'perm-change': 'Permissions of {target}: {changes}', 'acting-set': 'Made {target} Acting {rank}, {dates}', 'acting-end': 'Ended acting for {target} ({rank} {dates})', 'staff-import': 'Imported staff: {new} new · {changed} changed · {skipped} skipped · {deactivated} switched off' },
+  act: { 'sign-in': 'Signed in', 'perm-change': 'Permissions of {target}: {changes}', 'acting-set': 'Made {target} Acting {rank}, {dates}', 'acting-end': 'Ended acting for {target} ({rank} {dates})', 'staff-leave': '{target} left: {moved} bookings moved · {cancelled} cancelled · moved to {to}', 'staff-import': 'Imported staff: {new} new · {changed} changed · {skipped} skipped · {deactivated} switched off' },
 }

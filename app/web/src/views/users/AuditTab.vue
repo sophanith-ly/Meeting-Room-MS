@@ -32,6 +32,10 @@ function what(i: (typeof items.value)[number]) {
   const n = (k: string) => num(Number(i.data[k] ?? 0), locale.value)
   const target = names.value.get(String(i.data.target ?? '')) ?? String(i.data.target ?? '')
   const perm = (p: string) => (te('us.perm.' + p) ? t('us.perm.' + p) : p)
+  if (i.action === 'staff-leave') {
+    const to = names.value.get(String(i.data.to ?? '')) ?? '—'
+    return t('us.act.staff-leave', { target, moved: n('moved'), cancelled: n('cancelled'), to })
+  }
   if (i.action === 'perm-change') {
     const list = [...((i.data.added as string[]) ?? []).map((p) => '+ ' + perm(p)), ...((i.data.removed as string[]) ?? []).map((p) => '− ' + perm(p))]
     return t('us.act.perm-change', { target, changes: list.join(', ') })

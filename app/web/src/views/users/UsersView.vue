@@ -6,6 +6,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { db } from '../../lib/firebase'
 import AuditTab from './AuditTab.vue'
 import ImportTab from './ImportTab.vue'
+import LeaversTab from './LeaversTab.vue'
 import PermsTab from './PermsTab.vue'
 import StaffTab from './StaffTab.vue'
 import type { Dept, Staff } from './types'
@@ -13,8 +14,7 @@ import type { Dept, Staff } from './types'
 const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
-// The Leavers tab (moving bookings and tasks) comes with M2.
-const TABS = ['staff', 'import', 'perm', 'audit'] as const
+const TABS = ['staff', 'import', 'perm', 'leave', 'audit'] as const
 const tab = computed(() => ((TABS as readonly string[]).includes(String(route.query.tab)) ? String(route.query.tab) : 'staff'))
 const pick = (id: string) => router.replace({ query: id === 'staff' ? {} : { tab: id } })
 
@@ -45,5 +45,6 @@ onUnmounted(() => stops.forEach((f) => f()))
   <StaffTab v-if="tab === 'staff'" :staff="staff" :depts="depts" :loaded="loaded" />
   <ImportTab v-else-if="tab === 'import'" @done="pick('staff')" />
   <PermsTab v-else-if="tab === 'perm'" :staff="staff" :depts="depts" />
+  <LeaversTab v-else-if="tab === 'leave'" :staff="staff" :depts="depts" />
   <AuditTab v-else :staff="staff" />
 </template>

@@ -160,7 +160,7 @@ function noticeText(x: { kind: string; data: Record<string, unknown> }) {
   const when = typeof d.start === 'number' ? `${dayLabel(dayOf(d.start), locale.value, false)} ${hmOf(d.start)}` : ''
   const free = Array.isArray(d.freeRooms) ? (d.freeRooms as { name: string }[]).map((r) => r.name).join(', ') : ''
   return t('bk.n.' + x.kind, {
-    title: d.title ?? t('bk.secretMeeting'), reason: d.reason || '—', room: d.room ?? '', when, rank: rankName(String(d.rank ?? '')), free: free || t('bk.noneFree'),
+    title: d.title ?? t('bk.secretMeeting'), reason: d.reason || '—', room: d.room ?? '', when, rank: rankName(String(d.rank ?? '')), free: free || t('bk.noneFree'), from: String(d.from ?? ''),
   })
 }
 const seen = (id: string) => updateDoc(doc(db, 'notifications', id), { read: true }).catch(() => undefined)

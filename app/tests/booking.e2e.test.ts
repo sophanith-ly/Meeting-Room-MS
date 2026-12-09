@@ -21,7 +21,7 @@ async function as(uid: string, claims: Record<string, unknown>) {
   const db = getFirestore(app)
   connectFirestoreEmulator(db, '127.0.0.1', 8080)
   const call = (name: string) => (data: unknown) => httpsCallable(fns, name)(data).then((r) => r.data as Record<string, unknown>)
-  return { db, save: call('saveBooking'), decide: call('decideBooking'), cancel: call('cancelBooking'), take: call('decideTake') }
+  return { db, save: call('saveBooking'), decide: call('decideBooking'), cancel: call('cancelBooking'), take: call('decideTake'), offboard: call('offboardStaff') }
 }
 async function reason(p: Promise<unknown>): Promise<string> {
   try {
@@ -155,5 +155,32 @@ describe('cancelling', () => {
     expect(await reason(head2.cancel({ id: r.id }))).toBe('not-yours')
     expect(await head.cancel({ id: r.id })).toEqual({ status: 'cancelled' })
     expect(await head2.save(slot)).toMatchObject({ status: 'pending' })
+  })
+})
+
+describe('staff who leave', () => {
+  it('Admin moves their upcoming bookings, then the account is switched off, not deleted', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'users/leaver'), { name: 'ស៊ីណាត', rank: 'head', active: true })
+      await setDoc(doc(ctx.firestore(), 'departments/ECO'), { code: 'ECO', nameKm: 'ស្ថិតិសេដ្ឋកិច្ច', ddgStaffId: 'leaver' })
+      await setDoc(doc(ctx.firestore(), 'actings/l1'), { uid: 'leaver', as: 'dg', from: day(1), to: day(30) })
+    })
+    const leaver = await as('leaver', { rank: 'head' })
+    const r = await leaver.save(meet({ date: day(15), roomId: 'bayon', title: 'ផែនការឆ្នាំ' }))
+    expect(await reason(head.offboard({ uid: 'leaver', bookingsTo: 'head2' }))).toBe('not-admin')
+    expect(await reason(admin.offboard({ uid: 'admin' }))).toBe('self')
+    expect(await reason(admin.offboard({ uid: 'leaver', bookingsTo: 'leaver' }))).toBe('same-person')
+    expect(await admin.offboard({ uid: 'leaver', bookingsTo: 'head2', ddgTo: 'ddg' })).toEqual({ moved: 1, cancelled: 0, acting: 1, departments: 1 })
+
+    const b = await getDoc(doc(head2.db, 'bookings', r.id as string))
+    expect(b.data()).toMatchObject({ bookedBy: 'head2', bookedByName: 'ចាន់ធី', people: ['head2'], status: 'pending', movedFrom: 'leaver' })
+    expect((await getDoc(doc(head2.db, 'bookingDetails', r.id as string))).get('title')).toBe('ផែនការឆ្នាំ')
+    const u = await getDoc(doc(head2.db, 'users/leaver'))
+    expect(u.get('active')).toBe(false)
+    expect(u.get('name')).toBe('ស៊ីណាត')
+    expect((await getDoc(doc(head2.db, 'departments/ECO'))).get('ddgStaffId')).toBe('ddg')
+    expect((await getDoc(doc(head2.db, 'actings/l1'))).get('active')).toBe(false)
+    const n = await getDocs(query(collection(head2.db, 'notifications'), where('uid', '==', 'head2')))
+    expect(n.docs.map((d) => d.get('kind'))).toContain('booking-moved')
   })
 })
