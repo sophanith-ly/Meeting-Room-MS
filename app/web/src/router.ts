@@ -7,6 +7,7 @@ const Placeholder = () => import('./views/PlaceholderView.vue')
 // Pages that exist so far; the rest show the placeholder.
 const PAGES: Record<string, () => Promise<unknown>> = {
   dashboard: () => import('./views/DashboardView.vue'),
+  myschedule: () => import('./views/schedule/MyScheduleView.vue'),
   booking: () => import('./views/booking/BookingView.vue'),
   rooms: () => import('./views/rooms/RoomsView.vue'),
   users: () => import('./views/users/UsersView.vue'),

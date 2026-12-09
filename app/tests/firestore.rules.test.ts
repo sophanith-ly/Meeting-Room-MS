@@ -174,3 +174,70 @@ describe('M1 rules', () => {
     await assertFails(getDoc(doc(db, 'secrets/x')))
   })
 })
+
+// My schedule (issue #9): the busy time is for everyone, the details only as the privacy level allows.
+describe('schedule entries', () => {
+  const slots = [{ start: 1, end: 2 }]
+  const busy = (owner: string, createdBy = owner, deleted = false) => ({ owner, createdBy, slots, deleted, deletedAt: deleted ? 1 : null, deletedBy: deleted ? owner : null })
+  const detail = (owner: string, privacy: string, extra: Record<string, unknown> = {}) =>
+    ({ owner, createdBy: owner, readers: [owner], kind: 'EX', privacy, depts: [], deleted: false, title: 'ប្រជុំ ' + privacy, ...extra })
+  const as = (uid: string, claims: Record<string, unknown> = {}) => env.authenticatedContext(uid, { rank: 'staff', dept: 'adm', perms: {}, ...claims }).firestore()
+
+  beforeAll(async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore()
+      await setDoc(doc(db, 'entries/pub'), busy('dg1'))
+      await setDoc(doc(db, 'entryDetails/pub'), detail('dg1', 'pub'))
+      await setDoc(doc(db, 'entries/dept'), busy('dg1', 'asst'))
+      await setDoc(doc(db, 'entryDetails/dept'), detail('dg1', 'dept', { createdBy: 'asst', depts: ['eco', 'pop'], readers: ['dg1', 'asst', 'ddg1'] }))
+      await setDoc(doc(db, 'entries/sec'), busy('dg1'))
+      await setDoc(doc(db, 'entryDetails/sec'), detail('dg1', 'sec'))
+      await setDoc(doc(db, 'entries/bin'), busy('dg1', 'asst', true))
+      await setDoc(doc(db, 'entryDetails/bin'), detail('dg1', 'pub', { createdBy: 'asst', readers: ['dg1', 'asst'], deleted: true }))
+    })
+  })
+
+  it('everyone signed in sees the busy time, nobody signed out does', async () => {
+    for (const id of ['pub', 'dept', 'sec']) await assertSucceeds(getDoc(doc(as('staff1'), 'entries', id)))
+    await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), 'entries/pub')))
+    await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), 'entryDetails/pub')))
+  })
+  it('PUBLIC_INTERNAL: any staff reads the details', async () => {
+    await assertSucceeds(getDoc(doc(as('staff1'), 'entryDetails/pub')))
+  })
+  it('DEPARTMENT_ONLY: the chosen departments, the DG, the Deputy DG over them and the assistant who logged it; others only Busy', async () => {
+    await assertSucceeds(getDoc(doc(as('eco1', { dept: 'eco' }), 'entryDetails/dept')))
+    await assertSucceeds(getDoc(doc(as('dg2', { rank: 'dg' }), 'entryDetails/dept')))
+    await assertSucceeds(getDoc(doc(as('ddg1', { rank: 'ddg', dept: null }), 'entryDetails/dept')))
+    await assertSucceeds(getDoc(doc(as('asst', { rank: 'assistant' }), 'entryDetails/dept')))
+    await assertFails(getDoc(doc(as('adm1', { dept: 'adm' }), 'entryDetails/dept')))
+    await assertFails(getDoc(doc(as('ddg2', { rank: 'ddg', dept: 'soc' }), 'entryDetails/dept')))
+    await assertFails(getDoc(doc(as('nodept', { dept: null }), 'entryDetails/dept')))
+  })
+  it('CONFIDENTIAL: the owner and can_view_private only; not even the DG or an Admin otherwise', async () => {
+    await assertSucceeds(getDoc(doc(as('dg1', { rank: 'dg' }), 'entryDetails/sec')))
+    await assertSucceeds(getDoc(doc(as('pa', { perms: { can_view_private: true } }), 'entryDetails/sec')))
+    await assertFails(getDoc(doc(as('dg2', { rank: 'dg' }), 'entryDetails/sec')))
+    await assertFails(getDoc(doc(as('admin1', { admin: true }), 'entryDetails/sec')))
+    await assertFails(getDoc(doc(as('staff1'), 'entryDetails/sec')))
+  })
+  it('a deleted entry is only for its owner and whoever logged it, busy time included', async () => {
+    await assertSucceeds(getDoc(doc(as('dg1', { rank: 'dg' }), 'entries/bin')))
+    await assertSucceeds(getDoc(doc(as('asst'), 'entryDetails/bin')))
+    await assertFails(getDoc(doc(as('staff1'), 'entries/bin')))
+    await assertFails(getDoc(doc(as('staff1'), 'entryDetails/bin')))
+    await assertFails(getDoc(doc(as('pa', { perms: { can_view_private: true } }), 'entryDetails/bin')))
+  })
+  it('list queries: my own entries (bin included), others only what is not deleted', async () => {
+    await assertSucceeds(getDocs(query(collection(as('dg1', { rank: 'dg' }), 'entries'), where('owner', '==', 'dg1'))))
+    await assertSucceeds(getDocs(query(collection(as('asst'), 'entries'), where('createdBy', '==', 'asst'), where('deleted', '==', true))))
+    await assertSucceeds(getDocs(query(collection(as('staff1'), 'entries'), where('owner', '==', 'dg1'), where('deleted', '==', false))))
+    await assertFails(getDocs(query(collection(as('staff1'), 'entries'), where('owner', '==', 'dg1'))))
+  })
+  it('nobody writes entries from the app, not even the owner or an Admin', async () => {
+    await assertFails(setDoc(doc(as('dg1', { rank: 'dg' }), 'entries/new'), busy('dg1')))
+    await assertFails(setDoc(doc(as('dg1', { rank: 'dg' }), 'entryDetails/new'), detail('dg1', 'pub')))
+    await assertFails(updateDoc(doc(as('admin1', { admin: true }), 'entries/pub'), { deleted: true }))
+    await assertFails(deleteDoc(doc(as('dg1', { rank: 'dg' }), 'entries/pub')))
+  })
+})
