@@ -40,6 +40,8 @@ describe('Card sizes and templates (issue #35)', () => {
     }
     expect(pagesFor(10, 'small')).toBe(2)
     expect(pagesFor(10, 'large')).toBe(3)
+    expect(SIZES.large).toMatchObject({ w: 75, h: 110 })
+    for (const s of ['small', 'large'] as const) expect(SIZES[s].reserve).toBeLessThan(SIZES[s].h - 25) // room left for the design
   })
   it('accepts PNG or JPG templates under 5 MB only', async () => {
     const { templateProblem } = await import('../web/src/lib/cards')

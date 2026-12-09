@@ -49,11 +49,12 @@ export const mtKm = {
   cards: {
     h: 'កាតចូលរួម និង QR', back: 'ត្រលប់ទៅវត្តមាន', modes: { cards: 'កាតចូលរួម', labels: 'QR តែម្តង' },
     modeNote: { labels: '២៤ ស្លាកក្នុងមួយទំព័រ A4 សម្រាប់បិទលើកាតដែលមានស្រាប់ ឬលើតុ។' },
-    size: 'ទំហំកាត', sizes: { small: 'តូច · ៥៤ × ៨៦ មម', large: 'ធំ · ១០០ × ១៤០ មម' },
+    size: 'ទំហំកាត', sizes: { small: 'តូច · ៥៤ × ៨៦ មម', large: 'ធំ · ៧៥ × ១១០ មម' },
     sizeNote: { small: 'ទំហំកាត ID (បញ្ឈរ)។ {n} កាតក្នុងមួយទំព័រ A4 ។ កាត់តាមបន្ទាត់ ហើយដាក់ក្នុងស្រោមកាត។', large: 'កាតធំ (បញ្ឈរ) សម្រាប់ព្យួរក។ {n} កាតក្នុងមួយទំព័រ A4 ។' },
     tpl: {
       h: 'គំរូកាត (Template)', none: 'កំពុងប្រើគំរូដើមរបស់ NIS។', using: 'កំពុងប្រើគំរូដែលបាន upload សម្រាប់ទំហំនេះ។',
-      guide: 'រូបភាព PNG ឬ JPG បញ្ឈរ {mm} មម (ល្អបំផុត {px} pixel)។ ទុកផ្នែកខាងក្រោមឲ្យទំនេរ — ឈ្មោះ តួនាទី និង QR នឹងបោះពុម្ពនៅទីនោះ។',
+      guide: 'រូបភាព PNG ឬ JPG បញ្ឈរ {mm} មម (ល្អបំផុត {px} pixel)។ រចនាតែ {top} មម ខាងលើ — ផ្នែកខាងក្រោមត្រូវទុកទំនេរ ព្រោះឈ្មោះ តួនាទី និង QR បោះពុម្ពនៅទីនោះ។ ទាញយក «ផែនទីរចនា» ដើម្បីឃើញទីតាំងច្បាស់។',
+      guideBtn: 'ទាញយកផែនទីរចនា', sample: 'គំរូកាត (ទំហំពិត)',
       upload: 'Upload គំរូ', replace: 'ប្តូរគំរូ', remove: 'ប្រើគំរូដើមវិញ',
       err: { type: 'សូមជ្រើសរូបភាព PNG ឬ JPG។', size: 'រូបភាពធំពេក (ត្រូវតិចជាង ៥ MB)។', failed: 'មិនបានសម្រេច។ សូមសាកម្តងទៀត។' },
     },
@@ -153,11 +154,12 @@ export const mtEn: typeof mtKm = {
   cards: {
     h: 'Attendee cards and QR', back: 'Back to attendance', modes: { cards: 'Attendee cards', labels: 'QR only' },
     modeNote: { labels: '24 labels on each A4 page, to stick on existing badges or on desks.' },
-    size: 'Card size', sizes: { small: 'Small · 54 × 86 mm', large: 'Large · 100 × 140 mm' },
+    size: 'Card size', sizes: { small: 'Small · 54 × 86 mm', large: 'Large · 75 × 110 mm' },
     sizeNote: { small: 'ID-card size (portrait). {n} cards on each A4 page. Cut along the lines and put them in badge holders.', large: 'Large lanyard card (portrait). {n} cards on each A4 page.' },
     tpl: {
       h: 'Card template', none: 'Using the standard NIS design.', using: 'Using the uploaded template for this size.',
-      guide: 'A portrait PNG or JPG, {mm} mm (best {px} pixels). Leave the lower part plain — the name, role and QR print there.',
+      guide: 'A portrait PNG or JPG, {mm} mm (best {px} pixels). Design only the top {top} mm — leave the rest plain, because the name, role and QR print there. Download the design guide to see exactly where.',
+      guideBtn: 'Download design guide', sample: 'Sample card (actual size)',
       upload: 'Upload template', replace: 'Replace template', remove: 'Use the standard design',
       err: { type: 'Please choose a PNG or JPG image.', size: 'The image is too large (it must be under 5 MB).', failed: 'That did not work. Please try again.' },
     },
