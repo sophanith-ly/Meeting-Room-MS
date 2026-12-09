@@ -39,7 +39,7 @@ watch(uid, (id) => {
   stops = [
     onSnapshot(query(collection(db, 'bookings'), where('people', 'array-contains', id), where('start', '>=', Timestamp.fromMillis(Date.now() - 15 * 86400e3))), (s) => {
       const now = Date.now()
-      bookings.value = s.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Booking, 'id'>) })).filter((b) => LIVE.includes(b.status) && b.slots[b.slots.length - 1].end > now)
+      bookings.value = s.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Booking, 'id'>) })).filter((b) => (b.bookedBy === id || b.onBehalfOf === id) && LIVE.includes(b.status) && b.slots[b.slots.length - 1].end > now)
     }),
     onSnapshot(query(collection(db, 'actings'), where('uid', '==', id)), (s) => (actings.value = s.docs.map((d) => ({ id: d.id, ...(d.data() as { to: string; active?: boolean }) })))),
   ]

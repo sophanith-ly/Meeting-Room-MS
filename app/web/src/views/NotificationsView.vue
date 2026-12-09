@@ -3,7 +3,7 @@
 import { useI18n } from 'vue-i18n'
 import { dayLabel, dayOf, hmOf } from '../lib/booking'
 import { num } from '../lib/holidays'
-import { markRead, notices, unread, useNoticeText } from '../lib/notices'
+import { markRead, noticeLink, notices, unread, useNoticeText } from '../lib/notices'
 
 const { t, locale } = useI18n()
 const text = useNoticeText()
@@ -24,7 +24,8 @@ const readAll = () => unread.value.forEach((x) => markRead(x.id))
     <div v-for="x in notices" :key="x.id" class="item" :class="{ new: !x.read }">
       <span v-if="!x.read" class="dot" aria-hidden="true" />
       <span class="grow">
-        <span class="txt">{{ text(x) }}</span>
+        <RouterLink v-if="noticeLink(x)" :to="noticeLink(x)!" class="txt" @click="markRead(x.id)">{{ text(x) }}</RouterLink>
+        <span v-else class="txt">{{ text(x) }}</span>
         <span class="sub">{{ when(x.at) }}</span>
       </span>
       <button v-if="!x.read" type="button" class="btn btn-ghost tiny" @click="markRead(x.id)">{{ t('bk.markRead') }}</button>
@@ -39,7 +40,8 @@ const readAll = () => unread.value.forEach((x) => markRead(x.id))
 .item { display: flex; align-items: flex-start; gap: 10px; padding: 14px 0; border-top: 1px solid #EEF1F3; }
 .item:first-of-type { border-top: 0; }
 .dot { width: 9px; height: 9px; margin-top: 8px; border-radius: 50%; background: var(--accent); flex: none; }
-.txt { display: block; font-size: 14.5px; line-height: 1.7; }
+.txt { display: block; font-size: 14.5px; line-height: 1.7; color: var(--ink); }
+a.txt { text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 4px; }
 .item:not(.new) .txt { color: #3B434D; }
 .new .txt { font-weight: 600; }
 .sub { display: block; font-size: 12.5px; color: var(--muted); }

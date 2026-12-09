@@ -10,6 +10,7 @@ const PAGES: Record<string, () => Promise<unknown>> = {
   booking: () => import('./views/booking/BookingView.vue'),
   rooms: () => import('./views/rooms/RoomsView.vue'),
   users: () => import('./views/users/UsersView.vue'),
+  meeting: () => import('./views/meetings/MeetingsView.vue'),
 }
 
 export const router = createRouter({
@@ -22,6 +23,7 @@ export const router = createRouter({
       props: PAGES[n.key] ? {} : { navKey: n.key, milestone: n.milestone },
       meta: { adminOnly: !!n.adminOnly },
     })),
+    { path: '/meetings/:id', component: () => import('./views/meetings/MeetingView.vue') },
     { path: '/notifications', component: () => import('./views/NotificationsView.vue') },
     { path: '/account', component: () => import('./views/AccountView.vue') },
     { path: '/:rest(.*)*', redirect: '/' },

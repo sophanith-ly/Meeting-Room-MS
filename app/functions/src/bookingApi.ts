@@ -181,7 +181,8 @@ export const saveBooking = onCall(async (req) => {
       status,
       takeFrom,
       updatedAt: FieldValue.serverTimestamp(),
-      people: people({ bookedBy: old?.exists ? old.get('bookedBy') : me.uid, onBehalfOf: behalf }),
+      // Invitees stay on an edit; saveMeeting is what changes them.
+      people: [...new Set([...people({ bookedBy: old?.exists ? old.get('bookedBy') : me.uid, onBehalfOf: behalf }), ...((old?.get('invitees') as string[] | undefined) ?? [])])],
       ...(old?.exists ? { bookedBy: old.get('bookedBy'), bookedByName: old.get('bookedByName') } : { createdAt: FieldValue.serverTimestamp(), createdMs: now }),
       ...(status === 'approved' && !old?.exists ? { decidedAt: FieldValue.serverTimestamp(), decidedBy: 'auto' } : {}),
     }
@@ -190,7 +191,7 @@ export const saveBooking = onCall(async (req) => {
     tx.set(db().doc(`bookingDetails/${ref.id}`), {
       title: b.title, purpose: b.purpose, secret: b.secret, platform: b.platform, link: b.link, address: b.address, prepNotes: b.prepNotes,
       people: doc.people,
-    })
+    }, { merge: true })
     audit(tx, editId ? 'booking-edit' : 'booking-create', me.uid, { bookingId: ref.id, status })
     return { id: ref.id, status }
   })

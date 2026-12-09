@@ -78,6 +78,7 @@ function onPick(roomId: string, hm: string) {
 }
 const formEl = ref<HTMLElement | null>(null)
 const doneEl = ref<HTMLElement | null>(null)
+const doneId = ref('')
 const phone = () => window.matchMedia('(max-width: 760px)').matches
 
 // Who the booking is for: myself (with any acting rank now) or the leader I book for.
@@ -178,6 +179,7 @@ async function submit(takeOver = false) {
     const f = form.value
     const r = await call<{ id: string; status: string }>('saveBooking', { ...f, endDate: f.multi ? f.endDate : f.date, id: editId.value, takeOver })
     done.value = t('bk.done.' + r.status)
+    doneId.value = r.id
     if (phone()) nextTick(() => doneEl.value?.scrollIntoView({ behavior: 'smooth', block: 'center' }))
     take.value = null
     if (editId.value) {
@@ -296,7 +298,7 @@ const cta = computed(() => (busy.value ? t('bk.saving') : editId.value ? t('bk.s
     </div>
   </section>
 
-  <p v-if="done" ref="doneEl" class="banner banner-ok" role="status">{{ done }}</p>
+  <p v-if="done" ref="doneEl" class="banner banner-ok" role="status">{{ done }} <RouterLink v-if="doneId" :to="'/meetings/' + doneId" class="done-link">{{ t('mt.addPeople') }} →</RouterLink></p>
   <div class="wrap" :class="{ 'hide-phone': view !== 'day' }">
     <section ref="formEl" class="card form">
       <div class="fh">
@@ -495,6 +497,7 @@ const cta = computed(() => (busy.value ? t('bk.saving') : editId.value ? t('bk.s
 dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 14px; margin: 0; font-size: 14px; }
 dt { color: var(--muted); }
 dd { margin: 0; font-weight: 600; }
+.done-link { font-weight: 700; color: #2F5E1D; white-space: nowrap; }
 @media (max-width: 760px) {
   .nav { width: 100%; }
   .date { flex: 1; min-width: 0; }

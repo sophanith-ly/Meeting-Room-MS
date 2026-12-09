@@ -121,6 +121,14 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // Invitations: the invitee sees their own once it is sent (after approval); the organisers see all of their meeting's.
+    // Written only by Cloud Functions (saveMeeting, replyInvite, syncInvites).
+    match /invites/{id} {
+      allow read: if signedIn() && ((resource.data.uid == request.auth.uid && resource.data.sent == true)
+        || request.auth.uid in resource.data.organisers);
+      allow write: if false;
+    }
+
     // Messages to one person. They may only mark them read.
     match /notifications/{id} {
       allow read: if signedIn() && resource.data.uid == request.auth.uid;

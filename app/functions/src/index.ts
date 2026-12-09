@@ -11,6 +11,7 @@ export { importStaff } from './staffImport'
 export { syncActingClaims, syncUserClaims } from './claimsSync'
 export { cancelBooking, decideBooking, decideTake, markPrep, roomBlockNotice, saveBooking } from './bookingApi'
 export { offboardStaff } from './leavers'
+export { remindInvitees, replyInvite, saveMeeting, sendAgenda, syncInvites } from './meetingApi'
 
 export const health = onRequest((_req, res) => {
   res.json({ ok: true, service: 'nis-meetings' })

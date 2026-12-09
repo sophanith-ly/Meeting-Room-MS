@@ -6,7 +6,7 @@ import { dayLabel, dayOf, hmOf } from './booking'
 import { db } from './firebase'
 import { profile } from './session'
 
-export interface Notice { id: string; kind: string; read: boolean; at: number; data: Record<string, unknown> }
+export interface Notice { id: string; kind: string; read: boolean; at: number; bookingId: string | null; data: Record<string, unknown> }
 export const notices = ref<Notice[]>([])
 export const unread = computed(() => notices.value.filter((x) => !x.read))
 
@@ -17,7 +17,7 @@ watch(() => profile.value?.uid, (uid) => {
   notices.value = []
   if (!uid) return
   stop = onSnapshot(query(collection(db, 'notifications'), where('uid', '==', uid), orderBy('at', 'desc'), limit(40)), (s) => {
-    notices.value = s.docs.map((d) => ({ id: d.id, kind: String(d.get('kind')), read: !!d.get('read'), at: (d.get('at') as Timestamp | null)?.toMillis() ?? 0, data: (d.get('data') ?? {}) as Record<string, unknown> }))
+    notices.value = s.docs.map((d) => ({ id: d.id, kind: String(d.get('kind')), read: !!d.get('read'), bookingId: (d.get('bookingId') as string) || null, at: (d.get('at') as Timestamp | null)?.toMillis() ?? 0, data: (d.get('data') ?? {}) as Record<string, unknown> }))
   }, () => (notices.value = []))
 }, { immediate: true })
 
@@ -32,6 +32,11 @@ export function useNoticeText() {
     const free = Array.isArray(d.freeRooms) ? (d.freeRooms as { name: string }[]).map((r) => r.name).join(', ') : ''
     return t('bk.n.' + x.kind, {
       title: d.title ?? t('bk.secretMeeting'), reason: d.reason || '—', room: d.room ?? '', when, rank: rankName(String(d.rank ?? '')), free: free || t('bk.noneFree'), from: String(d.from ?? ''),
+      who: String(d.who ?? ''), reply: te('mt.rs.' + d.reply) ? t('mt.rs.' + d.reply) : '',
     })
   }
 }
+
+/** Where a notice leads: the meeting page for invitations, the dashboard for everything else. */
+export const noticeLink = (x: Pick<Notice, 'kind' | 'bookingId'>) =>
+  x.bookingId && (x.kind.startsWith('invite') || ['invited', 'agenda', 'booking-moved', 'approved'].includes(x.kind)) ? `/meetings/${x.bookingId}` : null

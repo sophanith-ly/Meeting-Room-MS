@@ -39,6 +39,7 @@ const curTab = computed(() => {
   const p = route.path
   if (p === '/booking') return route.query.view === 'week' || route.query.view === 'month' ? 'schedule' : 'book'
   if (p === '/') return 'home'
+  if (p.startsWith('/meetings')) return 'schedule'
   if (p === '/notifications') return 'notices'
   return 'account'
 })

@@ -6,7 +6,8 @@ import { at, call, dayLabel, dayOf, hmOf, LIVE, timeRange, today, type Booking, 
 import { db } from '../lib/firebase'
 import { num } from '../lib/holidays'
 import { defaultSettings, type Room, type Settings } from '../lib/rooms'
-import { markRead as seen, unread as notices, useNoticeText } from '../lib/notices'
+import type { Invite } from '../lib/meeting'
+import { markRead as seen, noticeLink, unread as notices, useNoticeText } from '../lib/notices'
 import { profile } from '../lib/session'
 
 const { t, te, locale } = useI18n()
@@ -23,6 +24,7 @@ const todays = ref<Booking[]>([])
 const mine = ref<Booking[]>([])
 const waiting = ref<Booking[]>([])
 const prep = ref<Booking[]>([])
+const invites = ref<Invite[]>([])
 const blocks = ref<{ roomId: string; from: string; to: string }[]>([])
 const equipNames = ref<Record<string, string>>({})
 const asBookings = (s: { docs: { id: string; data: () => unknown }[] }) => s.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Booking, 'id'>) }))
@@ -39,6 +41,9 @@ watch([me, isApprover, () => profile.value?.admin], ([uid, appr, admin]) => {
     onSnapshot(collection(db, 'roomBlocks'), (s) => (blocks.value = s.docs.map((d) => d.data() as { roomId: string; from: string; to: string }))),
     onSnapshot(query(collection(db, 'bookings'), where('start', '>=', dayStart), where('start', '<=', Timestamp.fromMillis(at(today(), '23:59'))), orderBy('start')), (s) => (todays.value = asBookings(s))),
     onSnapshot(query(collection(db, 'bookings'), where('people', 'array-contains', uid), where('start', '>=', dayStart), orderBy('start')), (s) => (mine.value = asBookings(s))),
+    onSnapshot(query(collection(db, 'invites'), where('uid', '==', uid), where('sent', '==', true), where('startTs', '>=', dayStart), orderBy('startTs')), (s) => {
+      invites.value = s.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Invite, 'id'>) }))
+    }),
   )
   if (appr) stops.push(onSnapshot(query(collection(db, 'bookings'), where('status', 'in', ['pending', 'take-pending']), orderBy('start')), (s) => (waiting.value = asBookings(s))))
   if (admin) stops.push(onSnapshot(collection(db, 'equipment'), (s) => (equipNames.value = Object.fromEntries(s.docs.map((d) => [d.id, String(d.get('name'))])))))
@@ -110,7 +115,8 @@ async function decide(b: Booking, approve: boolean) {
 }
 
 // ---- My bookings: upcoming, with outcome (rejected or taken) kept visible until the day passes.
-const myList = computed(() => mine.value.filter((b) => b.slots[b.slots.length - 1].end > now.value).slice(0, 8))
+// My own bookings (invitations are listed apart).
+const myList = computed(() => mine.value.filter((b) => (b.bookedBy === me.value || b.onBehalfOf === me.value) && b.slots[b.slots.length - 1].end > now.value).slice(0, 8))
 const armed = ref('')
 async function cancel(b: Booking) {
   if (armed.value !== b.id) return void (armed.value = b.id)
@@ -151,6 +157,9 @@ const stats = computed(() => {
   ]
 })
 
+// ---- Invitations still waiting for my answer.
+const toAnswer = computed(() => invites.value.filter((i) => i.reply === 'wait' && !i.cancelled && i.end > now.value))
+
 // ---- Notifications.
 const noticeText = useNoticeText()
 
@@ -189,9 +198,18 @@ const greeting = computed(() => t('bk.hello', { name: profile.value?.name ?? '' 
   <section v-if="notices.length" class="card">
     <h2 class="h2">{{ t('bk.notices') }}</h2>
     <div v-for="x in notices" :key="x.id" class="row">
-      <span class="grow">{{ noticeText(x) }}</span>
+      <RouterLink v-if="noticeLink(x)" :to="noticeLink(x)!" class="grow" @click="seen(x.id)">{{ noticeText(x) }}</RouterLink>
+      <span v-else class="grow">{{ noticeText(x) }}</span>
       <button type="button" class="btn btn-ghost tiny" @click="seen(x.id)">{{ t('bk.markRead') }}</button>
     </div>
+  </section>
+
+  <section v-if="toAnswer.length" class="card">
+    <h2 class="h2">{{ t('mt.invites') }}</h2>
+    <RouterLink v-for="i in toAnswer" :key="i.id" :to="'/meetings/' + i.bookingId" class="row inv">
+      <span class="grow"><strong>{{ i.title ?? t('bk.secretMeeting') }}</strong><span class="sub">{{ dayLabel(dayOf(i.start), locale, false) }} · {{ timeRange({ start: i.start, end: i.end }) }}<template v-if="i.roomName"> · {{ i.roomName }}</template> · {{ t('mt.roles.' + i.role) }}</span></span>
+      <span class="chip chip-warn">{{ t('mt.rs.wait') }}</span>
+    </RouterLink>
   </section>
 
   <div class="cols">
@@ -229,6 +247,7 @@ const greeting = computed(() => t('bk.hello', { name: profile.value?.name ?? '' 
         <span class="sub">{{ meta(b) }}</span>
         <span v-if="b.reason && b.status === 'rejected'" class="sub">{{ b.reason }}</span>
         <div v-if="LIVE.includes(b.status)" class="acts">
+          <RouterLink :to="'/meetings/' + b.id" class="btn btn-ghost tiny">{{ t('mt.addPeople') }}</RouterLink>
           <RouterLink :to="{ path: '/booking', query: { edit: b.id } }" class="btn btn-ghost tiny">{{ t('bk.edit') }}</RouterLink>
           <button type="button" class="btn tiny" :class="armed === b.id ? 'btn-danger solid' : 'btn-danger'" :disabled="busy === b.id" @click="cancel(b)" @blur="armed = ''">{{ armed === b.id ? t('bk.cancelYes') : t('bk.cancel') }}</button>
         </div>
@@ -283,6 +302,8 @@ const greeting = computed(() => t('bk.hello', { name: profile.value?.name ?? '' 
 .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
 .row { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid #EEF1F3; font-size: 14px; }
 .row.col { flex-direction: column; align-items: flex-start; gap: 4px; }
+.row.inv { color: var(--ink); text-decoration: none; }
+.row.inv strong { display: block; }
 .tiny { min-height: 36px; padding: 0 12px; font-size: 13px; }
 .more { margin-top: 8px; font-size: 14px; font-weight: 600; color: var(--accent); }
 @media (max-width: 760px) {

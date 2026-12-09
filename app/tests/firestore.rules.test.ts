@@ -95,6 +95,19 @@ describe('M1 rules', () => {
     await assertSucceeds(getDoc(doc(env.authenticatedContext('u3').firestore(), 'bookingDetails/p1')))
     await assertFails(setDoc(doc(env.authenticatedContext('u1').firestore(), 'bookingDetails/p1'), { title: 'z', secret: false, people: ['u1'] }))
   })
+  it('invitations: the invitee once sent, the organisers always, nobody writes', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'invites/b1_u1'), { bookingId: 'b1', uid: 'u1', sent: true, organisers: ['sec'] })
+      await setDoc(doc(ctx.firestore(), 'invites/b2_u1'), { bookingId: 'b2', uid: 'u1', sent: false, organisers: ['sec'] })
+    })
+    const u1 = env.authenticatedContext('u1').firestore()
+    await assertSucceeds(getDoc(doc(u1, 'invites/b1_u1')))
+    await assertFails(getDoc(doc(u1, 'invites/b2_u1')))
+    await assertSucceeds(getDoc(doc(env.authenticatedContext('sec').firestore(), 'invites/b2_u1')))
+    await assertFails(getDoc(doc(env.authenticatedContext('u3').firestore(), 'invites/b1_u1')))
+    await assertFails(getDoc(doc(env.authenticatedContext('admin1', { admin: true }).firestore(), 'invites/b1_u1')))
+    await assertFails(setDoc(doc(u1, 'invites/b1_u1'), { bookingId: 'b1', uid: 'u1', sent: true, organisers: ['sec'], reply: 'yes' }))
+  })
   it('notifications: own only, and only the read flag changes', async () => {
     await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), 'notifications/n1'), { uid: 'u1', kind: 'approved', read: false }))
     const u1 = env.authenticatedContext('u1').firestore()
