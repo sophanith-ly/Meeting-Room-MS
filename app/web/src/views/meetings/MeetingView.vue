@@ -369,6 +369,31 @@ const cardOf = (g: { id?: string }) => {
   const c = g.id ? cards.value.get(g.id) : undefined
   return c && c.state !== 'void' ? c : null
 }
+// ---- Security post (issue #2): what was last sent, and "Send again" for the organiser.
+const secOff = computed(() => (booking.value as { securityNotice?: boolean } | null)?.securityNotice === false)
+const secSent = computed(() => details.value?.securitySent ?? null)
+const secText = computed(() => {
+  const s = secSent.value
+  if (secOff.value) return t('bk.sp.off')
+  if (!s) return t('bk.sp.auto')
+  const when = `${dayLabel(dayOf(s.at), locale.value, false)} ${hmOf(s.at)}`
+  return t('bk.sp.' + (s.kind === 'cancelled' ? 'cancelled' : s.kind === 'again' ? 'again' : 'sent'), { n: n(s.n), when })
+})
+const secBusy = ref(false)
+const secMsg = ref<{ ok: boolean; text: string } | null>(null)
+async function resendSec() {
+  secBusy.value = true
+  secMsg.value = null
+  try {
+    await call('resendSecurity', { id: id.value })
+    secMsg.value = { ok: true, text: t('bk.sp.done') }
+  } catch (e) {
+    const r = (e as CallError).reason
+    secMsg.value = { ok: false, text: te('bk.sp.err.' + r) ? t('bk.sp.err.' + r) : t('bk.sp.err.generic') }
+  } finally {
+    secBusy.value = false
+  }
+}
 const copiedCard = ref('')
 async function copyCard(token: string) {
   await navigator.clipboard.writeText(`${location.origin}/g/${token}`)
@@ -465,6 +490,12 @@ async function sendReply() {
             </template>
           </div>
           <p v-if="isOrg && (details?.guests ?? []).length && booking?.status !== 'approved'" class="note">{{ t('mt.gc.waitNote') }}</p>
+          <div v-if="isOrg && (details?.guests ?? []).length" class="sec-box" :class="{ ok: secSent && !secOff }">
+            <span class="sec-t"><strong>{{ secSent && !secOff ? t('bk.sp.sentH') : t('bk.sp.waitH') }}</strong>{{ secText }}
+              <span v-if="secSent && secSent.chat && !secSent.telegram" class="err-text">{{ t('bk.sp.tgFail') }}</span></span>
+            <button v-if="!secOff && booking?.status === 'approved'" type="button" class="btn btn-ghost" :disabled="secBusy" @click="resendSec">{{ secBusy ? t('bk.sp.sending') : t('bk.sp.resend') }}</button>
+          </div>
+          <p v-if="secMsg" :class="secMsg.ok ? 'note' : 'err-text'" role="status">{{ secMsg.text }}</p>
         </template>
 
         <template v-else>
@@ -662,6 +693,11 @@ async function sendReply() {
 .person.off { opacity: 0.55; }
 .av { width: 36px; height: 36px; border-radius: 50%; background: var(--accent-soft); color: var(--accent-dark); font-size: 13px; font-weight: 700; display: grid; place-items: center; flex: none; }
 .av.guest { background: #FBEEE3; color: #8F4510; }
+.sec-box { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 12px; padding: 12px 14px; border-radius: 12px; background: #F5F7F8; }
+.sec-box.ok { background: #EAF3E5; }
+.sec-t { flex: 1 1 240px; display: flex; flex-direction: column; gap: 2px; font-size: 13px; line-height: 1.6; color: #3B434D; }
+.sec-t strong { color: #14181F; }
+.sec-box .btn { min-height: 44px; }
 .person .btn.sm { min-height: 44px; padding: 0 12px; font-size: 13px; text-decoration: none; display: inline-flex; align-items: center; }
 .who { flex: 1 1 180px; min-width: 0; }
 .nm { display: block; font-size: 14.5px; font-weight: 600; }
