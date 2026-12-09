@@ -8,6 +8,7 @@ import { onDocumentWritten } from 'firebase-functions/v2/firestore'
 import { HttpsError as BaseError, onCall, type CallableRequest, type FunctionsErrorCode } from 'firebase-functions/v2/https'
 import { LIVE, type Slot } from './booking'
 import { rebuildRoster } from './attendanceApi'
+import { withIds } from './guest'
 import { markLetterOutdated } from './letterApi'
 import { changesOf, cleanMeeting, isOrganiser, meetingErrors, REPLIES, type Role } from './meeting'
 import { carried, withCarryItem, type AgendaItem } from './task'
@@ -116,8 +117,10 @@ export const saveMeeting = onCall(async (req) => {
       invitees: uniq, people, guestCount: m.guests.length,
       chairId: chair?.uid ?? null, chairName: chair ? users.get(chair.uid)!.name : null,
     })
+    // Each guest keeps a stable id, so their card link and QR survive later saves (issue #1).
+    const guests = withIds(m.guests, () => 'g' + randomBytes(9).toString('base64url')).guests
     tx.set(db().doc(`bookingDetails/${id}`), {
-      people, guests: m.guests, agenda: m.agenda, dress: m.dress, prepare: m.prepare, replyBy: m.replyBy,
+      people, guests, agenda: m.agenda, dress: m.dress, prepare: m.prepare, replyBy: m.replyBy,
     }, { merge: true })
     audit(tx, 'meeting-save', me.uid, { bookingId: id, added, removed, invitees: uniq.length, guests: m.guests.length })
     return { invitees: uniq.length, added, removed, sent }
@@ -228,7 +231,8 @@ export const syncInvites = onDocumentWritten('bookings/{id}', async (event) => {
   if (before && before.status === 'approved' && after.status === 'approved' && changesOf(snap(before), snap(after)).length) await markLetterOutdated(id, after)
   const invites = await db().collection('invites').where('bookingId', '==', id).get()
   if (invites.empty) {
-    if (moved && after.status === 'approved') await rebuildRoster(id)
+    // Still rebuild on any status change: guest cards and the roster must follow approval and cancellation alike.
+    if (moved) await rebuildRoster(id)
     return
   }
   const batch = db().batch()

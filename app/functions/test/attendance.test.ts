@@ -34,6 +34,6 @@ describe('rosterOf', () => {
     ], [{ name: 'Anna', org: 'UNFPA' }])
     expect(r.scanners.sort()).toEqual(['a1', 'boss', 'd1', 'sec'])
     expect(r.people.map((p) => p.uid).sort()).toEqual(['a1', 'a2', 'd1', 'm1'])
-    expect(r.guests).toEqual([{ id: 'guest-0', name: 'Anna', org: 'UNFPA' }])
+    expect(r.guests).toEqual([{ id: 'guest-0', name: 'Anna', org: 'UNFPA', code: null }])
   })
 })

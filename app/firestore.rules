@@ -206,6 +206,13 @@ service cloud.firestore {
       allow read: if signedIn() && (resource.data.owner == request.auth.uid || request.auth.uid in resource.data.readers);
       allow write: if false;
     }
+    // Guest cards (issue #1): written only by Cloud Functions. Anyone holding the link (the token is the id) may open
+    // that one card; only the meeting's organisers may list their meeting's cards.
+    match /guestCards/{token} {
+      allow get: if true;
+      allow list: if signedIn() && request.auth.uid in resource.data.organisers;
+      allow write: if false;
+    }
     match /verify/{id} {
       allow get: if true;
       allow list, write: if false;

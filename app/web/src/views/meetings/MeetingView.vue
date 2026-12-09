@@ -352,6 +352,29 @@ watch([id, me], ([bid, uid]) => {
   stopLetter = uid ? onSnapshot(doc(db, 'letters', bid), (s) => (hasLetter.value = s.exists()), () => (hasLetter.value = false)) : null
 }, { immediate: true })
 onUnmounted(() => stopLetter?.())
+
+// ---- Guest cards (issue #1): organisers see each guest's card link (made by the server when the meeting is saved).
+const cards = ref(new Map<string, { token: string; state: string }>())
+let stopCards: (() => void) | null = null
+watch([isOrg, id, me], ([org, bid, uid]) => {
+  stopCards?.()
+  cards.value = new Map()
+  stopCards = org && uid
+    ? onSnapshot(query(collection(db, 'guestCards'), where('organisers', 'array-contains', uid), where('bookingId', '==', bid)),
+      (s) => (cards.value = new Map(s.docs.map((d) => [String(d.get('guestId')), { token: d.id, state: String(d.get('state')) }]))), () => (cards.value = new Map()))
+    : null
+}, { immediate: true })
+onUnmounted(() => stopCards?.())
+const cardOf = (g: { id?: string }) => {
+  const c = g.id ? cards.value.get(g.id) : undefined
+  return c && c.state !== 'void' ? c : null
+}
+const copiedCard = ref('')
+async function copyCard(token: string) {
+  await navigator.clipboard.writeText(`${location.origin}/g/${token}`)
+  copiedCard.value = token
+  setTimeout(() => (copiedCard.value = ''), 2500)
+}
 const myToday = computed(() => myAtt.value.find((a) => a.day === dayOf(Date.now())) ?? null)
 const myLateMin = computed(() => {
   const a = myToday.value
@@ -436,7 +459,12 @@ async function sendReply() {
           <div v-for="(g, gi) in details?.guests ?? []" :key="'g' + gi" class="person">
             <span class="av guest" aria-hidden="true">{{ initials(g.name) }}</span>
             <span class="who"><span class="nm">{{ g.name }}</span><span class="sub">{{ [g.org, t('mt.guest')].filter(Boolean).join(' · ') }}</span></span>
+            <template v-if="isOrg && cardOf(g)">
+              <a class="btn btn-ghost sm" :href="'/g/' + cardOf(g)!.token" target="_blank" rel="noopener">{{ t('mt.gc.open') }}</a>
+              <button type="button" class="btn btn-ghost sm" @click="copyCard(cardOf(g)!.token)">{{ copiedCard === cardOf(g)!.token ? t('mt.gc.copied') : t('mt.gc.copy') }}</button>
+            </template>
           </div>
+          <p v-if="isOrg && (details?.guests ?? []).length && booking?.status !== 'approved'" class="note">{{ t('mt.gc.waitNote') }}</p>
         </template>
 
         <template v-else>
@@ -634,6 +662,7 @@ async function sendReply() {
 .person.off { opacity: 0.55; }
 .av { width: 36px; height: 36px; border-radius: 50%; background: var(--accent-soft); color: var(--accent-dark); font-size: 13px; font-weight: 700; display: grid; place-items: center; flex: none; }
 .av.guest { background: #FBEEE3; color: #8F4510; }
+.person .btn.sm { min-height: 44px; padding: 0 12px; font-size: 13px; text-decoration: none; display: inline-flex; align-items: center; }
 .who { flex: 1 1 180px; min-width: 0; }
 .nm { display: block; font-size: 14.5px; font-weight: 600; }
 .sub { display: block; font-size: 12.5px; color: var(--muted); margin: 0; }

@@ -81,7 +81,7 @@ describe('QR attendance', () => {
     expect([...r.get('scanners')].sort()).toEqual(['rata', 'sec'])
     expect(r.get('people').map((p: { uid: string }) => p.uid).sort()).toEqual(['head2', 'rata', 'staff'])
     expect(r.get('people').every((p: { code: string }) => typeof p.code === 'string' && p.code.length > 10)).toBe(true)
-    expect(r.get('guests')).toEqual([{ id: 'guest-0', name: 'Anna Lee', org: 'UNFPA' }])
+    expect(r.get('guests')).toEqual([{ id: expect.stringMatching(/^guest-g[\w-]{6,24}$/), name: 'Anna Lee', org: 'UNFPA', code: expect.stringMatching(/^[\w-]{8,64}$/) }])
     expect(await denied(getDoc(doc(staff.db, 'rosters', id)))).toBe('permission-denied')
   })
   it('a scan is saved once; the server marks it late and fills in the name', async () => {

@@ -93,10 +93,10 @@ function onText(text: string) {
   const v = judge(text, id.value, roster.value, present.value, Date.now())
   if (v.kind === 'ok' || v.kind === 'late') {
     const rec = mark(v.person, 'qr', true)
-    showPerson(v.person, v.kind, v.kind === 'ok' ? t('mt.scan.ok', { hm: hmOf(rec.at) }) : t('mt.scan.late2', { hm: hmOf(rec.at), min: n(lateBy(rec.at)) }))
+    showPerson(v.person, v.kind, v.kind === 'ok' ? t('mt.scan.ok', { hm: hmOf(rec.at) }) : t('mt.scan.late2', { hm: hmOf(rec.at), min: n(lateBy(rec.at)) }), v.guest)
     buzz(80)
   } else if (v.kind === 'dup') {
-    result.value = { tone: 'bad', ini: initials(v.person.name), name: v.person.name, sub: rankName(v.person.rank), role: t('mt.scan.dup', { hm: hmOf(v.prev.at) }), status: t('mt.scan.dupS') }
+    result.value = { tone: 'bad', ini: initials(v.person.name), name: v.person.name, sub: v.guest ? t('mt.scan.guest') : rankName(v.person.rank), role: t('mt.scan.dup', { hm: hmOf(v.prev.at) }), status: t('mt.scan.dupS') }
     buzz([60, 60, 60])
   } else {
     const k = v.kind === 'not-today' ? 'notToday' : v.kind

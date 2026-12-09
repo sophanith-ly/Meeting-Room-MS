@@ -146,6 +146,15 @@ describe('M1 rules', () => {
     await assertFails(setDoc(doc(env.authenticatedContext('admin1', { admin: true }).firestore(), 'verify/v2'), { ref: 'x' }))
     await assertFails(getDoc(doc(env.authenticatedContext('admin1', { admin: true }).firestore(), 'counters/letters-2027')))
   })
+  it('guest cards: anyone with the link opens one; only organisers list them; nobody writes', async () => {
+    await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), 'guestCards/tok123456789012345'), { bookingId: 'b1', guestId: 'gaaaaaaaa', organisers: ['sec'], state: 'ok', code: 'c0de-guest-1' }))
+    const anon = env.unauthenticatedContext().firestore()
+    await assertSucceeds(getDoc(doc(anon, 'guestCards/tok123456789012345')))
+    await assertFails(getDocs(collection(anon, 'guestCards')))
+    await assertFails(getDocs(query(collection(env.authenticatedContext('u1').firestore(), 'guestCards'), where('bookingId', '==', 'b1'))))
+    await assertSucceeds(getDocs(query(collection(env.authenticatedContext('sec').firestore(), 'guestCards'), where('organisers', 'array-contains', 'sec'), where('bookingId', '==', 'b1'))))
+    await assertFails(setDoc(doc(env.authenticatedContext('sec').firestore(), 'guestCards/tok123456789012345'), { bookingId: 'b1', organisers: ['sec'], state: 'ok' }))
+  })
   it('notifications: own only, and only the read flag changes', async () => {
     await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), 'notifications/n1'), { uid: 'u1', kind: 'approved', read: false }))
     const u1 = env.authenticatedContext('u1').firestore()
