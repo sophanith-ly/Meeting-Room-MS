@@ -4,8 +4,11 @@ import { onRequest } from 'firebase-functions/v2/https'
 import { normalizePhone } from './phone'
 import { BOT_TOKEN, WEBHOOK_SECRET, sendMessage } from './telegram'
 import { findByPhone } from './users'
+import { commandOf } from './schedule'
+import { scheduleReply } from './telegramApi'
 
 const SHARE = 'ចែករំលែកលេខទូរស័ព្ទ'
+const HELP = 'ពាក្យបញ្ជា៖\n/today — ថ្ងៃនេះ\n/tomorrow — ថ្ងៃស្អែក\n/week — សប្តាហ៍នេះ\n/nextweek — សប្តាហ៍ក្រោយ\n/month — ខែនេះ\n\nBot ក៏ផ្ញើការជូនដំណឹង កាលវិភាគម៉ោង ០៦:០០ និង ១៨:០០ និងរំលឹក ៣០ នាទីមុនប្រជុំ។'
 const shareKeyboard = { keyboard: [[{ text: SHARE, request_contact: true }]], resize_keyboard: true, one_time_keyboard: true }
 
 interface TgMessage {
@@ -56,7 +59,18 @@ export async function handle(msg: TgMessage): Promise<void> {
       return
     }
     await doc.ref.update({ telegramChatId: chatId, telegramUserId: msg.from.id, telegramLinkedAt: FieldValue.serverTimestamp() })
-    await sendMessage(chatId, `សួស្តី ${doc.get('name')}។ គណនី NIS របស់អ្នកបានភ្ជាប់ជាមួយ Telegram ហើយ។ ឥឡូវអ្នកអាចចូលប្រព័ន្ធដោយលេខទូរស័ព្ទ។`, { remove_keyboard: true })
+    await sendMessage(chatId, `សួស្តី ${doc.get('name')}។ គណនី NIS របស់អ្នកបានភ្ជាប់ជាមួយ Telegram ហើយ។ ឥឡូវអ្នកអាចចូលប្រព័ន្ធដោយលេខទូរស័ព្ទ។\n\n${HELP}`, { remove_keyboard: true })
+    return
+  }
+  // Schedule commands (issue #12): only for a chat that is linked to an active staff account.
+  const cmd = commandOf(msg.text)
+  if (cmd || /^\/help\b/.test(msg.text ?? '')) {
+    const u = (await getFirestore().collection('users').where('telegramChatId', '==', chatId).limit(1).get()).docs[0]
+    if (!u || u.get('active') === false) {
+      await sendMessage(chatId, 'សូមភ្ជាប់គណនី NIS របស់អ្នកជាមុនសិន។', shareKeyboard)
+      return
+    }
+    await sendMessage(chatId, cmd ? await scheduleReply(u.id, cmd) : HELP)
     return
   }
   await sendMessage(chatId, 'សូមស្វាគមន៍មកកាន់ NIS Bot។ ចុចប៊ូតុងខាងក្រោមដើម្បីភ្ជាប់គណនីរបស់អ្នក។', shareKeyboard)
