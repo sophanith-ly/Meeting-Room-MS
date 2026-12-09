@@ -8,6 +8,7 @@ const Placeholder = () => import('./views/PlaceholderView.vue')
 const PAGES: Record<string, () => Promise<unknown>> = {
   dashboard: () => import('./views/DashboardView.vue'),
   myschedule: () => import('./views/schedule/MyScheduleView.vue'),
+  leaders: () => import('./views/schedule/LeadersView.vue'),
   booking: () => import('./views/booking/BookingView.vue'),
   rooms: () => import('./views/rooms/RoomsView.vue'),
   users: () => import('./views/users/UsersView.vue'),
