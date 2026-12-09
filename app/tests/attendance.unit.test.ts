@@ -10,6 +10,11 @@ const none = new Map<string, Attendance>()
 const withGuest = { ...roster, guests: [{ id: 'guest-gaaaaaaaa', name: 'Anna Lee', org: 'UNFPA', code: 'code-guest-anna' }, { id: 'guest-1', name: 'Old', org: '', code: null }] }
 
 describe('judge a scanned QR', () => {
+  it('a card list with no start time never marks anyone late, and says the guest category', () => {
+    const r = { people: [], slots: [{ start: at('2027-03-04', '00:00'), end: at('2027-03-04', '23:59') }], guests: [{ id: 'guest-m-a', name: 'A', org: 'X', code: 'code-a-12345', category: 'chair' }], noLate: true }
+    const v = judge(qrText('cs_1', 'code-a-12345'), 'cs_1', r, new Map(), at('2027-03-04', '15:00'))
+    expect(v).toMatchObject({ kind: 'ok', guest: true, category: 'chair', person: { uid: 'guest-m-a' } })
+  })
   it('on time, then late after 10 minutes', () => {
     expect(judge(qrText('b1', 'code-u1-xyz'), 'b1', roster, none, at('2027-03-04', '13:56')).kind).toBe('ok')
     expect(judge(qrText('b1', 'code-u1-xyz'), 'b1', roster, none, at('2027-03-04', '14:11')).kind).toBe('late')

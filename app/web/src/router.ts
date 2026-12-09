@@ -32,6 +32,7 @@ export const router = createRouter({
     { path: '/g/:token', component: () => import('./views/GuestCardView.vue'), meta: { public: true } },
     { path: '/v/:id', component: () => import('./views/VerifyView.vue'), meta: { public: true } },
     { path: '/cards/:id', component: () => import('./views/cards/CardSetView.vue') },
+    { path: '/cards/:id/scan', component: () => import('./views/meetings/ScanView.vue') },
     { path: '/meetings/:id/cards', redirect: (to) => `/cards/${String(to.params.id)}?meeting=1` },
     { path: '/meetings/:id/scan', component: () => import('./views/meetings/ScanView.vue') },
     { path: '/meetings/:id', component: () => import('./views/meetings/MeetingView.vue') },

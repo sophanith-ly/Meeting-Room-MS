@@ -48,3 +48,6 @@ export function saveList(id: string, meeting: string | null, s: Pick<CardSet, 't
   return call<{ id: string; people: SetPerson[] }>('saveCardSet', { ...(meeting ? { meeting } : { id }), title: s.title, place: s.place, date: s.date, time: s.time, people: s.people })
 }
 export const deleteList = (id: string) => call<{ removed: boolean }>('deleteCardSet', { id })
+
+/** The id a standalone list's person is checked in under. Same as setGuestId in functions/src/cardSet.ts. */
+export const setGuestId = (key: string) => 'guest-' + key.replace(':', '-')

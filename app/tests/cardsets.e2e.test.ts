@@ -79,4 +79,33 @@ describe('Attendee card lists (issue #35)', () => {
     await as('c-org')
     await expect(save({ id: 'cs_myOwnName1', title: 'y', people: [] })).rejects.toMatchObject({ details: { reason: 'not-editor' } })
   })
+  it('a list on its own gets a scanning roster: its editors check people in on its day, and it goes when the list does', async () => {
+    const today = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10)
+    await as('c-taker')
+    const r = await save({ title: 'សិក្ខាសាលា', place: 'សណ្ឋាគារ', date: today, time: '', people: [person('m:a', 'ឯកឧត្តម ក', 'chair')] })
+    const id = r.data.id
+    const roster = await admin(async (db) => (await getDoc(doc(db, 'rosters', id))).data())
+    expect(roster).toMatchObject({ kind: 'cardSet', status: 'approved', noLate: true, scanners: ['c-taker'], guests: [{ id: 'guest-m-a', code: r.data.people[0].code, category: 'chair' }] })
+    // The editor's scanner writes the check-in itself (offline-first); the rules and the server accept it.
+    const db = env.authenticatedContext('c-taker').firestore()
+    const aid = `${id}_${today}_guest-m-a`
+    const rec = (uid: string, by: string) => ({ bookingId: id, day: today, uid, name: 'ក', rank: '', dept: null, role: 'member', at: Date.now(), late: true, method: 'qr', by, invited: true })
+    await setDoc(doc(db, 'attendance', aid), rec('guest-m-a', 'c-taker'))
+    let kept: Record<string, unknown> | undefined
+    for (let i = 0; i < 40 && !kept?.syncedAt; i++) {
+      await new Promise((x) => setTimeout(x, 250))
+      kept = await admin(async (d) => (await getDoc(doc(d, 'attendance', aid))).data())
+    }
+    expect(kept).toMatchObject({ late: false, invited: true }) // no start time: nobody is late
+    // Someone who is not an editor cannot scan for it.
+    const other = env.authenticatedContext('c-other').firestore()
+    await expect(setDoc(doc(other, 'attendance', `${id}_${today}_guest-x`), rec('guest-x', 'c-other'))).rejects.toThrow()
+    // Without a date there is nothing to scan; deleting the list removes its roster.
+    const again = r.data.people.map((p) => ({ ...p, name: 'ក', position: '', category: 'chair' }))
+    await save({ id, title: 'សិក្ខាសាលា', date: '', people: again })
+    expect(await admin(async (d) => (await getDoc(doc(d, 'rosters', id))).exists())).toBe(false)
+    await save({ id, title: 'សិក្ខាសាលា', date: today, people: again })
+    await drop({ id })
+    expect(await admin(async (d) => (await getDoc(doc(d, 'rosters', id))).exists())).toBe(false)
+  })
 })

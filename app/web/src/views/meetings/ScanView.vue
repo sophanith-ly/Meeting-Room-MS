@@ -14,6 +14,7 @@ import { db } from '../../lib/firebase'
 import { num } from '../../lib/holidays'
 import { initials } from '../../lib/initials'
 import { profile } from '../../lib/session'
+import { CATEGORIES, type Category } from '../../lib/cards'
 
 const { t, te, locale } = useI18n()
 const route = useRoute()
@@ -63,11 +64,14 @@ const total = computed(() => {
   const known = new Set([...r.people.map((p) => p.uid), ...r.guests.map((g) => g.id)])
   return known.size + records.value.filter((a) => !known.has(a.uid)).length
 })
+// A card list made on its own goes back to its list page, not to a meeting.
+const home = computed(() => (roster.value?.kind === 'cardSet' ? `/cards/${id.value}` : `/meetings/${id.value}?tab=att`))
+const lateOf = (at: number) => !roster.value?.noLate && isLate(at, slot.value!)
 const lateCount = computed(() => records.value.filter((a) => a.late).length)
 const heading = computed(() => {
   const r = roster.value
   if (!r || !slot.value) return r?.title ?? t('bk.secretMeeting')
-  return [r.title ?? t('bk.secretMeeting'), hmOf(slot.value.start), r.roomName].filter(Boolean).join(' · ')
+  return [r.title ?? t('bk.secretMeeting'), r.noLate ? '' : hmOf(slot.value.start), r.roomName].filter(Boolean).join(' · ')
 })
 const meetingDays = computed(() => (roster.value?.slots ?? []).map((x) => dayLabel(dayOf(x.start), locale.value, false)).join(', '))
 const lateBy = (at: number) => (slot.value ? Math.max(0, Math.round((at - slot.value.start) / 60000)) : 0)
@@ -76,17 +80,20 @@ const lateBy = (at: number) => (slot.value ? Math.max(0, Math.round((at - slot.v
 const failed = ref<string[]>([])
 function mark(p: { uid: string; name: string; rank: string; dept: string | null; role: string }, method: Attendance['method'], invited: boolean) {
   const now = Date.now()
-  const rec = { bookingId: id.value, day: day.value, uid: p.uid, name: p.name, rank: p.rank, dept: p.dept ?? null, role: p.role, at: now, late: isLate(now, slot.value!), method, by: me.value, invited }
+  const rec = { bookingId: id.value, day: day.value, uid: p.uid, name: p.name, rank: p.rank, dept: p.dept ?? null, role: p.role, at: now, late: lateOf(now), method, by: me.value, invited }
   setDoc(doc(db, 'attendance', attendanceId(id.value, day.value, p.uid)), rec).catch(() => failed.value.push(p.name))
   return rec
 }
 
 // ---- Result card.
 type Tone = 'ok' | 'late' | 'bad'
-const result = ref<{ tone: Tone; ini: string; name: string; sub: string; role: string; status: string } | null>(null)
+const result = ref<{ tone: Tone; ini: string; name: string; sub: string; role: string; status: string; band?: { km: string; bg: string; fg: string } } | null>(null)
+// The person's category from their card (chair, guest of honour…), so the host can lead them to their seat.
+const bandOf = (c?: string) => (c && c in CATEGORIES ? CATEGORIES[c as Category] : undefined)
 const buzz = (ms: number | number[]) => navigator.vibrate?.(ms)
 function showPerson(p: RosterPerson | { name: string; rank: string; role: string }, tone: Tone, status: string, guest = false) {
-  result.value = { tone, ini: initials(p.name), name: p.name, sub: guest ? t('mt.scan.guest') : rankName(p.rank), role: t('mt.scan.role', { r: roleName(p.role) }), status }
+  const set = roster.value?.kind === 'cardSet'
+  result.value = { tone, ini: initials(p.name), name: p.name, sub: set ? p.rank : guest ? t('mt.scan.guest') : rankName(p.rank), role: set ? '' : t('mt.scan.role', { r: roleName(p.role) }), status }
 }
 function onText(text: string) {
   if (!ready.value || !roster.value) return
@@ -94,6 +101,7 @@ function onText(text: string) {
   if (v.kind === 'ok' || v.kind === 'late') {
     const rec = mark(v.person, 'qr', true)
     showPerson(v.person, v.kind, v.kind === 'ok' ? t('mt.scan.ok', { hm: hmOf(rec.at) }) : t('mt.scan.late2', { hm: hmOf(rec.at), min: n(lateBy(rec.at)) }), v.guest)
+    if (result.value) result.value.band = bandOf(v.category)
     buzz(80)
   } else if (v.kind === 'dup') {
     result.value = { tone: 'bad', ini: initials(v.person.name), name: v.person.name, sub: v.guest ? t('mt.scan.guest') : rankName(v.person.rank), role: t('mt.scan.dup', { hm: hmOf(v.prev.at) }), status: t('mt.scan.dupS') }
@@ -183,7 +191,7 @@ const hits = computed(() => {
   const has = (name: string) => !s || name.toLowerCase().includes(s)
   if (panel.value === 'hand') {
     const people = r.people.filter((p) => !present.value.has(p.uid) && has(p.name)).map((p) => ({ key: p.uid, name: p.name, sub: `${rankName(p.rank)} · ${roleName(p.role)}`, guest: false, p }))
-    const guests = r.guests.filter((g) => !present.value.has(g.id) && has(g.name)).map((g) => ({ key: g.id, name: g.name, sub: [g.org, t('mt.scan.guest')].filter(Boolean).join(' · '), guest: true, p: { uid: g.id, name: g.name, rank: g.org, dept: null, role: 'member' } }))
+    const guests = r.guests.filter((g) => !present.value.has(g.id) && has(g.name)).map((g) => ({ key: g.id, name: g.name, sub: [g.org, r.kind === 'cardSet' ? bandOf(g.category)?.km : t('mt.scan.guest')].filter(Boolean).join(' · '), guest: true, cat: g.category, p: { uid: g.id, name: g.name, rank: g.org, dept: null, role: 'member' } }))
     return [...people, ...guests].slice(0, 30)
   }
   if (!s) return []
@@ -195,7 +203,10 @@ function pickHit(h: (typeof hits.value)[number]) {
   const method = panel.value === 'walkin' ? 'walkin' : 'hand'
   const rec = mark(h.p, method, method === 'hand')
   const status = rec.late ? t('mt.scan.late2', { hm: hmOf(rec.at), min: n(lateBy(rec.at)) }) : t('mt.scan.ok', { hm: hmOf(rec.at) })
-  if (h.guest) showPerson({ name: h.name, rank: '', role: 'member' }, rec.late ? 'late' : 'ok', status, true)
+  if (h.guest) {
+    showPerson({ name: h.name, rank: roster.value?.kind === 'cardSet' ? h.p.rank : '', role: 'member' }, rec.late ? 'late' : 'ok', status, true)
+    if (result.value && 'cat' in h) result.value.band = bandOf(h.cat as string | undefined)
+  }
   else showPerson(h.p, rec.late ? 'late' : 'ok', status)
   panel.value = ''
   q.value = ''
@@ -205,7 +216,7 @@ function pickHit(h: (typeof hits.value)[number]) {
 <template>
   <div class="scan">
     <header class="top">
-      <RouterLink :to="`/meetings/${id}?tab=att`" class="back" :aria-label="t('mt.back')">
+      <RouterLink :to="home" class="back" :aria-label="t('mt.back')">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>
       </RouterLink>
       <div class="grow">
@@ -239,6 +250,7 @@ function pickHit(h: (typeof hits.value)[number]) {
       <section v-if="result" class="res" :class="'res-' + result.tone" role="status" aria-live="assertive">
         <span class="ph">{{ result.ini }}</span>
         <span class="rt">
+          <span v-if="result.band" class="band" :style="{ background: result.band.bg, color: result.band.fg }">{{ result.band.km }}</span>
           <span class="rn">{{ result.name }}</span>
           <span v-if="result.sub" class="rs">{{ result.sub }}</span>
           <span v-if="result.role" class="rs">{{ result.role }}</span>
@@ -261,7 +273,7 @@ function pickHit(h: (typeof hits.value)[number]) {
         </button>
       </section>
 
-      <RouterLink :to="`/meetings/${id}?tab=att`" class="full">{{ t('mt.scan.full') }}</RouterLink>
+      <RouterLink :to="home" class="full">{{ t(roster?.kind === 'cardSet' ? 'mt.cards.list.scanFull' : 'mt.scan.full') }}</RouterLink>
     </template>
   </div>
 </template>
@@ -298,6 +310,7 @@ function pickHit(h: (typeof hits.value)[number]) {
 .ph { width: 64px; height: 78px; flex: none; border-radius: 10px; background: #FFFFFF; border: 1px solid var(--line); color: var(--fg); font-size: 20px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
 .rt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .rn { font-size: 16px; font-weight: 700; }
+.band { align-self: flex-start; padding: 2px 10px; border-radius: 6px; font-size: 13px; font-weight: 700; margin-bottom: 2px; }
 .rs { font-size: 12.5px; color: #3B434D; }
 .rc { align-self: flex-start; margin-top: 4px; display: inline-flex; align-items: center; min-height: 26px; padding: 0 10px; border-radius: 999px; background: #FFFFFF; color: var(--fg); font-size: 12.5px; font-weight: 600; }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
