@@ -241,3 +241,31 @@ describe('schedule entries', () => {
     await assertFails(deleteDoc(doc(as('dg1', { rank: 'dg' }), 'entries/pub')))
   })
 })
+
+// Room problems (issue #11): the reporter and Admins read a report; nobody writes one from the app.
+describe('room problems', () => {
+  beforeAll(async () => {
+    await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), 'roomIssues/i1'), { roomId: 'r1', kind: 'ac', note: '', by: 'u1', state: 'new', at: 1 }))
+  })
+  it('the reporter and Admins read it; other staff do not', async () => {
+    await assertSucceeds(getDoc(doc(env.authenticatedContext('u1').firestore(), 'roomIssues/i1')))
+    await assertSucceeds(getDoc(doc(env.authenticatedContext('admin1', { admin: true }).firestore(), 'roomIssues/i1')))
+    await assertFails(getDoc(doc(env.authenticatedContext('u2').firestore(), 'roomIssues/i1')))
+    await assertSucceeds(getDocs(query(collection(env.authenticatedContext('u1').firestore(), 'roomIssues'), where('by', '==', 'u1'))))
+    await assertFails(getDocs(collection(env.authenticatedContext('u1').firestore(), 'roomIssues')))
+  })
+  it('nobody writes reports from the app', async () => {
+    await assertFails(setDoc(doc(env.authenticatedContext('u1').firestore(), 'roomIssues/i2'), { roomId: 'r1', kind: 'ac', by: 'u1', state: 'new' }))
+    await assertFails(updateDoc(doc(env.authenticatedContext('admin1', { admin: true }).firestore(), 'roomIssues/i1'), { state: 'fixed' }))
+  })
+  it('the maintenance Telegram chat: Admin only, a chat ID or channel name', async () => {
+    const a = env.authenticatedContext('admin1', { admin: true }).firestore()
+    await assertSucceeds(setDoc(doc(a, 'settings/maintenance'), { telegramChatId: '-1001234567890' }))
+    await assertSucceeds(setDoc(doc(a, 'settings/maintenance'), { telegramChatId: '@nis_maint' }))
+    await assertFails(setDoc(doc(a, 'settings/maintenance'), { telegramChatId: 'https://evil.example' }))
+    await assertFails(setDoc(doc(a, 'settings/maintenance'), { telegramChatId: '-100', extra: true }))
+    await assertSucceeds(getDoc(doc(a, 'settings/maintenance')))
+    await assertFails(getDoc(doc(env.authenticatedContext('u1').firestore(), 'settings/maintenance')))
+    await assertFails(setDoc(doc(env.authenticatedContext('u1').firestore(), 'settings/maintenance'), { telegramChatId: '-100' }))
+  })
+})

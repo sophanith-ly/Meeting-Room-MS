@@ -101,9 +101,12 @@ service cloud.firestore {
         && d.backupDays is int && d.dailySummary is string && d.dailySummary.matches('([01][0-9]|2[0-3]):[0-5][0-9]');
     }
 
+    // settings/maintenance holds the maintenance team's Telegram chat (room problems, issue #11): Admin only.
     match /settings/{id} {
-      allow read: if signedIn();
-      allow write: if isAdmin() && (id != 'booking' || validBookingSettings(request.resource.data));
+      allow read: if signedIn() && (id != 'maintenance' || isAdmin());
+      allow write: if isAdmin() && (id != 'booking' || validBookingSettings(request.resource.data))
+        && (id != 'maintenance' || (request.resource.data.keys().hasOnly(['telegramChatId'])
+          && request.resource.data.telegramChatId is string && request.resource.data.telegramChatId.matches('-?[0-9]{1,20}|@[A-Za-z0-9_]{5,32}|')));
     }
 
     // Bookings are written only by Cloud Functions (saveBooking and friends), which check clashes,
@@ -149,6 +152,12 @@ service cloud.firestore {
     }
     match /entryDetails/{id} {
       allow read: if signedIn() && mayReadEntry(resource.data);
+      allow write: if false;
+    }
+
+    // Room problems (issue #11). Written only by Cloud Functions (reportIssue, updateIssue).
+    match /roomIssues/{id} {
+      allow read: if signedIn() && (isAdmin() || resource.data.by == request.auth.uid);
       allow write: if false;
     }
 
