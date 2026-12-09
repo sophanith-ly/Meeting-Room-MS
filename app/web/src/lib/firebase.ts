@@ -12,6 +12,7 @@ export const app = initializeApp({
   projectId: env.VITE_FIREBASE_PROJECT_ID,
   storageBucket: env.VITE_FIREBASE_STORAGE_BUCKET,
   appId: env.VITE_FIREBASE_APP_ID,
+  messagingSenderId: env.VITE_FIREBASE_MESSAGING_SENDER_ID,
 })
 
 // Offline cache: the QR attendance scan must work without internet (spec M3).

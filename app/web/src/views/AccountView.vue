@@ -1,7 +1,8 @@
 <script setup lang="ts">
+import { checkPush, disablePush, enablePush, pushState } from '../lib/push'
 import FeedbackButton from '../components/FeedbackButton.vue'
 // Phone only: what the desktop sidebar holds — who is signed in, language, larger text, every page, sign out.
-import { computed } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { setLang } from '../lib/i18n'
 import { initials } from '../lib/initials'
@@ -16,6 +17,19 @@ const rank = computed(() => {
   const label = te('rank.' + r) ? t('rank.' + r) : r
   return profile.value?.admin ? `Admin · ${label}` : label
 })
+
+const pushBusy = ref(false)
+const pushErr = ref(false)
+onMounted(() => void checkPush())
+async function turnOn() {
+  pushBusy.value = true
+  pushErr.value = false
+  try { await enablePush() } catch { pushErr.value = true } finally { pushBusy.value = false }
+}
+async function turnOff() {
+  pushBusy.value = true
+  try { await disablePush() } finally { pushBusy.value = false }
+}
 </script>
 
 <template>
@@ -43,6 +57,17 @@ const rank = computed(() => {
     </div>
   </section>
 
+  <section v-if="pushState !== 'unconfigured'" class="card col">
+    <h2 class="h2">{{ t('acct.push.h') }}</h2>
+    <template v-if="pushState === 'on' || pushState === 'off'">
+      <p class="note">{{ t(pushState === 'on' ? 'acct.push.onNote' : 'acct.push.offNote') }}</p>
+      <button v-if="pushState === 'off'" type="button" class="btn btn-primary" :disabled="pushBusy" @click="turnOn">{{ t('acct.push.turnOn') }}</button>
+      <button v-else type="button" class="btn btn-ghost" :disabled="pushBusy" @click="turnOff">{{ t('acct.push.turnOff') }}</button>
+    </template>
+    <p v-else class="note">{{ t('acct.push.' + pushState) }}</p>
+    <p v-if="pushErr" class="bad" role="status">{{ t('acct.push.failed') }}</p>
+  </section>
+
   <section class="card col">
     <h2 class="h2">{{ t('acct.pages') }}</h2>
     <RouterLink v-for="n in items" :key="n.to" :to="n.to" class="link">
@@ -57,6 +82,8 @@ const rank = computed(() => {
 </template>
 
 <style scoped>
+.note { margin: 0; font-size: 14px; line-height: 1.7; color: var(--muted); }
+.bad { margin: 0; color: #A61B1B; font-weight: 600; }
 .me { display: flex; align-items: center; gap: 14px; }
 .avatar { width: 48px; height: 48px; border-radius: 50%; background: #E3F2FA; color: #005A8C; font-size: 16px; font-weight: 700; display: grid; place-items: center; flex: none; }
 .nm { display: block; font-size: 16px; font-weight: 700; }

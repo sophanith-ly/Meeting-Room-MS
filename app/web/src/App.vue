@@ -9,6 +9,7 @@ import { NAV } from './lib/nav'
 import { unread } from './lib/notices'
 import { big, logout } from './lib/prefs'
 import { profile, user } from './lib/session'
+import { online, warmMyMeetings } from './lib/offline'
 
 const { t, te, locale } = useI18n()
 const route = useRoute()
@@ -19,6 +20,9 @@ const router = useRouter()
 watch(user, (u) => {
   if (!u && !route.meta.public) router.replace('/login')
 })
+
+// While online, keep the next two weeks of one's meetings in the offline cache (issue #15).
+watch([user, online], ([u, on]) => { if (u && on) void warmMyMeetings(u.uid) }, { immediate: true })
 
 const items = computed(() => NAV.filter((n) => !n.adminOnly || profile.value?.admin))
 const myInitials = computed(() => initials(profile.value?.name ?? ''))
@@ -83,6 +87,7 @@ const unreadText = computed(() => (unread.value.length > 9 ? '9+' : String(unrea
       <p class="top-name">{{ t('org') }}</p>
       <PrefsBar />
     </header>
+    <p v-if="!online" class="offline" role="status">{{ t('offline') }}</p>
     <main class="main" :style="{ zoom: big ? 1.15 : 1 }"><RouterView /></main>
     <nav class="tabbar" :aria-label="t('menu')">
       <RouterLink v-for="x in TABS" :key="x.key" :to="x.to" class="tb" :class="{ on: curTab === x.key }" :aria-current="curTab === x.key ? 'page' : undefined">
@@ -95,6 +100,7 @@ const unreadText = computed(() => (unread.value.length > 9 ? '9+' : String(unrea
 </template>
 
 <style scoped>
+.offline { flex-basis: 100%; margin: 0; padding: 10px 16px; background: #FFF4D6; color: #6B4A00; font-size: 14px; font-weight: 600; line-height: 1.6; text-align: center; }
 .topbar { display: none; }
 .shell { min-height: 100vh; display: flex; flex-wrap: wrap; background: var(--bg); }
 .side { flex: 1 1 240px; max-width: 100%; box-sizing: border-box; background: #FFFFFF; border-right: 1px solid var(--line); padding: 24px 16px; display: flex; flex-direction: column; gap: 4px; }
