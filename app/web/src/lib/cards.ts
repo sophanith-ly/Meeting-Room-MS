@@ -253,6 +253,11 @@ export type Quality = keyof typeof QUALITY
 /** The line at the very bottom of a card: the holder shows the card, the attendance taker scans it. */
 export const HINT = 'សូមបង្ហាញកាតនេះនៅពេលមកដល់'
 
+/** The card's text colours: one colour for every line when the list picks one, else black with greys. */
+export const inkOf = (ink?: string) => (ink && /^#[0-9A-Fa-f]{6}$/.test(ink) ? { main: ink, sub: ink, hint: ink } : { main: '#000000', sub: '#333333', hint: '#555555' })
+/** Quick picks for the text colour (the colour box takes any other). */
+export const INKS = ['#000000', '#FFFFFF', '#1B2A8C', '#8E1B1B', '#0B6E4F'] as const
+
 export const SHOW_KEYS = ['logo', 'title', 'date', 'time', 'place', 'band', 'category', 'position', 'hint'] as const
 export type ShowKey = (typeof SHOW_KEYS)[number]
 export type Show = Record<ShowKey, boolean>
@@ -288,8 +293,10 @@ export async function loadTemplateImage(url: string) {
  */
 export async function cardPng(o: {
   size: CardSize; bg: HTMLImageElement | null; qr: string; p: { name: string; position: string }; band: Band
-  title: string; date: string; time: string; room: string; show: Show; dpi?: number
+  title: string; date: string; time: string; room: string; show: Show; dpi?: number; ink?: string
 }): Promise<Blob> {
+  // Text colour: the list's own for every line, else black with grey for the smaller lines.
+  const ink = inkOf(o.ink)
   const z = SIZES[o.size], T = CARD_TYPE[o.size], dpi = o.dpi ?? 300
   const mm = (v: number) => (v / 25.4) * dpi, pt = (v: number) => (v / 72) * dpi
   const W = Math.round(mm(z.w)), H = Math.round(mm(z.h))
@@ -328,7 +335,7 @@ export async function cardPng(o: {
     const tw = g.measureText('វិទ្យាស្ថានជាតិស្ថិតិ').width
     const x0 = (W - (mm(T.logo) + mm(T.logoGap) + tw)) / 2
     g.drawImage(logo, x0, y, mm(T.logo), mm(T.logo))
-    g.fillStyle = '#000000'
+    g.fillStyle = ink.main
     g.textAlign = 'left'
     g.fillText('វិទ្យាស្ថានជាតិស្ថិតិ', x0 + mm(T.logo) + mm(T.logoGap), y + mm(T.logo) / 2)
     g.textAlign = 'center'
@@ -345,17 +352,17 @@ export async function cardPng(o: {
     for (const part of o.title.split('\n')) {
       if (left <= 0) break
       const before = y
-      lines(part, T.title[titleStep(o.title)], 700, 1.4, left, '#000000')
+      lines(part, T.title[titleStep(o.title)], 700, 1.4, left, ink.main)
       left -= Math.round((y - before) / (pt(T.title[titleStep(o.title)]) * 1.4))
     }
   }
   if (o.show.date && o.date) {
     g.font = font(T.line, 500)
     const parts = g.measureText(o.date).width > inner && o.date.includes(' – ') ? o.date.split(' – ').map((x, i) => (i ? x : x + ' –')) : [o.date]
-    for (const part of parts) lines(part, T.line, 500, 1.5, 2, '#333333')
+    for (const part of parts) lines(part, T.line, 500, 1.5, 2, ink.sub)
   }
-  if (o.show.time && o.time) lines('ម៉ោង ' + o.time, T.line, 500, 1.5, 1, '#333333')
-  if (o.show.place && o.room) lines(o.room, T.line, 500, 1.5, 2, '#333333')
+  if (o.show.time && o.time) lines('ម៉ោង ' + o.time, T.line, 500, 1.5, 1, ink.sub)
+  if (o.show.place && o.room) lines(o.room, T.line, 500, 1.5, 2, ink.sub)
   const top = y + mm(1)
   // From the bottom up.
   let b = H - mm(T.bottom)
@@ -365,9 +372,9 @@ export async function cardPng(o: {
     g.fillStyle = color
     for (const l of [...ls].reverse()) { g.fillText(l, W / 2, b - (pt(size) * 1.4) / 2); b -= pt(size) * 1.4 }
   }
-  if (o.show.hint) up(HINT, T.hint, 500, '#555555')
-  if (o.show.position && o.p.position) up(o.p.position, T.pos, 500, '#333333')
-  up(o.p.name, T.name[longName(o.p.name, o.size) ? 1 : 0], 700, '#000000', 2)
+  if (o.show.hint) up(HINT, T.hint, 500, ink.hint)
+  if (o.show.position && o.p.position) up(o.p.position, T.pos, 500, ink.sub)
+  up(o.p.name, T.name[longName(o.p.name, o.size) ? 1 : 0], 700, ink.main, 2)
   b -= mm(0.6)
   if (o.show.band) {
     b -= mm(T.band)
@@ -376,7 +383,7 @@ export async function cardPng(o: {
     g.fillStyle = o.band.fg
     g.font = font(T.bandPt, 700)
     if (o.show.category) g.fillText(o.band.km, W / 2, b + mm(T.band) / 2)
-  } else if (o.show.category) up(o.band.km, T.bandPt, 700, '#333333')
+  } else if (o.show.category) up(o.band.km, T.bandPt, 700, ink.sub)
   const room = b - mm(1.2) - top
   const q = Math.max(mm(12), Math.min(mm(z.qr), room - mm(T.qrPad) * 2))
   const qx = (W - q) / 2, qy = top + (room - q) / 2

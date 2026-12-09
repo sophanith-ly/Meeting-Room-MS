@@ -9,7 +9,7 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 import { qrText } from '../../lib/attendance'
-import { nameKey, allShown, bandOf, cardPng, fileBase, QUALITY, type Quality, cleanShow, loadTemplateImage, SHOW_KEYS, type Show, DEFAULT_CATS, MAX_CATS, mergeRoster, newCatKey, newCode, PER_PAGE, pagesFor, parsePasted, pxOf, qrFileName, qrPng, rowsToPeople, SIZES, sortPeople, type Cat, type CardSize, type SetPerson, type SheetKind } from '../../lib/cards'
+import { nameKey, allShown, bandOf, INKS, cardPng, fileBase, QUALITY, type Quality, cleanShow, loadTemplateImage, SHOW_KEYS, type Show, DEFAULT_CATS, MAX_CATS, mergeRoster, newCatKey, newCode, PER_PAGE, pagesFor, parsePasted, pxOf, qrFileName, qrPng, rowsToPeople, SIZES, sortPeople, type Cat, type CardSize, type SetPerson, type SheetKind } from '../../lib/cards'
 import { datesLine, daysOf, deleteList, listFromRoster, loadList, loadRoster, MAX_DAYS, meetingPeople, newListId, newPersonKey, saveList, setGuestId } from '../../lib/cardSets'
 import { readCsv, readXlsx, writeXlsx, zipFiles } from '../../lib/sheetFiles'
 import { collection, onSnapshot, query, where } from 'firebase/firestore'
@@ -40,15 +40,16 @@ const categories = ref<Cat[]>(DEFAULT_CATS.map((c) => ({ ...c })))
 // The title may break over up to 4 lines (Enter), as the organiser wants it on the card.
 const lineLimit = (e: KeyboardEvent) => { if (title.value.split('\n').length >= 4) e.preventDefault() }
 // ---- Tabs (?tab=…), like Rooms & settings. A new list opens on its details; a saved one on its attendees.
-const tabs = computed(() => (meeting.value ? ['info', 'people', 'design'] : ['info', 'people', 'att', 'design']) as string[])
+const tabs = computed(() => (meeting.value ? ['info', 'people', 'cats', 'design'] : ['info', 'people', 'cats', 'att', 'design']) as string[])
 const tab = computed(() => (tabs.value.includes(String(route.query.tab)) ? String(route.query.tab) : saved.value ? 'people' : 'info'))
 const pick = (k: string) => router.replace({ query: { ...route.query, tab: k } })
 const show = ref<Show>(allShown()) // what prints on the cards besides the name and the QR
+const ink = ref('') // the cards' text colour, "" for the standard black and greys
 const TITLE_MAX = 150
 const people = ref<SetPerson[]>([])
 // Unsaved changes: what is on screen differs from what was last loaded or saved.
 const snap = ref('')
-const current = computed(() => JSON.stringify([title.value, place.value, date.value, endDate.value, time.value, categories.value, show.value, people.value]))
+const current = computed(() => JSON.stringify([title.value, place.value, date.value, endDate.value, time.value, categories.value, show.value, ink.value, people.value]))
 const dirty = computed(() => state.value === 'ok' && current.value !== snap.value)
 const busy = ref<string | null>(null)
 const msg = ref<{ kind: 'ok' | 'bad'; text: string } | null>(null)
@@ -88,8 +89,9 @@ function meta(listId: string, bookingId: string | null, exists: boolean) {
   meeting.value = bookingId
   saved.value = exists
 }
-function set(s: { title: string; place: string; date: string; endDate?: string; time: string; categories?: Cat[]; show?: Show; people: SetPerson[] }) {
+function set(s: { title: string; place: string; date: string; endDate?: string; time: string; categories?: Cat[]; show?: Show; ink?: string; people: SetPerson[] }) {
   show.value = cleanShow(s.show)
+  ink.value = s.ink ?? ''
   title.value = s.title
   place.value = s.place
   date.value = s.date
@@ -134,8 +136,7 @@ const dayCount = (d: string) => people.value.filter((p) => seen(p, d)).length
 const daysCame = (p: SetPerson) => days.value.filter((d) => seen(p, d)).length
 const dayShort = (d: string) => `${km(d.slice(8, 10))}/${km(d.slice(5, 7))}`
 
-// ---- Categories of this list: rename, recolour, add (up to MAX_CATS), remove one nobody is in.
-const catsOpen = ref(false)
+// ---- Categories of this list (their own tab): rename, recolour, add (up to MAX_CATS), remove one nobody is in.
 const band = (key: string) => bandOf(categories.value, key)
 const fallbackCat = computed(() => (categories.value.some((c) => c.key === 'participant') ? 'participant' : categories.value[0]?.key ?? 'participant'))
 const inUse = (key: string) => people.value.some((p) => p.category === key)
@@ -253,14 +254,14 @@ async function save() {
   const bad = (k: string, where: string) => { msg.value = { kind: 'bad', text: t('mt.cards.list.err.' + k) }; void pick(where); return false }
   if (!title.value.trim()) return bad('title-required', 'info')
   if (people.value.some((p) => !p.name.trim())) return bad('name-required', 'people')
-  if (!catsOk.value) { catsOpen.value = true; return bad('cat-name', 'info') }
+  if (!catsOk.value) return bad('cat-name', 'cats')
   if (endDate.value && (!date.value || endDate.value < date.value)) return bad('end-bad', 'info')
   if (endDate.value && daysOf(date.value, endDate.value).length > MAX_DAYS) return bad('too-long', 'info')
   busy.value = 'save'
   msg.value = null
   try {
     if (endDate.value === date.value) endDate.value = ''
-    const r = await saveList(id.value, meeting.value, { title: title.value, place: place.value, date: date.value, endDate: endDate.value, time: time.value, categories: categories.value, show: show.value, people: people.value })
+    const r = await saveList(id.value, meeting.value, { title: title.value, place: place.value, date: date.value, endDate: endDate.value, time: time.value, categories: categories.value, show: show.value, ink: ink.value, people: people.value })
     const codes = new Map(r.people.map((p) => [p.key, p.code]))
     people.value = people.value.filter((p) => codes.has(p.key)).map((p) => ({ ...p, code: codes.get(p.key)! }))
     saved.value = true
@@ -388,7 +389,7 @@ async function downloadCards() {
     for (const p of chosen.value) {
       if (!qrOf(p)) continue
       const q = QUALITY[quality.value]
-      const b = await cardPng({ size: size.value, bg: bgImg, qr: await qrAt(p, Math.round((SIZES[size.value].qr / 25.4) * q.dpi)), p, band: band(p.category), title: title.value, date: dateText.value, time: timeText.value, room: place.value, show: show.value, dpi: q.dpi })
+      const b = await cardPng({ size: size.value, bg: bgImg, qr: await qrAt(p, Math.round((SIZES[size.value].qr / 25.4) * q.dpi)), p, band: band(p.category), title: title.value, date: dateText.value, time: timeText.value, room: place.value, show: show.value, dpi: q.dpi, ink: ink.value })
       files.push({ name: nameOf('កាត', p), data: new Uint8Array(await b.arrayBuffer()) })
     }
     const z = SIZES[size.value]
@@ -429,41 +430,26 @@ async function downloadAll() {
       <section v-show="tab === 'info'" class="card col panel no-print">
         <h2 class="h2">{{ t('mt.cards.list.tabs.info') }}</h2>
         <p v-if="meeting" class="note">{{ t('mt.cards.list.fromMeeting') }}</p>
-        <div class="fields">
-          <label class="field wide"><span class="lab">{{ t('mt.cards.list.title') }}<small class="count" :class="{ near: title.length > TITLE_MAX - 20 }">{{ n(title.length) }} / {{ n(TITLE_MAX) }}</small></span><textarea v-model="title" class="input title-in" rows="2" :maxlength="TITLE_MAX" @keydown.enter="lineLimit"></textarea><small class="note">{{ t('mt.cards.list.titleNote') }}</small></label>
-          <label class="field"><span>{{ t('mt.cards.list.date') }}</span><input v-model="date" type="date" class="input" /></label>
-          <label class="field"><span>{{ t('mt.cards.list.endDate') }}</span><input v-model="endDate" type="date" class="input" :min="date" :disabled="!date" /></label>
-          <label class="field"><span>{{ t('mt.cards.list.time') }}</span><input v-model="time" class="input" maxlength="40" placeholder="08:00–11:00" /></label>
-          <label class="field wide"><span>{{ t('mt.cards.list.place') }}</span><input v-model="place" class="input" maxlength="120" /></label>
+        <div class="info">
+          <div class="col info-main">
+            <div class="fields">
+              <label class="field wide"><span class="lab">{{ t('mt.cards.list.title') }}<small class="count" :class="{ near: title.length > TITLE_MAX - 20 }">{{ n(title.length) }} / {{ n(TITLE_MAX) }}</small></span><textarea v-model="title" class="input title-in" rows="4" :maxlength="TITLE_MAX" @keydown.enter="lineLimit"></textarea><small class="note">{{ t('mt.cards.list.titleNote') }}</small></label>
+              <label class="field"><span>{{ t('mt.cards.list.date') }}</span><input v-model="date" type="date" class="input" /></label>
+              <label class="field"><span>{{ t('mt.cards.list.endDate') }}</span><input v-model="endDate" type="date" class="input" :min="date" :disabled="!date" /></label>
+              <label class="field"><span>{{ t('mt.cards.list.time') }}</span><input v-model="time" class="input" maxlength="40" placeholder="08:00–11:00" /></label>
+              <label class="field wide"><span>{{ t('mt.cards.list.place') }}</span><input v-model="place" class="input" maxlength="120" /></label>
+            </div>
+            <p v-if="days.length > 1" class="note">{{ t('mt.cards.list.manyDays', { n: n(days.length) }) }}</p>
+          </div>
+          <!-- The card as it will print, changing as the details are typed. -->
+          <figure class="sample">
+            <BadgeCard :p="sample" :band="band(sample.category)" :qr="sampleQr" :size="size" :bg="bg" :title="title" :date="dateText" :time="timeText" :room="place" :show="show" :ink="ink" />
+            <figcaption>{{ t('mt.cards.list.preview') }}</figcaption>
+          </figure>
         </div>
-        <p v-if="days.length > 1" class="note">{{ t('mt.cards.list.manyDays', { n: n(days.length) }) }}</p>
-
       </section>
 
       <section v-show="tab === 'people'" class="card col panel no-print">
-        <!-- Categories and their colours -->
-        <div class="cats">
-          <button type="button" class="btn btn-ghost cats-h" :aria-expanded="catsOpen" @click="catsOpen = !catsOpen">
-            <span class="chips"><span v-for="c in categories" :key="c.key" class="chip" :style="{ background: c.bg, color: band(c.key).fg }">{{ c.km || '…' }}</span></span>
-            <span>{{ t('mt.cards.list.catsEdit') }}</span>
-          </button>
-          <div v-if="catsOpen" class="col cat-edit">
-            <p class="note">{{ t('mt.cards.list.catsNote') }}</p>
-            <div v-for="c in categories" :key="c.key" class="cat-row">
-              <input v-model="c.bg" type="color" class="swatch" :aria-label="t('mt.cards.list.catColour', { c: c.km })" />
-              <input v-model="c.km" class="input" maxlength="40" :placeholder="t('mt.cards.list.catName')" :aria-label="t('mt.cards.list.catName')" />
-              <span class="prev" :style="{ background: c.bg, color: band(c.key).fg }">{{ c.km || '…' }}</span>
-              <button type="button" class="btn btn-ghost sm x" :disabled="inUse(c.key) || categories.length <= 1" :title="inUse(c.key) ? t('mt.cards.list.catInUse') : ''" :aria-label="t('mt.cards.list.remove', { name: c.km })" @click="removeCat(c.key)">
-                <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
-              </button>
-            </div>
-            <div class="bar">
-              <button type="button" class="btn btn-ghost" :disabled="categories.length >= MAX_CATS" @click="addCat">{{ t('mt.cards.list.catAdd') }}</button>
-              <button type="button" class="btn btn-ghost" @click="resetCats">{{ t('mt.cards.list.catReset') }}</button>
-            </div>
-          </div>
-        </div>
-
         <div class="bar">
           <h2 class="h2 grow">{{ t('mt.cards.list.people', { n: n(people.length) }) }}</h2>
           <button v-if="meeting" type="button" class="btn btn-ghost" :disabled="!!busy" @click="refreshFromMeeting">{{ t('mt.cards.list.refresh') }}</button>
@@ -520,6 +506,24 @@ async function downloadAll() {
             </template>
           </li>
         </ul>
+      </section>
+
+      <!-- Categories and their colours: their own tab. -->
+      <section v-show="tab === 'cats'" class="card col panel no-print">
+        <h2 class="h2">{{ t('mt.cards.list.tabs.cats') }}</h2>
+        <p class="note">{{ t('mt.cards.list.catsNote') }}</p>
+        <div v-for="c in categories" :key="c.key" class="cat-row">
+          <input v-model="c.bg" type="color" class="swatch" :aria-label="t('mt.cards.list.catColour', { c: c.km })" />
+          <input v-model="c.km" class="input" maxlength="40" :placeholder="t('mt.cards.list.catName')" :aria-label="t('mt.cards.list.catName')" />
+          <span class="prev" :style="{ background: c.bg, color: band(c.key).fg }">{{ c.km || '…' }}</span>
+          <button type="button" class="btn btn-ghost sm x" :disabled="inUse(c.key) || categories.length <= 1" :title="inUse(c.key) ? t('mt.cards.list.catInUse') : ''" :aria-label="t('mt.cards.list.remove', { name: c.km })" @click="removeCat(c.key)">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
+          </button>
+        </div>
+        <div class="bar">
+          <button type="button" class="btn btn-ghost" :disabled="categories.length >= MAX_CATS" @click="addCat">{{ t('mt.cards.list.catAdd') }}</button>
+          <button type="button" class="btn btn-ghost" @click="resetCats">{{ t('mt.cards.list.catReset') }}</button>
+        </div>
       </section>
 
       <!-- Attendance: a list on its own is scanned with its own roster; a meeting's list uses the meeting's scanner. -->
@@ -580,9 +584,17 @@ async function downloadAll() {
             <legend>{{ t('mt.cards.list.showH') }}</legend>
             <label v-for="k in SHOW_KEYS" :key="k" class="tick"><input v-model="show[k]" type="checkbox" /> {{ t('mt.cards.list.show.' + k) }}</label>
           </fieldset>
+          <!-- Text colour: one colour for every line on the card (the category band keeps its own). -->
+          <fieldset class="show ink">
+            <legend>{{ t('mt.cards.list.inkH') }}</legend>
+            <button type="button" class="ink-pick std" :aria-pressed="!ink" @click="ink = ''">{{ t('mt.cards.list.inkStd') }}</button>
+            <button v-for="c in INKS" :key="c" type="button" class="ink-pick dot" :style="{ background: c }" :aria-pressed="ink === c" :aria-label="t('mt.cards.list.inkName.' + c.slice(1))" :title="t('mt.cards.list.inkName.' + c.slice(1))" @click="ink = c"></button>
+            <label class="tick"><input :value="ink || '#000000'" type="color" class="swatch" :aria-label="t('mt.cards.list.inkOther')" @input="ink = ($event.target as HTMLInputElement).value.toUpperCase()" /> {{ t('mt.cards.list.inkOther') }}</label>
+            <p class="note wide">{{ t('mt.cards.list.inkNote') }}</p>
+          </fieldset>
           <div class="tpl">
             <figure class="sample">
-              <BadgeCard :p="sample" :band="band(sample.category)" :qr="sampleQr" :size="size" :bg="bg" :title="title" :date="dateText" :time="timeText" :room="place" :show="show" />
+              <BadgeCard :p="sample" :band="band(sample.category)" :qr="sampleQr" :size="size" :bg="bg" :title="title" :date="dateText" :time="timeText" :room="place" :show="show" :ink="ink" />
               <figcaption>{{ t('mt.cards.tpl.sample') }}</figcaption>
             </figure>
             <div class="col tpl-text">
@@ -620,7 +632,7 @@ async function downloadAll() {
       <div v-show="tab === 'design'" class="sheets">
         <div v-for="(page, i) in sheets" :key="kind + i" class="sheet" :class="mode" :style="sheetStyle">
           <template v-if="mode === 'cards'">
-            <BadgeCard v-for="p in page" :key="p.key" :p="p" :band="band(p.category)" :qr="qrOf(p)" :size="size" :bg="bg" :title="title" :date="dateText" :time="timeText" :room="place" :show="show" />
+            <BadgeCard v-for="p in page" :key="p.key" :p="p" :band="band(p.category)" :qr="qrOf(p)" :size="size" :bg="bg" :title="title" :date="dateText" :time="timeText" :room="place" :show="show" :ink="ink" />
           </template>
           <template v-else>
             <article v-for="p in page" :key="p.key" class="label">
@@ -663,6 +675,13 @@ async function downloadAll() {
 .note { margin: 0; font-size: 14px; color: var(--muted); line-height: 1.7; }
 .bad { margin: 0; color: #A61B1B; font-weight: 600; }
 .good { margin: 0; color: #0B6E4F; font-weight: 600; }
+.info { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
+.info-main { flex: 1 1 320px; min-width: 0; gap: 10px; }
+.ink { align-items: center; gap: 8px 10px; }
+.ink-pick { min-height: 44px; min-width: 44px; border: 1px solid var(--line, #CBD2DC); border-radius: 10px; background: #FFFFFF; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; padding: 0 12px; }
+.ink-pick.dot { padding: 0; border-radius: 50%; width: 36px; min-width: 36px; height: 36px; min-height: 36px; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.15); }
+.ink-pick[aria-pressed='true'] { outline: 3px solid #1B2A8C; outline-offset: 2px; }
+.note.wide { flex-basis: 100%; }
 .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
 .field { display: flex; flex-direction: column; gap: 4px; font-size: 14px; font-weight: 600; }
 .field.wide { grid-column: 1 / -1; }
@@ -721,15 +740,13 @@ async function downloadAll() {
 .show legend { font-size: 14px; font-weight: 600; padding: 0 4px; }
 .tick { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; font-size: 14px; cursor: pointer; }
 .tick input { width: 18px; height: 18px; }
+.tick input.swatch { width: 48px; height: 40px; }
 .lab { display: flex; justify-content: space-between; gap: 8px; }
 .count { font-weight: 500; color: var(--muted); }
 .count.near { color: #A65015; font-weight: 700; }
 .no { min-width: 22px; text-align: right; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
-.cats { border: 1px solid var(--line, #E3E6EC); border-radius: 12px; }
-.cats-h { width: 100%; justify-content: space-between; gap: 10px; min-height: 48px; border: 0; text-align: left; flex-wrap: wrap; }
 .chips { display: flex; flex-wrap: wrap; gap: 4px; }
 .chip { padding: 2px 8px; border-radius: 6px; font-size: 12.5px; font-weight: 700; }
-.cat-edit { gap: 8px; padding: 0 12px 12px; }
 .cat-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .cat-row .input { flex: 1 1 180px; min-height: 44px; }
 .swatch { width: 48px; height: 44px; padding: 2px; border: 1px solid var(--line, #E3E6EC); border-radius: 10px; background: #FFFFFF; cursor: pointer; }

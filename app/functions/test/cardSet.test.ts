@@ -63,6 +63,12 @@ describe('Attendee card lists (issue #35)', () => {
     expect(cleanShow({ title: false, logo: false, junk: false, date: 'no' })).toMatchObject({ title: false, logo: false, date: true, hint: true })
     expect(Object.keys(cleanShow({ junk: true }))).toEqual([...SHOW_KEYS])
   })
+  it('keeps a text colour only when it is a "#RRGGBB" colour, else the standard', () => {
+    expect(cleanCardSet({ title: 'x' }).ink).toBe('')
+    expect(cleanCardSet({ title: 'x', ink: '#ffffff' }).ink).toBe('#FFFFFF')
+    expect(cleanCardSet({ title: 'x', ink: 'red' }).ink).toBe('')
+    expect(cleanCardSet({ title: 'x', ink: '#FFF' }).ink).toBe('')
+  })
   it('keeps the line breaks typed into the title, at most 4 lines', () => {
     expect(titleText('សិក្ខាសាលា \r\n\n  ផ្សព្វផ្សាយ   លទ្ធផល\nជំរឿន\nបន្ថែម\nលើស', 200)).toBe('សិក្ខាសាលា\nផ្សព្វផ្សាយ លទ្ធផល\nជំរឿន\nបន្ថែម')
     expect(cleanCardSet({ title: 'ក\nខ' }).title).toBe('ក\nខ')

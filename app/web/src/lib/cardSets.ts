@@ -6,8 +6,8 @@ import { db } from './firebase'
 import { RANK_KM } from './i18n'
 import { call, dayOf } from './booking'
 
-export interface CardSet { title: string; place: string; date: string; endDate?: string; time: string; categories?: Cat[]; show?: Show; people: SetPerson[]; bookingId: string | null; editors: string[]; updatedAt?: number }
-export type ListFields = Pick<CardSet, 'title' | 'place' | 'date' | 'time' | 'people'> & { endDate: string; categories: Cat[]; show: Show }
+export interface CardSet { title: string; place: string; date: string; endDate?: string; time: string; categories?: Cat[]; show?: Show; ink?: string; people: SetPerson[]; bookingId: string | null; editors: string[]; updatedAt?: number }
+export type ListFields = Pick<CardSet, 'title' | 'place' | 'date' | 'time' | 'people'> & { endDate: string; categories: Cat[]; show: Show; ink: string }
 export { datesLine, daysOf, MAX_DAYS } from './cards'
 
 export const newListId = () => 'cs_' + newCode()
@@ -49,7 +49,7 @@ export function listFromRoster(r: Roster): CardSet {
 export const meetingPeople = (r: Roster) => fromRoster(r, rankKm)
 
 export function saveList(id: string, meeting: string | null, s: ListFields) {
-  return call<{ id: string; people: SetPerson[] }>('saveCardSet', { ...(meeting ? { meeting } : { id }), title: s.title, place: s.place, date: s.date, endDate: s.endDate, time: s.time, categories: s.categories, show: s.show, people: s.people })
+  return call<{ id: string; people: SetPerson[] }>('saveCardSet', { ...(meeting ? { meeting } : { id }), title: s.title, place: s.place, date: s.date, endDate: s.endDate, time: s.time, categories: s.categories, show: s.show, ink: s.ink, people: s.people })
 }
 
 export const deleteList = (id: string) => call<{ removed: boolean }>('deleteCardSet', { id })

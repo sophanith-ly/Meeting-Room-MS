@@ -28,7 +28,9 @@ const CODE = /^[A-Za-z0-9_-]{8,40}$/
 const KEY = /^[ugm]:[A-Za-z0-9_-]{1,64}$/
 
 export interface SetPerson { key: string; name: string; position: string; category: string; code: string }
-export interface CardSetIn { title: string; place: string; date: string; endDate: string; time: string; categories: Cat[]; show: Show; people: SetPerson[] }
+export interface CardSetIn { title: string; place: string; date: string; endDate: string; time: string; categories: Cat[]; show: Show; ink: string; people: SetPerson[] }
+/** The card's text colour ("#RRGGBB"), or "" for the standard black and greys. */
+export const cleanInk = (v: unknown) => (typeof v === 'string' && HEX.test(v) ? v.toUpperCase() : '')
 
 /** The title keeps its line breaks (at most 4 lines; blank lines dropped), so it breaks on the card where the organiser chose. */
 export const titleText = (v: unknown, max: number) => (typeof v === 'string' ? v.split(/\r?\n/).map((l) => l.replace(/\s+/g, ' ').trim()).filter(Boolean).slice(0, 4).join('\n').slice(0, max) : '')
@@ -63,7 +65,7 @@ export function cleanCardSet(d: unknown): CardSetIn {
   })
   const date = str(o.date, 10)
   const endDate = str(o.endDate, 10)
-  return { title: titleText(o.title, 200), place: str(o.place, 120), date, endDate: endDate === date ? '' : endDate, time: str(o.time, 40), categories, show: cleanShow(o.show), people }
+  return { title: titleText(o.title, 200), place: str(o.place, 120), date, endDate: endDate === date ? '' : endDate, time: str(o.time, 40), categories, show: cleanShow(o.show), ink: cleanInk(o.ink), people }
 }
 
 const DAY = 86400000
