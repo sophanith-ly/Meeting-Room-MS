@@ -1,7 +1,7 @@
 // Telegram notices, commands, daily schedules and 30-minute reminders (issue #12), against the emulators.
 // In the emulator the bot token is "dev": messages land in _telegramOutbox instead of Telegram.
 import { initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing'
-import { collection, doc, getDocs, setDoc, Timestamp } from 'firebase/firestore'
+import { collection, doc, getDoc, getDocs, setDoc, Timestamp } from 'firebase/firestore'
 import { createRequire } from 'node:module'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 
@@ -52,10 +52,11 @@ beforeAll(async () => {
   env = await initializeTestEnvironment({ projectId: 'demo-nis', firestore: { host: '127.0.0.1', port: 8080 } })
   await env.clearFirestore()
   await admin(async (db) => {
-    await setDoc(doc(db, 'users/u-a'), { name: 'សុខា', rank: 'head', telegramChatId: 1001, perms: { can_book: true } })
-    await setDoc(doc(db, 'users/u-b'), { name: 'ដារ៉ា', rank: 'staff', telegramChatId: 1002 })
+    await setDoc(doc(db, 'users/u-a'), { name: 'សុខា', rank: 'head', telegramChatId: 1001, telegramUserId: 1001, perms: { can_book: true } })
+    await setDoc(doc(db, 'users/u-b'), { name: 'ដារ៉ា', rank: 'staff', telegramChatId: 1002, telegramUserId: 1002 })
     await setDoc(doc(db, 'users/u-c'), { name: 'គ្មាន Telegram', rank: 'staff' })
     await setDoc(doc(db, 'users/u-mute'), { name: 'បិទសារ', rank: 'staff', telegramChatId: 1004, telegramMute: true })
+    await setDoc(doc(db, 'users/u-appr'), { name: 'អ្នកអនុម័ត', rank: 'ddg', telegramChatId: 1003, telegramUserId: 1003, perms: { can_approve: true } })
     await setDoc(doc(db, 'rooms/r1'), { name: 'មេគង្គ', mapUrl: 'https://maps.app.goo.gl/nis' })
   })
   // Tomorrow: an open meeting both are on (u-b declined), a confidential one for u-a, a pending one, and a personal entry.
@@ -70,6 +71,7 @@ beforeAll(async () => {
   // Starting in 27 minutes, online too.
   await meeting('R1', { start: NOW + 27 * 60e3, end: NOW + 87 * 60e3, title: 'ប្រជុំបន្ទាន់', people: ['u-a', 'u-b', 'u-c', 'u-mute'], link: 'https://zoom.us/j/1' })
   await invite('R1', 'u-b', NOW + 27 * 60e3, 'yes')
+  await waitFor(1003) // the pending booking T3 has gone to the approver; beforeEach clears it
 })
 afterAll(() => env.cleanup())
 beforeEach(clearOutbox)
@@ -133,5 +135,80 @@ describe('Telegram for everyone (issue #12)', () => {
     await invite('R2', 'u-b', NOW + 3 * 3600e3, 'del')
     await runReminders(NOW + 3 * 3600e3 + 60e3)
     expect((await outbox()).map((x) => x.chatId)).toEqual([1001])
+  })
+})
+
+// ---- Buttons (issue #13) ----
+type Out = { method: string; chatId: number | null; messageId: number | null; text: string | null; replyMarkup: string | null }
+const all = async () => (await outbox()) as unknown as Out[]
+const press = (tgUser: number, data: string, text = 'សារដើម', messageId = 77) => fetch(WEBHOOK, {
+  method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Telegram-Bot-Api-Secret-Token': 'dev-secret' },
+  body: JSON.stringify({ callback_query: { id: 'cb' + Math.random(), from: { id: tgUser }, data, message: { chat: { id: tgUser }, message_id: messageId, text } } }),
+})
+const get = (path: string) => admin(async (db) => (await getDoc(doc(db, path))).data() ?? {})
+const answered = async () => (await all()).filter((m) => m.method === 'answerCallbackQuery').map((m) => m.text)
+const waitUntil = async (f: () => Promise<boolean>) => { for (let i = 0; i < 40 && !(await f()); i++) await new Promise((r) => setTimeout(r, 250)) }
+
+describe('Telegram buttons (issue #13)', () => {
+  it('an invitation notice carries Join / Not join buttons', async () => {
+    await admin((db) => setDoc(doc(db, 'notifications/b1'), { uid: 'u-b', kind: 'invited', bookingId: 'T1', data: { title: 'ប្រជុំ CPI' }, read: false }))
+    const [m] = await waitFor(1002)
+    const rows = JSON.parse(m.replyMarkup as unknown as string).inline_keyboard
+    expect(rows[0]).toEqual([{ text: 'ចូលរួម', callback_data: 'inv:y:T1' }, { text: 'មិនចូលរួម', callback_data: 'inv:n:T1' }])
+  })
+
+  it('Join answers the invitation at once, tells the organiser, and marks the message', async () => {
+    await press(1002, 'inv:y:T1', '🔔 អ្នកត្រូវបានអញ្ជើញ')
+    expect((await get('invites/T1_u-b')).reply).toBe('yes')
+    expect(await answered()).toEqual(['✅ បានឆ្លើយ៖ ចូលរួម'])
+    const edit = (await all()).find((m) => m.method === 'editMessageText')!
+    expect(edit).toMatchObject({ chatId: 1002, messageId: 77, text: '🔔 អ្នកត្រូវបានអញ្ជើញ\n\n✅ បានឆ្លើយ៖ ចូលរួម' })
+    const n = await admin(async (db) => (await getDocs(collection(db, 'notifications'))).docs.map((d) => d.data()).filter((x) => x.kind === 'invite-reply'))
+    expect(n.map((x) => x.uid)).toEqual(['u-a'])
+  })
+
+  it('Not join asks for the reason, then saves it; /cancel gives up', async () => {
+    await press(1002, 'inv:n:T1')
+    expect((await all()).find((m) => m.method === 'sendMessage')).toMatchObject({ chatId: 1002, text: 'សូមសរសេរមូលហេតុដែលមិនចូលរួម (ឬ /cancel)។', replyMarkup: '{"force_reply":true}' })
+    expect((await get('invites/T1_u-b')).reply).toBe('yes') // nothing changes until the reason comes
+    await fetch(WEBHOOK, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Telegram-Bot-Api-Secret-Token': 'dev-secret' }, body: JSON.stringify({ message: { chat: { id: 1002 }, from: { id: 1002 }, text: 'ទៅចុះខេត្ត' } }) })
+    expect(await get('invites/T1_u-b')).toMatchObject({ reply: 'no', reason: 'ទៅចុះខេត្ត' })
+    expect((await all()).some((m) => m.text === '❌ បានឆ្លើយ៖ មិនចូលរួម — ទៅចុះខេត្ត')).toBe(true)
+    await clearOutbox()
+    await press(1002, 'inv:n:T1')
+    await tg(1002, '/cancel')
+    expect((await all()).some((m) => m.text === 'បានបោះបង់។')).toBe(true)
+    expect((await get('invites/T1_u-b')).reason).toBe('ទៅចុះខេត្ត')
+  })
+
+  it('a new request goes to approvers on Telegram, not to the person who booked', async () => {
+    await meeting('P1', { start: at(TOMORROW, '15:00'), end: at(TOMORROW, '16:00'), title: 'សំណើថ្មី', people: ['u-a'], status: 'pending' })
+    await waitUntil(async () => (await all()).length > 0)
+    const m = (await all()).filter((x) => x.method === 'sendMessage')
+    expect(m.map((x) => x.chatId)).toEqual([1003])
+    expect(m[0].text).toContain('📝 សំណើកក់បន្ទប់៖ «សំណើថ្មី»')
+    expect(JSON.parse(m[0].replyMarkup!).inline_keyboard[0].map((b: { callback_data: string }) => b.callback_data)).toEqual(['bk:y:P1', 'bk:n:P1'])
+  })
+
+  it('Approve uses the same checks as the app: only approvers, never twice', async () => {
+    await press(1002, 'bk:y:P1') // u-b is not an approver
+    await press(7777, 'bk:y:P1') // not linked
+    expect(await answered()).toEqual(['អ្នកមិនមានសិទ្ធិអនុម័តទេ។', 'សូមភ្ជាប់គណនី NIS របស់អ្នកជាមុនសិន។'])
+    expect((await get('bookings/P1')).status).toBe('pending')
+    await clearOutbox()
+    await press(1003, 'bk:y:P1')
+    expect(await get('bookings/P1')).toMatchObject({ status: 'approved', decidedBy: 'u-appr' })
+    await press(1003, 'bk:n:P1')
+    await clearOutbox()
+    await tg(1003, 'ខុស')
+    expect(await answered()).toEqual([])
+    expect((await all()).some((m) => m.text === 'សំណើនេះត្រូវបានសម្រេចរួចហើយ។')).toBe(true)
+  })
+
+  it('Reject asks for the reason, then rejects with it', async () => {
+    await meeting('P2', { start: at(TOMORROW, '16:00'), end: at(TOMORROW, '17:00'), title: 'សំណើទី២', people: ['u-a'], status: 'pending' })
+    await press(1003, 'bk:n:P2')
+    await tg(1003, 'បន្ទប់ត្រូវជួសជុល')
+    expect(await get('bookings/P2')).toMatchObject({ status: 'rejected', reason: 'បន្ទប់ត្រូវជួសជុល', decidedBy: 'u-appr' })
   })
 })
