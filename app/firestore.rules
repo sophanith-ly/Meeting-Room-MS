@@ -154,6 +154,20 @@ service cloud.firestore {
       allow update: if false;
     }
 
+    // Official letters (spec M3 §2): written only by Cloud Functions. Readers are the organisers and the signer,
+    // and everyone invited once it is sent. The verify record is public (number, date and signer only).
+    match /letters/{id} {
+      allow read: if signedIn() && request.auth.uid in resource.data.readers;
+      allow write: if false;
+    }
+    match /verify/{id} {
+      allow get: if true;
+      allow list, write: if false;
+    }
+    match /counters/{id} {
+      allow read, write: if false;
+    }
+
     match /notifications/{id} {
       allow read: if signedIn() && resource.data.uid == request.auth.uid;
       allow update: if signedIn() && resource.data.uid == request.auth.uid

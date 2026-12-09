@@ -132,6 +132,20 @@ describe('M1 rules', () => {
     await assertSucceeds(setDoc(doc(att, 'attendance/b1_2027-03-04_u6'), { ...rec('att1', 'u6'), method: 'hand' }))
     await assertSucceeds(deleteDoc(doc(att, 'attendance/b1_2027-03-04_u6')))
   })
+  it('letters: readers only, written by functions; verify records are public, one at a time', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'letters/b1'), { bookingId: 'b1', readers: ['sec', 'dg1'], status: 'waiting' })
+      await setDoc(doc(ctx.firestore(), 'verify/v1'), { ref: 'លេខ៖ ០០១ វ.ជ.ស', signerName: 'A', revoked: false })
+    })
+    await assertSucceeds(getDoc(doc(env.authenticatedContext('dg1').firestore(), 'letters/b1')))
+    await assertFails(getDoc(doc(env.authenticatedContext('u1').firestore(), 'letters/b1')))
+    await assertFails(setDoc(doc(env.authenticatedContext('sec').firestore(), 'letters/b1'), { bookingId: 'b1', readers: ['sec'], status: 'signed' }))
+    const anon = env.unauthenticatedContext().firestore()
+    await assertSucceeds(getDoc(doc(anon, 'verify/v1')))
+    await assertFails(getDocs(collection(anon, 'verify')))
+    await assertFails(setDoc(doc(env.authenticatedContext('admin1', { admin: true }).firestore(), 'verify/v2'), { ref: 'x' }))
+    await assertFails(getDoc(doc(env.authenticatedContext('admin1', { admin: true }).firestore(), 'counters/letters-2027')))
+  })
   it('notifications: own only, and only the read flag changes', async () => {
     await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), 'notifications/n1'), { uid: 'u1', kind: 'approved', read: false }))
     const u1 = env.authenticatedContext('u1').firestore()

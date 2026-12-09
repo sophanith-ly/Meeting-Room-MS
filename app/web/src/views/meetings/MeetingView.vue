@@ -336,6 +336,16 @@ watch([showQr, id, me], ([ok, bid, uid]) => {
   }, () => (myAtt.value = []))
 }, { immediate: true })
 onUnmounted(() => stopMyAtt?.())
+
+// ---- Official letter: organisers always; others once they can read it (the signer, or after it is sent).
+const hasLetter = ref(false)
+let stopLetter: (() => void) | null = null
+watch([id, me], ([bid, uid]) => {
+  stopLetter?.()
+  hasLetter.value = false
+  stopLetter = uid ? onSnapshot(doc(db, 'letters', bid), (s) => (hasLetter.value = s.exists()), () => (hasLetter.value = false)) : null
+}, { immediate: true })
+onUnmounted(() => stopLetter?.())
 const myToday = computed(() => myAtt.value.find((a) => a.day === dayOf(Date.now())) ?? null)
 const myLateMin = computed(() => {
   const a = myToday.value
@@ -385,6 +395,8 @@ async function sendReply() {
         </span>
       </div>
     </header>
+
+    <RouterLink v-if="isOrg || hasLetter" :to="`/meetings/${id}/letter`" class="btn btn-ghost self">{{ t('mt.lt.open') }}</RouterLink>
 
     <div class="tabs" role="tablist">
       <button v-for="x in tabs" :key="x" type="button" role="tab" :aria-selected="tab === x" @click="pick(x)">{{ t('mt.tabs.' + x) }}</button>

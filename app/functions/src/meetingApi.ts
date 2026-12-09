@@ -8,6 +8,7 @@ import { onDocumentWritten } from 'firebase-functions/v2/firestore'
 import { HttpsError as BaseError, onCall, type CallableRequest, type FunctionsErrorCode } from 'firebase-functions/v2/https'
 import { LIVE, type Slot } from './booking'
 import { rebuildRoster } from './attendanceApi'
+import { markLetterOutdated } from './letterApi'
 import { changesOf, cleanMeeting, isOrganiser, meetingErrors, REPLIES, type Role } from './meeting'
 
 class HttpsError extends BaseError {
@@ -216,6 +217,7 @@ export const syncInvites = onDocumentWritten('bookings/{id}', async (event) => {
   const after = event.data?.after.exists ? (event.data.after.data() as BookingDoc) : null
   if (!after) return
   const moved = !before || before.status !== after.status || JSON.stringify(before.slots) !== JSON.stringify(after.slots) || before.roomName !== after.roomName
+  if (before && before.status === 'approved' && after.status === 'approved' && changesOf(snap(before), snap(after)).length) await markLetterOutdated(id, after)
   const invites = await db().collection('invites').where('bookingId', '==', id).get()
   if (invites.empty) {
     if (moved && after.status === 'approved') await rebuildRoster(id)

@@ -1,0 +1,400 @@
+<script setup lang="ts">
+// Official invitation letter (design: design/canvas/build/docs.py; spec M3 §2).
+// The organiser prepares it and sends it for signature; the signer signs (the server gives the number); only then can
+// it be sent. "Print / PDF" uses the browser's print, so Khmer text is shaped by the browser exactly as on screen;
+// one A4 page per person, or a single shared page. The letter itself is always in Khmer.
+import { collection, doc, onSnapshot, query, where } from 'firebase/firestore'
+import QRCode from 'qrcode'
+import { computed, onUnmounted, reactive, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useRoute } from 'vue-router'
+import { qrText } from '../../lib/attendance'
+import { call, dayLabel, dayOf, hmOf, type Booking, type CallError } from '../../lib/booking'
+import { db } from '../../lib/firebase'
+import { num } from '../../lib/holidays'
+import { closing, dateLong, DEFAULT_TO, defaultBody, defaultSubject, hm, infoRows, positionKm, signerTitleOf, weekday, type Facts, type LetterDoc, type QrKind } from '../../lib/letter'
+import type { Details, Invite } from '../../lib/meeting'
+import { profile } from '../../lib/session'
+
+const { t, te, locale } = useI18n()
+const route = useRoute()
+const id = computed(() => String(route.params.id))
+const me = computed(() => profile.value?.uid ?? '')
+const n = (v: number) => num(v, locale.value)
+const errText = (e: unknown) => {
+  const k = (e as CallError).reason
+  return te('mt.lt.err.' + k) ? t('mt.lt.err.' + k) : te('mt.err.' + k) ? t('mt.err.' + k) : t('mt.err.unknown')
+}
+
+interface Staff { id: string; name: string; title?: string; rank: string; dept?: string | null; active?: boolean; perms?: Record<string, boolean> }
+const booking = ref<(Booking & { chairId?: string | null; chairName?: string | null; roomId?: string | null }) | null>(null)
+const details = ref<Details | null>(null)
+const letter = ref<LetterDoc | null | undefined>(undefined)
+const room = ref<{ floor?: string; mapUrl?: string } | null>(null)
+const invites = ref<Invite[]>([])
+const mine = ref<Invite | null>(null)
+const staff = ref<Staff[]>([])
+const depts = ref(new Map<string, string>())
+let stops: (() => void)[] = []
+let stopRoom: (() => void) | null = null
+let stopInv: (() => void) | null = null
+const quiet = () => undefined
+watch([id, me], ([bid, uid]) => {
+  stops.forEach((f) => f())
+  stops = []
+  if (!uid) return
+  stops.push(
+    onSnapshot(doc(db, 'bookings', bid), (s) => (booking.value = s.exists() ? ({ id: s.id, ...s.data() } as typeof booking.value) : null), quiet),
+    onSnapshot(doc(db, 'bookingDetails', bid), (s) => (details.value = (s.data() as Details) ?? null), quiet),
+    onSnapshot(doc(db, 'letters', bid), (s) => (letter.value = s.exists() ? (s.data() as LetterDoc) : null), () => (letter.value = null)),
+    onSnapshot(doc(db, 'invites', `${bid}_${uid}`), (s) => (mine.value = s.exists() ? ({ id: s.id, ...s.data() } as Invite) : null), () => (mine.value = null)),
+    onSnapshot(collection(db, 'users'), (s) => (staff.value = s.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Staff, 'id'>) })))),
+    onSnapshot(collection(db, 'departments'), (s) => (depts.value = new Map(s.docs.map((d) => [d.id, String(d.get('name') ?? '')]))), quiet),
+  )
+}, { immediate: true })
+watch(() => booking.value?.roomId, (rid) => {
+  stopRoom?.()
+  room.value = null
+  stopRoom = rid ? onSnapshot(doc(db, 'rooms', rid), (s) => (room.value = (s.data() as { floor?: string; mapUrl?: string } | undefined) ?? null), quiet) : null
+}, { immediate: true })
+const isOrg = computed(() => !!booking.value && (booking.value.bookedBy === me.value || booking.value.onBehalfOf === me.value))
+watch([isOrg, id], ([org, bid]) => {
+  stopInv?.()
+  invites.value = []
+  stopInv = org ? onSnapshot(query(collection(db, 'invites'), where('organisers', 'array-contains', me.value), where('bookingId', '==', bid)), (s) => (invites.value = s.docs.map((d) => ({ id: d.id, ...d.data() }) as Invite)), quiet) : null
+}, { immediate: true })
+onUnmounted(() => {
+  stops.forEach((f) => f())
+  stopRoom?.()
+  stopInv?.()
+})
+const isSigner = computed(() => !!letter.value && letter.value.signerUid === me.value)
+const staffById = computed(() => new Map(staff.value.map((s) => [s.id, s])))
+const signers = computed(() => staff.value.filter((s) => s.active !== false && (s.rank === 'dg' || s.rank === 'ddg' || s.perms?.can_sign)))
+const deptName = (s?: Staff) => depts.value.get(s?.dept ?? '') ?? ''
+const position = (s?: Staff) => (s ? positionKm(s.rank, deptName(s)) : '')
+
+// ---- What the letter says. Once signed it shows what the signer signed, not today's meeting data.
+const liveFacts = computed<Facts | null>(() => {
+  const b = booking.value
+  if (!b) return null
+  const d = details.value
+  const chair = b.chairId ? staffById.value.get(b.chairId) : undefined
+  return {
+    title: d?.title ?? b.title ?? '', slots: b.slots, roomName: b.roomName ?? null, roomFloor: room.value?.floor ?? null, mapUrl: room.value?.mapUrl || null,
+    platform: d?.platform ?? '', link: d?.link ?? '', address: d?.address ?? '', dress: d?.dress ?? '', chairName: b.chairName ?? null, chairTitle: chair?.title ?? null,
+  }
+})
+const signed = computed(() => letter.value?.status === 'signed')
+const facts = computed(() => (signed.value && letter.value?.facts ? letter.value.facts : liveFacts.value))
+
+// ---- The organiser's form.
+const form = reactive({ mode: 'per' as 'per' | 'one', qr: { att: true, map: false, online: false, verify: true } as Record<QrKind, boolean>, signerUid: '', subject: '', to: DEFAULT_TO, body: '' })
+let filled = false
+watch([letter, liveFacts, details], () => {
+  if (filled || letter.value === undefined || !liveFacts.value) return
+  const l = letter.value
+  const f = liveFacts.value
+  const chair = [f.chairTitle, f.chairName].filter(Boolean).join(' ')
+  Object.assign(form, l
+    ? { mode: l.mode, qr: { ...l.qr }, signerUid: l.signerUid, subject: l.subject, to: l.to || DEFAULT_TO, body: l.body }
+    : { subject: defaultSubject(f.title), body: defaultBody(f.title, chair, details.value?.purpose ?? ''), qr: { att: true, map: !!f.mapUrl, online: /^https?:\/\//.test(f.link), verify: true } })
+  filled = true
+}, { immediate: true })
+const shown = computed(() => (isOrg.value ? form : letter.value ?? form))
+const canQr = (k: QrKind) => (k === 'att' ? shown.value.mode === 'per' : k === 'map' ? !!facts.value?.mapUrl : k === 'online' ? /^https?:\/\//.test(facts.value?.link ?? '') : true)
+const qrOffHint = (k: QrKind) => t('mt.lt.qrHint.' + (k === 'att' ? 'attOff' : k === 'map' ? 'mapOff' : 'onlineOff'))
+
+// ---- Recipients: everyone invited (and guests) for the organiser; yourself for an invitee; a sample for the signer.
+interface Page { key: string; short: string; to: string; honour: string; code: string | null; guest: boolean }
+const pages = computed<Page[]>(() => {
+  if (shown.value.mode === 'one') return [{ key: 'one', short: t('mt.lt.modes.one'), to: shown.value.to, honour: 'ឯកឧត្តម លោកជំទាវ លោក លោកស្រី', code: null, guest: false }]
+  const staffPage = (i: Invite): Page => {
+    const s = staffById.value.get(i.uid)
+    return { key: i.uid, short: i.name, to: [s?.title, i.name, position(s)].filter(Boolean).join(' '), honour: s?.title ?? '', code: i.code ?? null, guest: false }
+  }
+  if (isOrg.value) {
+    const people = invites.value.filter((i) => !i.cancelled && i.reply !== 'del').map(staffPage)
+    const guests = (details.value?.guests ?? []).map((g, gi) => ({ key: 'g' + gi, short: `${g.name} (${t('mt.lt.guest')})`, to: [g.name, g.org].filter(Boolean).join(', '), honour: '', code: null, guest: true }))
+    return [...people, ...guests]
+  }
+  if (mine.value && mine.value.reply !== 'del' && !mine.value.cancelled) return [staffPage(mine.value)]
+  return [{ key: 'sample', short: '…', to: '……………………………………', honour: '', code: null, guest: false }]
+})
+const sel = ref('')
+const page = computed(() => pages.value.find((p) => p.key === sel.value) ?? pages.value[0])
+const extraLine = (p: Page) =>
+  shown.value.mode === 'one' ? 'សូមបង្ហាញ QR ផ្ទាល់ខ្លួនក្នុងកម្មវិធី NIS ពេលមកដល់ ដើម្បីចុះវត្តមាន។'
+    : p.guest ? `សូមបង្ហាញលិខិតនេះ ដល់ប៉ុស្តិ៍សន្តិសុខ និងអ្នកចុះវត្តមាន ពេលមកដល់។${shown.value.qr.map && canQr('map') ? ' សូមស្កេន QR ផែនទី ដើម្បីមើលទីតាំង។' : ''}`
+      : shown.value.qr.att ? 'សូមស្កេន QR ផ្ទាល់ខ្លួនខាងក្រោម ឬក្នុងកម្មវិធី NIS ពេលមកដល់ ដើម្បីចុះវត្តមាន។' : 'សូមបង្ហាញ QR ផ្ទាល់ខ្លួនក្នុងកម្មវិធី NIS ពេលមកដល់ ដើម្បីចុះវត្តមាន។'
+
+// ---- QR images, made on the device.
+const qrCache = reactive(new Map<string, string>())
+const qrImg = (text: string) => {
+  if (!qrCache.has(text)) {
+    qrCache.set(text, '')
+    void QRCode.toDataURL(text, { width: 240, margin: 1, errorCorrectionLevel: 'M' }).then((u) => qrCache.set(text, u))
+  }
+  return qrCache.get(text) ?? ''
+}
+const verifyUrl = computed(() => (letter.value?.verifyId ? `${location.origin}/v/${letter.value.verifyId}` : ''))
+function qrsFor(p: Page) {
+  const q = shown.value.qr
+  const f = facts.value
+  const out: { label: string; cap: string; src: string }[] = []
+  if (q.att && shown.value.mode === 'per' && p.code) out.push({ label: 'QR វត្តមាន', cap: p.short, src: qrImg(qrText(id.value, p.code)) })
+  if (q.map && f?.mapUrl) out.push({ label: 'QR ផែនទី', cap: f.roomName ?? '', src: qrImg(f.mapUrl) })
+  if (q.online && f && /^https?:\/\//.test(f.link)) out.push({ label: 'QR អនឡាញ', cap: f.platform, src: qrImg(f.link) })
+  if (q.verify && verifyUrl.value) out.push({ label: 'QR ផ្ទៀងផ្ទាត់', cap: letter.value?.ref ?? '', src: qrImg(verifyUrl.value) })
+  return out
+}
+const refLine = computed(() => letter.value?.ref ?? 'លេខ៖ .......... វ.ជ.ស')
+const signerTitle = computed(() => {
+  if (signed.value && letter.value?.signerTitle) return letter.value.signerTitle
+  const s = staffById.value.get(shown.value.signerUid)
+  if (!s) return ['……………………']
+  return signerTitleOf(s.rank, deptName(s))
+})
+const signerName = computed(() => (signed.value ? letter.value!.signerName : staffById.value.get(shown.value.signerUid)?.name ?? ''))
+const sigText = computed(() => (signed.value ? `ចុះហត្ថលេខាតាមប្រព័ន្ធ · ${dateLong(letter.value!.signedAt!, false).replace('ថ្ងៃទី', '')} ${hm(letter.value!.signedAt!)}` : 'រង់ចាំហត្ថលេខា'))
+const placeDate = computed(() => `រាជធានីភ្នំពេញ ${dateLong(letter.value?.signedAt ?? Date.now(), false)}`)
+const lunarLine = computed(() => `ថ្ងៃ${weekday(letter.value?.signedAt ?? Date.now())} .......... ខែ.......... ឆ្នាំ.......... ព.ស. ..........`)
+const rows = computed(() => (facts.value ? infoRows(facts.value) : []))
+
+// ---- Actions.
+const busy = ref('')
+const msg = ref<{ ok: boolean; text: string } | null>(null)
+async function run(name: string, fn: () => Promise<string>) {
+  busy.value = name
+  msg.value = null
+  try {
+    msg.value = { ok: true, text: await fn() }
+  } catch (e) {
+    msg.value = { ok: false, text: errText(e) }
+  } finally {
+    busy.value = ''
+  }
+}
+const save = (ask: boolean) => run(ask ? 'ask' : 'save', async () => {
+  const r = await call<{ revoked: string | null }>('saveLetter', { id: id.value, ...form, qr: { ...form.qr }, ask })
+  const who = staffById.value.get(form.signerUid)?.name ?? ''
+  return [r.revoked ? t('mt.lt.revoked', { ref: r.revoked }) : '', ask ? t('mt.lt.asked', { name: who }) : t('mt.lt.saved')].filter(Boolean).join(' ')
+})
+const sign = () => run('sign', async () => t('mt.lt.signedMsg', { ref: (await call<{ ref: string }>('signLetter', { id: id.value })).ref }))
+const send = () => run('send', async () => t('mt.lt.sentMsg', { n: n((await call<{ sent: number }>('sendLetter', { id: id.value })).sent) }))
+const canSend = computed(() => signed.value && !letter.value?.outdated && booking.value?.status === 'approved')
+const stamp = (ms: number) => `${dayLabel(dayOf(ms), locale.value, false)} ${hmOf(ms)}`
+const status = computed(() => {
+  const l = letter.value
+  const st = l?.status ?? 'draft'
+  return [
+    { ok: true, k: t('mt.lt.st.made'), v: t('mt.lt.st.madeV') },
+    st === 'signed' ? { ok: true, k: t('mt.lt.st.signed'), v: t('mt.lt.st.signedV', { name: l!.signerName, when: stamp(l!.signedAt!) }) }
+      : st === 'waiting' ? { ok: false, warn: true, k: t('mt.lt.st.waiting'), v: t('mt.lt.st.waitingV', { name: l!.signerName }) }
+        : { ok: false, k: t('mt.lt.st.draft'), v: t('mt.lt.st.draftV') },
+    { ok: st === 'signed', k: t('mt.lt.st.num'), v: l?.ref ?? t('mt.lt.st.numWait') },
+    { ok: !!l?.sentAt, k: t('mt.lt.st.sent'), v: l?.sentAt ? t('mt.lt.st.sentV', { n: n(l.sentTo ?? 0), when: stamp(l.sentAt) }) : t('mt.lt.st.notSent') },
+  ]
+})
+const print = () => window.print()
+</script>
+
+<template>
+  <RouterLink :to="`/meetings/${id}`" class="back no-print">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>{{ t('mt.back') }}
+  </RouterLink>
+
+  <p v-if="letter === undefined || !booking" class="note no-print">{{ t('mt.scan.loading') }}</p>
+  <section v-else-if="!isOrg && !letter" class="card no-print"><p class="muted">{{ mine ? t('mt.lt.none') : t('mt.lt.noAccess') }}</p></section>
+
+  <template v-else>
+    <header class="bar no-print">
+      <h1 class="page-title grow">{{ t('mt.lt.h') }}</h1>
+      <button type="button" class="btn btn-primary" @click="print">{{ pages.length > 1 ? t('mt.lt.printN', { n: n(pages.length) }) : t('mt.lt.print') }}</button>
+    </header>
+    <p v-if="msg" class="banner no-print" :class="msg.ok ? 'banner-ok' : 'banner-err'" role="status">{{ msg.text }}</p>
+    <p v-if="letter?.outdated" class="banner banner-warn no-print" role="alert">{{ t('mt.lt.outdated') }}</p>
+
+    <div class="wrap no-print">
+      <div class="paper-col">
+        <div v-if="pages.length > 1" class="who">
+          <span class="note">{{ t('mt.lt.preview') }}</span>
+          <div class="pills">
+            <button v-for="p in pages" :key="p.key" type="button" class="pill" :aria-pressed="page.key === p.key" @click="sel = p.key">{{ p.short }}</button>
+          </div>
+        </div>
+        <p v-if="page.key === 'sample'" class="note">{{ t('mt.lt.sample') }}</p>
+        <!-- Screen preview: the page chosen above. -->
+        <article class="paper" :aria-label="t('mt.lt.h')">
+          <div class="kingdom"><span class="moul">ព្រះរាជាណាចក្រកម្ពុជា</span><span class="moul sm">ជាតិ សាសនា ព្រះមហាក្សត្រ</span><span class="orn" aria-hidden="true">❧❧❧</span></div>
+          <div class="org"><img src="/nis-logo.jpg" alt="Logo វិទ្យាស្ថានជាតិស្ថិតិ" class="logo" /><span class="moul sm">ក្រសួងផែនការ</span><span class="moul sm">វិទ្យាស្ថានជាតិស្ថិតិ</span><span>{{ refLine }}</span></div>
+          <div class="ttl moul">លិខិតអញ្ជើញ</div>
+          <p class="to"><strong>សូមគោរពជូន</strong> {{ page.to }}</p>
+          <div class="subj"><strong>កម្មវត្ថុ៖</strong><span>{{ shown.subject }}</span></div>
+          <p class="body">{{ shown.body }}</p>
+          <div class="info"><div v-for="r in rows" :key="r.k" class="ir"><span class="ik">{{ r.k }}</span><span>{{ r.v }}</span></div></div>
+          <p class="body">{{ extraLine(page) }}</p>
+          <p class="body">{{ closing(page.honour) }}</p>
+          <div class="foot">
+            <div class="qrs"><figure v-for="q in qrsFor(page)" :key="q.label" class="qf"><img v-if="q.src" :src="q.src" :alt="q.label" width="96" height="96" /><figcaption>{{ q.label }}<br /><span>{{ q.cap }}</span></figcaption></figure></div>
+            <div class="sig">
+              <span class="lunar">{{ lunarLine }}</span>
+              <span>{{ placeDate }}</span>
+              <span v-for="(x, xi) in signerTitle" :key="xi" class="moul sm">{{ x }}</span>
+              <span class="sigbox" :class="{ ok: signed }">{{ sigText }}</span>
+              <strong>{{ signerName }}</strong>
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <aside class="side">
+        <section v-if="isOrg" class="card col">
+          <h2 class="h2">{{ t('mt.lt.make') }}</h2>
+          <span class="lbl">{{ t('mt.lt.mode') }}</span>
+          <div class="seg" role="group" :aria-label="t('mt.lt.mode')">
+            <button v-for="m in (['per', 'one'] as const)" :key="m" type="button" :aria-pressed="form.mode === m" @click="form.mode = m">{{ t('mt.lt.modes.' + m) }}</button>
+          </div>
+          <p class="note">{{ t('mt.lt.modeNote.' + form.mode, { n: n(pages.length) }) }}</p>
+          <label v-if="form.mode === 'one'" class="field">{{ t('mt.lt.to') }}<input v-model="form.to" class="input" type="text" maxlength="300" /></label>
+          <span class="lbl">{{ t('mt.lt.qrOn') }}</span>
+          <label v-for="k in (['att', 'map', 'online', 'verify'] as const)" :key="k" class="check" :class="{ off: !canQr(k) }">
+            <input v-model="form.qr[k]" type="checkbox" :disabled="!canQr(k)" />
+            <span><span class="cl">{{ t('mt.lt.qr.' + k) }}</span><span class="note">{{ canQr(k) ? t('mt.lt.qrHint.' + k) : qrOffHint(k) }}</span></span>
+          </label>
+          <label class="field">{{ t('mt.lt.signer') }}
+            <select v-model="form.signerUid" class="input">
+              <option value="">{{ t('mt.lt.choose') }}</option>
+              <option v-for="s in signers" :key="s.id" :value="s.id">{{ s.name }} · {{ signerTitleOf(s.rank, deptName(s)).join(' ') }}</option>
+            </select>
+          </label>
+          <label class="field">{{ t('mt.lt.subject') }}<input v-model="form.subject" class="input" type="text" maxlength="300" /></label>
+          <label class="field">{{ t('mt.lt.body') }}<textarea v-model="form.body" class="input" rows="5" maxlength="3000" /></label>
+          <p v-if="signed" class="note">{{ t('mt.lt.editSigned') }}</p>
+          <div class="acts">
+            <button type="button" class="btn btn-ghost" :disabled="!!busy" @click="save(false)">{{ t('mt.lt.save') }}</button>
+            <button type="button" class="btn btn-primary" :disabled="!!busy" @click="save(true)">{{ t('mt.lt.ask') }}</button>
+          </div>
+        </section>
+
+        <section v-if="isOrg || isSigner" class="card col">
+          <h2 class="h2">{{ t('mt.lt.status') }}</h2>
+          <div v-for="s in status" :key="s.k" class="st"><span class="dot" :class="s.ok ? 'd-ok' : s.warn ? 'd-warn' : ''" aria-hidden="true" /><span><strong>{{ s.k }}</strong><br /><span class="note">{{ s.v }}</span></span></div>
+          <template v-if="isSigner && letter?.status === 'waiting'">
+            <p class="note">{{ booking.status === 'approved' ? t('mt.lt.signNote') : t('mt.lt.notApproved') }}</p>
+            <button type="button" class="btn btn-primary" :disabled="!!busy || booking.status !== 'approved'" @click="sign">{{ t('mt.lt.sign') }}</button>
+          </template>
+          <template v-if="isOrg">
+            <button type="button" class="btn btn-primary" :disabled="!canSend || !!busy" @click="send">{{ t('mt.lt.send') }}</button>
+            <p v-if="!signed" class="note">{{ t('mt.lt.sendOff') }}</p>
+          </template>
+        </section>
+
+        <section v-if="isOrg" class="card col">
+          <h2 class="h2">{{ t('mt.lt.check') }}</h2>
+          <p class="note">{{ t('mt.lt.checkNote') }}</p>
+        </section>
+      </aside>
+    </div>
+
+    <!-- Print: every page, one per A4 sheet. Moved under <body> so the app's scrolling layout cannot cut it off. -->
+    <Teleport to="body">
+    <div class="print-all">
+      <article v-for="p in pages" :key="p.key" class="paper">
+        <div class="kingdom"><span class="moul">ព្រះរាជាណាចក្រកម្ពុជា</span><span class="moul sm">ជាតិ សាសនា ព្រះមហាក្សត្រ</span><span class="orn" aria-hidden="true">❧❧❧</span></div>
+        <div class="org"><img src="/nis-logo.jpg" alt="" class="logo" /><span class="moul sm">ក្រសួងផែនការ</span><span class="moul sm">វិទ្យាស្ថានជាតិស្ថិតិ</span><span>{{ refLine }}</span></div>
+        <div class="ttl moul">លិខិតអញ្ជើញ</div>
+        <p class="to"><strong>សូមគោរពជូន</strong> {{ p.to }}</p>
+        <div class="subj"><strong>កម្មវត្ថុ៖</strong><span>{{ shown.subject }}</span></div>
+        <p class="body">{{ shown.body }}</p>
+        <div class="info"><div v-for="r in rows" :key="r.k" class="ir"><span class="ik">{{ r.k }}</span><span>{{ r.v }}</span></div></div>
+        <p class="body">{{ extraLine(p) }}</p>
+        <p class="body">{{ closing(p.honour) }}</p>
+        <div class="foot">
+          <div class="qrs"><figure v-for="q in qrsFor(p)" :key="q.label" class="qf"><img v-if="q.src" :src="q.src" alt="" width="96" height="96" /><figcaption>{{ q.label }}<br /><span>{{ q.cap }}</span></figcaption></figure></div>
+          <div class="sig">
+            <span class="lunar">{{ lunarLine }}</span>
+            <span>{{ placeDate }}</span>
+            <span v-for="(x, xi) in signerTitle" :key="xi" class="moul sm">{{ x }}</span>
+            <span class="sigbox" :class="{ ok: signed }">{{ sigText }}</span>
+            <strong>{{ signerName }}</strong>
+          </div>
+        </div>
+      </article>
+    </div>
+    </Teleport>
+  </template>
+</template>
+
+<style scoped>
+.back { display: inline-flex; align-items: center; gap: 4px; align-self: flex-start; font-size: 14px; font-weight: 600; text-decoration: none; }
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.grow { flex: 1 1 auto; min-width: 0; }
+.wrap { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
+.paper-col { flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.side { flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
+.col { display: flex; flex-direction: column; gap: 10px; }
+.who { display: flex; flex-direction: column; gap: 6px; }
+.pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.pill { min-height: 36px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px; background: #FFFFFF; font: inherit; font-size: 13px; color: #3B434D; }
+.pill[aria-pressed='true'] { background: var(--accent-soft); border-color: #BFC0EC; color: var(--accent-dark); font-weight: 600; }
+.lbl { font-size: 13px; font-weight: 600; color: #3B434D; }
+.seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 12px; background: #EEF1F3; }
+.seg button { min-height: 40px; border: 0; border-radius: 9px; background: transparent; font: inherit; font-size: 13.5px; color: #4B5563; }
+.seg button[aria-pressed='true'] { background: #FFFFFF; color: #14181F; font-weight: 600; box-shadow: 0 1px 2px rgba(20, 24, 31, 0.12); }
+.check { display: flex; gap: 10px; align-items: flex-start; padding: 6px 0; }
+.check input { width: 20px; height: 20px; margin-top: 3px; accent-color: var(--accent); flex: none; }
+.check.off { opacity: 0.55; }
+.cl { display: block; font-size: 14px; font-weight: 600; }
+.check .note { display: block; margin: 0; }
+.acts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.st { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; }
+.dot { width: 10px; height: 10px; border-radius: 50%; background: #CDD3D8; margin-top: 7px; flex: none; }
+.d-ok { background: #3E7B27; }
+.d-warn { background: #A65015; }
+
+/* The letter: A4 at 96 dpi. */
+.paper { box-sizing: border-box; width: 100%; max-width: 794px; background: #FFFFFF; box-shadow: 0 2px 10px rgba(20, 24, 31, 0.12); padding: 56px 64px 64px; display: flex; flex-direction: column; gap: 12px; font-size: 14.5px; line-height: 1.9; color: #000000; }
+.moul { font-family: 'Moul', 'Kantumruy Pro', serif; font-weight: 400; font-size: 15px; line-height: 2.1; }
+.moul.sm { font-size: 13px; }
+.kingdom { display: flex; flex-direction: column; align-items: center; }
+.orn { font-size: 13px; letter-spacing: 4px; }
+.org { display: flex; flex-direction: column; align-items: center; align-self: flex-start; text-align: center; }
+.logo { width: 64px; height: 64px; object-fit: contain; }
+.ttl { align-self: center; font-size: 17px; }
+.to, .body { margin: 0; text-align: justify; }
+.subj { display: flex; gap: 8px; }
+.subj span { flex: 1; }
+.info { display: flex; flex-direction: column; padding-left: 28px; }
+.ir { display: flex; gap: 8px; }
+.ik { flex: none; width: 110px; font-weight: 600; }
+.foot { display: flex; justify-content: space-between; gap: 16px; margin-top: 8px; }
+.qrs { display: flex; flex-wrap: wrap; gap: 10px; align-content: flex-start; }
+.qf { margin: 0; display: flex; flex-direction: column; align-items: center; width: 104px; font-size: 11px; line-height: 1.5; text-align: center; }
+.qf img { width: 96px; height: 96px; image-rendering: pixelated; }
+.qf span { color: #3B434D; }
+.sig { flex: 0 0 340px; display: flex; flex-direction: column; align-items: center; text-align: center; }
+.lunar { background: #FFF6D6; padding: 0 4px; }
+.sigbox { margin: 10px 0; padding: 6px 12px; border: 1.5px dashed #8A939E; border-radius: 8px; font-size: 12.5px; color: #5B6470; }
+.sigbox.ok { border-color: #3E7B27; color: #2F5E1D; }
+.print-all { display: none; }
+@media (max-width: 760px) {
+  .paper { padding: 28px 18px 32px; font-size: 13px; }
+  .info { padding-left: 0; }
+  .to, .body { text-align: left; }
+  .ik { width: 92px; }
+  .foot { flex-direction: column-reverse; align-items: stretch; }
+  .sig { flex: none; }
+}
+</style>
+
+<style>
+/* Printing (and "Save as PDF"): only the letters, one A4 sheet each. */
+@media print {
+  @page { size: A4; margin: 0; }
+  #app { display: none !important; }
+  .print-all { display: block !important; width: 210mm; }
+  .print-all .paper { width: 210mm; max-width: none; min-height: 297mm; box-shadow: none; break-after: page; }
+  .print-all .lunar { background: none; }
+}
+</style>
