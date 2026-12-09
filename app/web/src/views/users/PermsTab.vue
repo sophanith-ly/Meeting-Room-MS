@@ -10,7 +10,7 @@ import type { Dept, Staff } from './types'
 const props = defineProps<{ staff: Staff[]; depts: Record<string, Dept> }>()
 const { t, te, locale } = useI18n()
 
-const PERMS = ['admin', 'can_book', 'can_book_on_behalf', 'can_approve', 'backup_approver', 'can_view_private', 'attendance', 'note_taker', 'can_sign']
+const PERMS = ['admin', 'can_book', 'can_book_on_behalf', 'can_approve', 'backup_approver', 'can_view_private', 'attendance', 'note_taker', 'can_sign', 'security_post']
 const LEADERS = ['chair', 'dg', 'ddg', 'head', 'dhead', 'ohead', 'odhead']
 const me = computed(() => profile.value?.uid ?? '')
 const byId = computed(() => new Map(props.staff.map((s) => [s.id, s])))

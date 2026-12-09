@@ -103,9 +103,10 @@ service cloud.firestore {
 
     // settings/maintenance holds the maintenance team's Telegram chat (room problems, issue #11): Admin only.
     match /settings/{id} {
-      allow read: if signedIn() && (id != 'maintenance' || isAdmin());
+      // settings/security holds the security post's Telegram chat (guest lists, issue #2): Admin only, same format.
+      allow read: if signedIn() && (!(id in ['maintenance', 'security']) || isAdmin());
       allow write: if isAdmin() && (id != 'booking' || validBookingSettings(request.resource.data))
-        && (id != 'maintenance' || (request.resource.data.keys().hasOnly(['telegramChatId'])
+        && (!(id in ['maintenance', 'security']) || (request.resource.data.keys().hasOnly(['telegramChatId'])
           && request.resource.data.telegramChatId is string && request.resource.data.telegramChatId.matches('-?[0-9]{1,20}|@[A-Za-z0-9_]{5,32}|')));
     }
 

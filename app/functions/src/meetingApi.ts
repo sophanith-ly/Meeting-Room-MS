@@ -8,6 +8,8 @@ import { onDocumentWritten } from 'firebase-functions/v2/firestore'
 import { HttpsError as BaseError, onCall, type CallableRequest, type FunctionsErrorCode } from 'firebase-functions/v2/https'
 import { LIVE, type Slot } from './booking'
 import { rebuildRoster } from './attendanceApi'
+import { securityFollowUp } from './securityApi'
+import { BOT_TOKEN } from './telegram'
 import { withIds } from './guest'
 import { markLetterOutdated } from './letterApi'
 import { changesOf, cleanMeeting, isOrganiser, meetingErrors, REPLIES, type Role } from './meeting'
@@ -68,7 +70,7 @@ function inviteDoc(bookingId: string, b: BookingDoc, uid: string, p: Person, rol
 }
 
 /** Organiser saves attendees, guests, the agenda and the invitation details. New invitees are told at once if the booking is approved. */
-export const saveMeeting = onCall(async (req) => {
+export const saveMeeting = onCall({ secrets: [BOT_TOKEN] }, async (req) => {
   const me = caller(req)
   const data = (req.data ?? {}) as { id?: unknown }
   const id = typeof data.id === 'string' ? data.id : ''
@@ -126,6 +128,7 @@ export const saveMeeting = onCall(async (req) => {
     return { invitees: uniq.length, added, removed, sent }
   })
   await rebuildRoster(id)
+  await securityFollowUp(id, me.uid)
   logger.info('meeting saved', { uid: me.uid, id, ...result })
   return result
 })
@@ -222,7 +225,7 @@ export const sendAgenda = onCall(async (req) => {
  * Keeps invitations in step with their booking: sends them when the booking is approved, tells everyone
  * when an approved meeting moves (time or room), and when it is cancelled, refused or loses its room.
  */
-export const syncInvites = onDocumentWritten('bookings/{id}', async (event) => {
+export const syncInvites = onDocumentWritten({ document: 'bookings/{id}', secrets: [BOT_TOKEN] }, async (event) => {
   const id = event.params.id
   const before = event.data?.before.exists ? (event.data.before.data() as BookingDoc) : null
   const after = event.data?.after.exists ? (event.data.after.data() as BookingDoc) : null
@@ -233,6 +236,7 @@ export const syncInvites = onDocumentWritten('bookings/{id}', async (event) => {
   if (invites.empty) {
     // Still rebuild on any status change: guest cards and the roster must follow approval and cancellation alike.
     if (moved) await rebuildRoster(id)
+    if (moved) await securityFollowUp(id, 'system')
     return
   }
   const batch = db().batch()
@@ -267,4 +271,5 @@ export const syncInvites = onDocumentWritten('bookings/{id}', async (event) => {
   }
   if (n) await batch.commit()
   if (n || moved) await rebuildRoster(id)
+  if (moved) await securityFollowUp(id, 'system')
 })

@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n'
 import { db } from '../../lib/firebase'
 import { num } from '../../lib/holidays'
 import { defaultSettings, SETTINGS, settingError, type Settings } from '../../lib/rooms'
+import SecurityChat from './SecurityChat.vue'
 
 const { t, locale } = useI18n()
 const form = ref<Settings>(defaultSettings())
@@ -62,6 +63,7 @@ async function save() {
     <p v-else-if="status === 'saved'" class="banner banner-ok" role="status">{{ t('rm.saved') }}</p>
     <button type="submit" class="btn btn-primary save" :disabled="busy || bad.length > 0">{{ busy ? t('rm.saving') : t('rm.saveRules') }}</button>
   </form>
+  <SecurityChat />
 </template>
 
 <style scoped>

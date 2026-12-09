@@ -41,6 +41,7 @@ export interface Details {
   prepare?: string
   replyBy?: number | null
   agendaSentAt?: number
+  securitySent?: { at: number; n: number; kind: 'list' | 'again' | 'cancelled'; telegram: boolean; chat: boolean; staff: number } | null
   people?: string[]
   minutesApprovedAt?: number | null
   changes?: { what: string[]; from: { start: number; roomName: string | null }; to: { start: number; roomName: string | null }; at: number }[]

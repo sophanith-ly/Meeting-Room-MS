@@ -277,6 +277,13 @@ describe('room problems', () => {
     await assertFails(getDoc(doc(env.authenticatedContext('u1').firestore(), 'settings/maintenance')))
     await assertFails(setDoc(doc(env.authenticatedContext('u1').firestore(), 'settings/maintenance'), { telegramChatId: '-100' }))
   })
+  it('the security post Telegram chat: Admin only, same format', async () => {
+    const a = env.authenticatedContext('admin1', { admin: true }).firestore()
+    await assertSucceeds(setDoc(doc(a, 'settings/security'), { telegramChatId: '-1009876543210' }))
+    await assertFails(setDoc(doc(a, 'settings/security'), { telegramChatId: 'not a chat' }))
+    await assertFails(getDoc(doc(env.authenticatedContext('u1').firestore(), 'settings/security')))
+    await assertFails(setDoc(doc(env.authenticatedContext('u1').firestore(), 'settings/security'), { telegramChatId: '-100' }))
+  })
 })
 
 // Follow-up tasks (issue #8): the owner, whoever assigned it and the meeting's organisers read it; nobody writes from the app.
