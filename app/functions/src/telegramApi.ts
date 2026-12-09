@@ -12,7 +12,12 @@ import { onSchedule } from 'firebase-functions/v2/scheduler'
 import { LIVE, type Slot } from './booking'
 import { noticePath, noticeText } from './noticeText'
 import { buttonsOf, digestText, inRange, rangeOf, reminderText, remindable, startingIn, type Command, type SchedItem } from './schedule'
-import { BOT_TOKEN, sendMessage } from './telegram'
+import { BOT_TOKEN, answerCallback, editMessage, sendMessage } from './telegram'
+import { actOf, askReason, decideRow, doneText, errText, INVITE_KINDS, inviteRow, needsReason, REASON_WAIT_MS, requestText, withRow, type Act, type Markup } from './tgActions'
+import { answerInvite } from './meetingApi'
+import { decide } from './bookingApi'
+import { computeClaims, type ActingDoc } from './claims'
+import { onDocumentWritten } from 'firebase-functions/v2/firestore'
 
 /** The app's address for buttons, e.g. https://nis-meetings.web.app (functions/.env). Empty: no buttons. */
 export const APP_URL = defineString('APP_URL', { default: '' })
@@ -35,7 +40,10 @@ export const notifyTelegram = onDocumentCreated({ document: 'notifications/{id}'
   const text = noticeText(String(n.kind), (n.data ?? {}) as Record<string, unknown>)
   if (!text) return
   try {
-    await sendMessage(chat, '🔔 ' + text, buttonsOf([{ text: 'បើកក្នុងប្រព័ន្ធ', url: appUrl(noticePath(String(n.kind), (n.bookingId as string) ?? null)) }]))
+    const bookingId = (n.bookingId as string) ?? null
+    let markup: Markup = buttonsOf([{ text: 'បើកក្នុងប្រព័ន្ធ', url: appUrl(noticePath(String(n.kind), bookingId)) }])
+    if (bookingId && INVITE_KINDS.includes(String(n.kind))) markup = withRow(markup, inviteRow(bookingId))
+    await sendMessage(chat, '🔔 ' + text, markup)
   } catch (e) {
     logger.warn('telegram notice failed', { uid: n.uid, kind: n.kind, e: String(e) })
   }
@@ -155,3 +163,99 @@ export async function runReminders(now = Date.now()) {
   return sent
 }
 export const meetingReminders = onSchedule({ schedule: 'every 5 minutes', timeZone: TZ, secrets: [BOT_TOKEN] }, async () => { await runReminders() })
+
+// ---- Buttons (issue #13) ----
+
+/** The staff account behind a Telegram user, with the permissions their sign-in would carry. */
+async function staffOf(tgUserId: number) {
+  const u = (await db().collection('users').where('telegramUserId', '==', tgUserId).limit(1).get()).docs[0]
+  if (!u || u.get('active') === false) return null
+  const actings = (await db().collection('actings').where('uid', '==', u.id).get()).docs.map((d) => d.data() as ActingDoc)
+  return { uid: u.id, perms: computeClaims(u.data(), actings, Date.now()).perms }
+}
+
+const reasonOf = (e: unknown) => String((e as { details?: { reason?: string } })?.details?.reason ?? (e as { message?: string })?.message ?? '')
+
+/** Does the action as that person; returns the line to show, or throws with the app's reason. */
+async function act(who: { uid: string; perms: Record<string, boolean> }, a: Act, reason: string) {
+  if (a.kind === 'inv') await answerInvite(who.uid, { id: a.id, reply: a.yes ? 'yes' : 'no', reason })
+  else await decide(who, { id: a.id, approve: a.yes, reason })
+  return doneText(a, reason)
+}
+
+export interface TgCallback { id: string; from: { id: number }; data?: string; message?: { chat: { id: number }; message_id: number; text?: string } }
+
+/** A button was pressed. "Yes" is done at once; "no" asks for the reason first. */
+export async function handleCallback(cb: TgCallback) {
+  const a = actOf(cb.data)
+  const msg = cb.message
+  if (!a || !msg) return answerCallback(cb.id, errText(''))
+  const who = await staffOf(cb.from.id)
+  if (!who) return answerCallback(cb.id, errText('not-linked'))
+  if (needsReason(a)) {
+    await db().doc(`tgPending/${cb.from.id}`).set({ act: cb.data, uid: who.uid, chatId: msg.chat.id, messageId: msg.message_id, text: msg.text ?? '', at: Date.now() })
+    await answerCallback(cb.id, '')
+    return sendMessage(msg.chat.id, askReason(a), { force_reply: true })
+  }
+  try {
+    const line = await act(who, a, '')
+    await answerCallback(cb.id, line)
+    await editMessage(msg.chat.id, msg.message_id, `${msg.text ?? ''}\n\n${line}`)
+  } catch (e) {
+    await answerCallback(cb.id, errText(reasonOf(e)))
+  }
+}
+
+/**
+ * A plain message: if this person was asked for a reason in the last 15 minutes, it is the reason.
+ * Returns false when nothing was waiting, so the bot answers as usual.
+ */
+export async function handleReason(tgUserId: number, chatId: number, text: string): Promise<boolean> {
+  const ref = db().doc(`tgPending/${tgUserId}`)
+  const p = await ref.get()
+  if (!p.exists) return false
+  await ref.delete()
+  if (text.trim() === '/cancel') {
+    await sendMessage(chatId, 'បានបោះបង់។')
+    return true
+  }
+  const a = actOf(p.get('act'))
+  if (!a) return false
+  if (Date.now() - Number(p.get('at')) > REASON_WAIT_MS) {
+    await sendMessage(chatId, errText('expired'))
+    return true
+  }
+  const who = await staffOf(tgUserId)
+  if (!who || who.uid !== p.get('uid')) {
+    await sendMessage(chatId, errText('not-linked'))
+    return true
+  }
+  const reason = text.trim().slice(0, 300)
+  try {
+    const line = await act(who, a, reason)
+    await editMessage(p.get('chatId'), p.get('messageId'), `${p.get('text')}\n\n${line}`)
+    await sendMessage(chatId, line)
+  } catch (e) {
+    await sendMessage(chatId, errText(reasonOf(e)))
+  }
+  return true
+}
+
+/** A booking now waits for approval: approvers on Telegram get it with Approve / Reject buttons. */
+export const tellApprovers = onDocumentWritten({ document: 'bookings/{id}', secrets: [BOT_TOKEN] }, async (event) => {
+  const before = event.data?.before.data()
+  const after = event.data?.after.data()
+  if (!after || after.status !== 'pending' || before?.status === 'pending') return
+  const own = [after.bookedBy, after.onBehalfOf].filter(Boolean)
+  const approvers = (await db().collection('users').where('perms.can_approve', '==', true).get()).docs
+    .filter((u) => u.get('active') !== false && u.get('telegramChatId') && u.get('telegramMute') !== true && !own.includes(u.id))
+  const text = requestText({ title: after.title ?? null, secret: after.secret === true, slots: after.slots ?? [], roomName: after.roomName ?? null, forName: after.forName })
+  const markup = withRow(buttonsOf([{ text: 'បើកក្នុងប្រព័ន្ធ', url: appUrl('/') }]), decideRow(event.params.id))
+  for (const u of approvers) {
+    try {
+      await sendMessage(u.get('telegramChatId'), text, markup)
+    } catch (e) {
+      logger.warn('telegram request failed', { uid: u.id, e: String(e) })
+    }
+  }
+})

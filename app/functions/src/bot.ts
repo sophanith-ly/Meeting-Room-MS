@@ -5,7 +5,7 @@ import { normalizePhone } from './phone'
 import { BOT_TOKEN, WEBHOOK_SECRET, sendMessage } from './telegram'
 import { findByPhone } from './users'
 import { commandOf } from './schedule'
-import { scheduleReply } from './telegramApi'
+import { handleCallback, handleReason, scheduleReply, type TgCallback } from './telegramApi'
 
 const SHARE = 'ចែករំលែកលេខទូរស័ព្ទ'
 const HELP = 'ពាក្យបញ្ជា៖\n/today — ថ្ងៃនេះ\n/tomorrow — ថ្ងៃស្អែក\n/week — សប្តាហ៍នេះ\n/nextweek — សប្តាហ៍ក្រោយ\n/month — ខែនេះ\n\nBot ក៏ផ្ញើការជូនដំណឹង កាលវិភាគម៉ោង ០៦:០០ និង ១៨:០០ និងរំលឹក ៣០ នាទីមុនប្រជុំ។'
@@ -35,9 +35,11 @@ export const telegramWebhook = onRequest({ secrets: [BOT_TOKEN, WEBHOOK_SECRET] 
     return
   }
   const msg = (req.body?.message ?? null) as TgMessage | null
+  const cb = (req.body?.callback_query ?? null) as TgCallback | null
   // Finish the work before replying: Cloud Functions may stop the instance once the response is sent.
   try {
-    if (msg) await handle(msg)
+    if (cb) await handleCallback(cb)
+    else if (msg) await handle(msg)
   } catch (e) {
     logger.error('bot error', e)
   }
@@ -62,6 +64,8 @@ export async function handle(msg: TgMessage): Promise<void> {
     await sendMessage(chatId, `សួស្តី ${doc.get('name')}។ គណនី NIS របស់អ្នកបានភ្ជាប់ជាមួយ Telegram ហើយ។ ឥឡូវអ្នកអាចចូលប្រព័ន្ធដោយលេខទូរស័ព្ទ។\n\n${HELP}`, { remove_keyboard: true })
     return
   }
+  // The reason for a "no" the bot asked for (issue #13).
+  if (msg.from && msg.text && !commandOf(msg.text) && (await handleReason(msg.from.id, chatId, msg.text))) return
   // Schedule commands (issue #12): only for a chat that is linked to an active staff account.
   const cmd = commandOf(msg.text)
   if (cmd || /^\/help\b/.test(msg.text ?? '')) {

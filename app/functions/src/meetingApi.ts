@@ -134,9 +134,12 @@ export const saveMeeting = onCall({ secrets: [BOT_TOKEN] }, async (req) => {
 })
 
 /** An invitee answers: attending, not attending (with a reason) or sends a delegate. A delegate gets their own invitation and QR; the sender's QR stops working. */
-export const replyInvite = onCall(async (req) => {
-  const me = caller(req)
-  const d = (req.data ?? {}) as { id?: unknown; reply?: unknown; reason?: unknown; delegateTo?: unknown }
+export const replyInvite = onCall(async (req) => answerInvite(caller(req).uid, req.data))
+
+/** The invitee's answer, from the app or from a Telegram button: the same checks either way. */
+export async function answerInvite(uid: string, data: unknown) {
+  const me = { uid }
+  const d = (data ?? {}) as { id?: unknown; reply?: unknown; reason?: unknown; delegateTo?: unknown }
   const id = typeof d.id === 'string' ? d.id : ''
   const reply = (REPLIES as readonly unknown[]).includes(d.reply) ? (d.reply as (typeof REPLIES)[number]) : null
   const reason = typeof d.reason === 'string' ? d.reason.trim().slice(0, 300) : ''
@@ -175,7 +178,7 @@ export const replyInvite = onCall(async (req) => {
   })
   await rebuildRoster(id)
   return out
-})
+}
 
 /** Organiser reminds everyone who has not answered. At most once an hour. */
 export const remindInvitees = onCall(async (req) => {

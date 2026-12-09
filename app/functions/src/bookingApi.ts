@@ -200,9 +200,11 @@ export const saveBooking = onCall(async (req) => {
 })
 
 /** Approve or reject a pending booking (never one's own). */
-export const decideBooking = onCall(async (req) => {
-  const me = caller(req)
-  const { id, approve, reason } = (req.data ?? {}) as { id?: unknown; approve?: unknown; reason?: unknown }
+export const decideBooking = onCall(async (req) => decide(caller(req), req.data))
+
+/** An approver's decision, from the app or from a Telegram button: the same checks either way. */
+export async function decide(me: { uid: string; perms: Record<string, boolean> }, data: unknown) {
+  const { id, approve, reason } = (data ?? {}) as { id?: unknown; approve?: unknown; reason?: unknown }
   if (typeof id !== 'string' || !id) throw new HttpsError('invalid-argument', 'booking-missing')
   const why = typeof reason === 'string' ? reason.trim().slice(0, 300) : ''
   if (approve !== true && !why) throw new HttpsError('invalid-argument', 'reason-missing')
@@ -220,7 +222,7 @@ export const decideBooking = onCall(async (req) => {
     audit(tx, 'booking-' + status, me.uid, { bookingId: id })
     return { status }
   })
-})
+}
 
 /** Admin confirms or refuses a request to take a room from a lower-ranked booking. */
 export const decideTake = onCall(async (req) => {
