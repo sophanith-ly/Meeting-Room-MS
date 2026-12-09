@@ -25,6 +25,19 @@ export function qrFileName(name: string, title: string) {
   return `QR-${clean(name).slice(0, 40)}${title ? '-' + clean(title).slice(0, 40) : ''}.png`
 }
 
-/** Cards per A4 page and QR labels per page, for the page count shown before printing. */
-export const PER_PAGE = { cards: 8, labels: 24 } as const
-export const pagesFor = (n: number, mode: keyof typeof PER_PAGE) => Math.ceil(n / PER_PAGE[mode])
+/** Portrait card sizes (issue #35). Small: the ID-card size (CR80), 9 per A4 page. Large: 100 × 140 mm, 4 per page. */
+export const SIZES = {
+  small: { w: 54, h: 86, cols: 3, rows: 3, px: '638 × 1016' },
+  large: { w: 100, h: 140, cols: 2, rows: 2, px: '1181 × 1654' },
+} as const
+export type CardSize = keyof typeof SIZES
+export type SheetKind = CardSize | 'labels'
+/** Items per A4 page, for the page count shown before printing and to split the sheet into pages. */
+export const PER_PAGE: Record<SheetKind, number> = { small: 9, large: 4, labels: 24 }
+export const pagesFor = (n: number, kind: SheetKind) => Math.ceil(n / PER_PAGE[kind])
+
+/** A template must be a PNG or JPG under 5 MB (the same limits as storage.rules). */
+export const TEMPLATE_TYPES = ['image/png', 'image/jpeg']
+export const TEMPLATE_MAX = 5 * 1024 * 1024
+export const templateProblem = (f: { type: string; size: number }) =>
+  !TEMPLATE_TYPES.includes(f.type) ? 'type' : f.size >= TEMPLATE_MAX ? 'size' : null

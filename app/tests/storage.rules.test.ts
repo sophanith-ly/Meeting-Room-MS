@@ -1,6 +1,6 @@
 import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing'
 import { doc, setDoc } from 'firebase/firestore'
-import { getBytes, ref, uploadBytes } from 'firebase/storage'
+import { deleteObject, getBytes, ref, uploadBytes } from 'firebase/storage'
 import { readFileSync } from 'node:fs'
 import { afterAll, beforeAll, describe, it } from 'vitest'
 
@@ -24,6 +24,7 @@ beforeAll(async () => {
     // An ordinary file attached before the meeting was made confidential.
     await setDoc(doc(db, 'bookingDetails/sm2'), { secret: true, people: ['org', 'inv'] })
     await setDoc(doc(db, 'bookingDetails/sm2/files/old1'), { secret: false })
+    await setDoc(doc(db, 'rosters/sm1'), { scanners: ['org', 'taker'] })
   })
 })
 afterAll(() => env.cleanup())
@@ -75,5 +76,24 @@ describe('meeting attachments', () => {
   it('once the meeting is confidential, even its earlier ordinary files are not downloaded directly', async () => {
     await env.withSecurityRulesDisabled((ctx) => uploadBytes(ref(ctx.storage(), 'meetingFiles/sm2/old1/o1.pdf'), png, { contentType: 'application/pdf' }).then(() => undefined))
     await assertFails(getBytes(ref(as('inv'), 'meetingFiles/sm2/old1/o1.pdf')))
+  })
+})
+
+describe('attendee card templates (issue #35)', () => {
+  it('organisers and attendance-takers upload, replace and remove a template per card size', async () => {
+    await assertSucceeds(uploadBytes(ref(as('org'), 'cardTemplates/sm1/small'), png, { contentType: 'image/png' }))
+    await assertSucceeds(uploadBytes(ref(as('taker'), 'cardTemplates/sm1/small'), png, { contentType: 'image/jpeg' }))
+    await assertSucceeds(uploadBytes(ref(as('org'), 'cardTemplates/sm1/large'), png, { contentType: 'image/png' }))
+    await assertSucceeds(getBytes(ref(as('taker'), 'cardTemplates/sm1/large')))
+    await assertSucceeds(deleteObject(ref(as('taker'), 'cardTemplates/sm1/large')))
+  })
+  it('others cannot; only PNG or JPG under 5 MB, and only the two sizes', async () => {
+    await assertFails(uploadBytes(ref(as('inv'), 'cardTemplates/sm1/small'), png, { contentType: 'image/png' }))
+    await assertFails(getBytes(ref(as('inv'), 'cardTemplates/sm1/small')))
+    await assertFails(deleteObject(ref(as('inv'), 'cardTemplates/sm1/small')))
+    await assertFails(uploadBytes(ref(as('org'), 'cardTemplates/sm1/small'), png, { contentType: 'image/svg+xml' }))
+    await assertFails(uploadBytes(ref(as('org'), 'cardTemplates/sm1/small'), new Uint8Array(5 * 1024 * 1024), { contentType: 'image/png' }))
+    await assertFails(uploadBytes(ref(as('org'), 'cardTemplates/sm1/huge'), png, { contentType: 'image/png' }))
+    await assertFails(uploadBytes(ref(as('org'), 'cardTemplates/nope/small'), png, { contentType: 'image/png' }))
   })
 })

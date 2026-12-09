@@ -37,5 +37,18 @@ service firebase.storage {
       allow read: if request.auth != null && request.auth.uid in people() && meeting().secret == false
         && firestore.get(/databases/(default)/documents/bookingDetails/$(bookingId)/files/$(fileId)).data.secret == false;
     }
+
+    // Attendee card templates (issue #35): a portrait background image per meeting and card size, replaced or removed
+    // by whoever may print the cards (the roster's scanners: organisers and attendance-takers). PNG or JPG under 5 MB.
+    match /cardTemplates/{bookingId}/{size} {
+      function scanner() {
+        return request.auth != null
+          && request.auth.uid in firestore.get(/databases/(default)/documents/rosters/$(bookingId)).data.scanners;
+      }
+      allow read, delete: if size in ['small', 'large'] && scanner();
+      allow create, update: if size in ['small', 'large'] && scanner()
+        && request.resource.size < 5 * 1024 * 1024
+        && request.resource.contentType.matches('image/(jpeg|png)');
+    }
   }
 }
