@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { qrText } from '../web/src/lib/attendance'
-import { bandOf, DEFAULT_CATS, fgOf, fromRoster, mergeRoster, pagesFor, parsePasted, qrFileName, rowsToPeople, sortPeople, type SetPerson } from '../web/src/lib/cards'
+import { allShown, bandOf, CARD_TYPE, cleanShow, SHOW_KEYS, titleStep, DEFAULT_CATS, fgOf, fromRoster, mergeRoster, pagesFor, parsePasted, qrFileName, rowsToPeople, sortPeople, type SetPerson } from '../web/src/lib/cards'
 import { datesLine, daysOf } from '../web/src/lib/cards'
 import { crc32, readCsv, unzip, writeXlsx, zipFiles } from '../web/src/lib/sheetFiles'
-import { CATEGORIES as SERVER_CATEGORIES, DEFAULT_CATS as SERVER_CATS, daysOf as serverDays, fgOf as serverFg } from '../functions/src/cardSet'
+import { SHOW_KEYS as SERVER_SHOW, CATEGORIES as SERVER_CATEGORIES, DEFAULT_CATS as SERVER_CATS, daysOf as serverDays, fgOf as serverFg } from '../functions/src/cardSet'
 
 const person = (uid: string, name: string, role: string, reply = 'yes', code: string | null = 'C' + uid) => ({ uid, name, rank: 'staff', dept: null, role, reply, code })
 const rankKm = (r: string) => ({ staff: 'មន្ត្រី', dg: 'អគ្គនាយក' })[r] ?? ''
@@ -110,5 +110,13 @@ describe('Card sizes and templates (issue #35)', () => {
     expect(templateProblem({ type: 'image/jpeg', size: 5 * 1024 * 1024 - 1 })).toBeNull()
     expect(templateProblem({ type: 'image/svg+xml', size: 100 })).toBe('type')
     expect(templateProblem({ type: 'image/png', size: 5 * 1024 * 1024 })).toBe('size')
+  })
+  it('what prints on a card: the same choices as the server, all on by default; long titles step down', () => {
+    expect([...SHOW_KEYS]).toEqual([...SERVER_SHOW])
+    expect(Object.values(allShown()).every(Boolean)).toBe(true)
+    expect(cleanShow({ title: false })).toMatchObject({ title: false, logo: true })
+    expect(cleanShow(undefined)).toEqual(allShown())
+    expect([titleStep('x'.repeat(40)), titleStep('x'.repeat(60)), titleStep('x'.repeat(100))]).toEqual([0, 1, 2])
+    expect(CARD_TYPE.large.title[0]).toBeGreaterThan(CARD_TYPE.small.title[0])
   })
 })

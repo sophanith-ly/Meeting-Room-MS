@@ -35,3 +35,15 @@ firebase functions:secrets:set TELEGRAM_BOT_TOKEN
 firebase functions:secrets:set TELEGRAM_WEBHOOK_SECRET
 curl "https://api.telegram.org/bot<TOKEN>/setWebhook?url=<telegramWebhook URL>&secret_token=<WEBHOOK_SECRET>"
 ```
+
+## Storage CORS (attendee card downloads)
+
+"Download all cards as a ZIP" draws each card, with its template, in the browser, so the browser must be allowed to
+read template images from Storage. Once, for the real project's bucket:
+
+```bash
+gsutil cors set storage.cors.json gs://<project-id>.firebasestorage.app
+```
+
+CORS does not widen access: a file is still readable only through its download URL or the storage rules.
+Without it the ZIP still works, but the cards in it have no template (the page says so).

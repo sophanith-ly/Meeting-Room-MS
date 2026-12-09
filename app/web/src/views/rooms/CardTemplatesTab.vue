@@ -45,7 +45,7 @@ const inputs = ref<Record<string, HTMLInputElement | null>>({})
       <article v-for="s in SIZE_LIST" :key="s" class="size">
         <h3 class="h3">{{ t('mt.cards.sizes.' + s) }}</h3>
         <figure class="sample">
-          <BadgeCard :p="sample" :qr="sampleQr" :size="s" :bg="url[s]" title="ចំណងជើងកិច្ចប្រជុំ" when="ថ្ងៃទី១ ខែមករា · ០៨:០០–១១:០០" room="បន្ទប់ប្រជុំ" />
+          <BadgeCard :p="sample" :qr="sampleQr" :size="s" :bg="url[s]" title="ចំណងជើងកិច្ចប្រជុំ" date="ថ្ងៃទី០១ ខែមករា ឆ្នាំ២០២៧" time="០៨:០០–១១:០០" room="បន្ទប់ប្រជុំ" />
           <figcaption>{{ t('mt.cards.tpl.sample') }}</figcaption>
         </figure>
         <p class="note">{{ url[s] ? t('mt.cards.def.set') : t('mt.cards.def.none') }}</p>
