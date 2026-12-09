@@ -29,7 +29,7 @@ const organisers = (b: Pick<BookingDoc, 'bookedBy' | 'onBehalfOf'>) => [...new S
 function notify(tx: Transaction, uid: string, kind: string, bookingId: string, b: Pick<BookingDoc, 'secret' | 'title' | 'roomName' | 'slots'>, data: Record<string, unknown> = {}) {
   tx.set(db().collection('notifications').doc(), {
     uid, kind, bookingId, read: false, at: FieldValue.serverTimestamp(),
-    data: { title: b.secret ? null : b.title, room: b.roomName, start: b.slots[0].start, end: b.slots[0].end, ...data },
+    data: { title: b.secret ? null : b.title, room: b.roomName ?? null, start: b.slots[0]?.start ?? null, end: b.slots[0]?.end ?? null, ...data },
   })
 }
 const audit = (tx: Transaction, action: string, uid: string, data: Record<string, unknown>) =>

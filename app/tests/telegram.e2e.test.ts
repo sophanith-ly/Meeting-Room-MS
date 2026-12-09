@@ -46,7 +46,7 @@ async function meeting(id: string, o: { start: number; end: number; title: strin
   })
 }
 const invite = (bookingId: string, uid: string, start: number, reply: string) =>
-  admin((db) => setDoc(doc(db, `invites/${bookingId}_${uid}`), { bookingId, uid, sent: true, startTs: Timestamp.fromMillis(start), reply, cancelled: false }))
+  admin((db) => setDoc(doc(db, `invites/${bookingId}_${uid}`), { bookingId, uid, name: uid, rank: 'staff', dept: null, role: 'member', reason: '', delegateTo: null, delegateOf: null, sent: true, start, end: start + 3600e3, roomName: 'មេគង្គ', startTs: Timestamp.fromMillis(start), reply, cancelled: false }))
 
 beforeAll(async () => {
   env = await initializeTestEnvironment({ projectId: 'demo-nis', firestore: { host: '127.0.0.1', port: 8080 } })
