@@ -5,14 +5,14 @@
 // A template (a background image per meeting and size, kept in Storage) replaces the built-in design: the name,
 // role and QR are then printed over its lower part. Labels: 24 QR stickers per page.
 import { doc, onSnapshot } from 'firebase/firestore'
-import { deleteObject, getDownloadURL, ref as sref, uploadBytes } from 'firebase/storage'
 import QRCode from 'qrcode'
 import { computed, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { qrText, type Roster } from '../../lib/attendance'
-import { cardPeople, designGuide, PER_PAGE, pagesFor, pxOf, qrFileName, SIZES, templateProblem, type CardPerson, type CardSize, type SheetKind } from '../../lib/cards'
-import { db, storage } from '../../lib/firebase'
+import { cardPeople, PER_PAGE, pagesFor, pxOf, qrFileName, SIZES, type CardPerson, type CardSize, type SheetKind } from '../../lib/cards'
+import { defaultTemplatePath, downloadGuide, dropTemplate, meetingTemplatePath, saveTemplate, templateUrl } from '../../lib/cardTemplates'
+import { db } from '../../lib/firebase'
 import { num } from '../../lib/holidays'
 import { dateLong, hm } from '../../lib/letter'
 import BadgeCard from './BadgeCard.vue'
@@ -63,64 +63,39 @@ watch([people, id], async ([ps, bid]) => {
   qr.value = next
 }, { immediate: true })
 
-// Templates: one image per meeting and card size.
+// Templates: the meeting's own for each size, else the NIS default (set by Admins), else the built-in design.
 const tpl = ref<Record<CardSize, string | null>>({ small: null, large: null })
+const def = ref<Record<CardSize, string | null>>({ small: null, large: null })
 const tplBusy = ref(false)
 const tplErr = ref<string | null>(null)
-const tplPath = (s: CardSize) => `cardTemplates/${id.value}/${s}`
-async function loadTemplate(s: CardSize) {
-  try {
-    tpl.value[s] = (await getDownloadURL(sref(storage, tplPath(s)))) + '&v=' + Date.now()
-  } catch {
-    tpl.value[s] = null
-  }
-}
+const loadTemplate = async (s: CardSize) => (tpl.value[s] = await templateUrl(meetingTemplatePath(id.value, s)))
 watch([id, () => roster.value?.bookingId], ([, ok]) => {
-  if (ok) for (const s of ['small', 'large'] as const) void loadTemplate(s)
+  if (!ok) return
+  for (const s of ['small', 'large'] as const) {
+    void loadTemplate(s)
+    void templateUrl(defaultTemplatePath(s)).then((u) => (def.value[s] = u))
+  }
 }, { immediate: true })
 const fileInput = ref<HTMLInputElement | null>(null)
-async function onFile(e: Event) {
+async function busy(fn: () => Promise<unknown>) {
+  tplBusy.value = true
+  tplErr.value = null
+  try { await fn() } catch (e) { tplErr.value = (e as Error).message || 'failed' } finally { tplBusy.value = false }
+}
+function onFile(e: Event) {
   const input = e.target as HTMLInputElement
   const f = input.files?.[0]
   input.value = ''
-  if (!f) return
-  const bad = templateProblem(f)
-  if (bad) { tplErr.value = bad; return }
-  tplBusy.value = true
-  tplErr.value = null
-  try {
-    await uploadBytes(sref(storage, tplPath(size.value)), f, { contentType: f.type })
-    await loadTemplate(size.value)
-  } catch {
-    tplErr.value = 'failed'
-  } finally {
-    tplBusy.value = false
-  }
+  if (f) void busy(async () => { await saveTemplate(meetingTemplatePath(id.value, size.value), f); await loadTemplate(size.value) })
 }
-async function removeTemplate() {
-  tplBusy.value = true
-  tplErr.value = null
-  try {
-    await deleteObject(sref(storage, tplPath(size.value)))
-    tpl.value[size.value] = null
-  } catch {
-    tplErr.value = 'failed'
-  } finally {
-    tplBusy.value = false
-  }
-}
-const bg = computed(() => tpl.value[size.value])
+const removeTemplate = () => busy(async () => { await dropTemplate(meetingTemplatePath(id.value, size.value)); tpl.value[size.value] = null })
+const own = computed(() => tpl.value[size.value])
+const bg = computed(() => own.value ?? def.value[size.value])
+const tplState = computed(() => (own.value ? 'using' : def.value[size.value] ? 'usingDefault' : 'none'))
 // The sample card: the first person ticked (or anyone), so the designer sees a real name, role and QR.
 const sample = computed(() => chosen.value[0] ?? people.value[0] ?? { name: 'ឈ្មោះអ្នកចូលរួម', sub: 'អ្នកចូលរួម', code: '' })
 const sampleQr = computed(() => qr.value[sample.value.code ?? ''])
-async function downloadGuide() {
-  const url = URL.createObjectURL(await designGuide(size.value, sampleQr.value ?? null))
-  const a = document.createElement('a')
-  a.href = url
-  a.download = `NIS-card-guide-${dims.value.w}x${dims.value.h}mm.png`
-  a.click()
-  setTimeout(() => URL.revokeObjectURL(url), 10000)
-}
+const guide = () => downloadGuide(size.value, sampleQr.value ?? null)
 
 const first = computed(() => roster.value?.slots?.[0] ?? null)
 const when = computed(() => {
@@ -166,13 +141,13 @@ function download(p: CardPerson) {
             </figure>
             <div class="col tpl-text">
               <h2 class="h2">{{ t('mt.cards.tpl.h') }}</h2>
-              <p class="note">{{ bg ? t('mt.cards.tpl.using') : t('mt.cards.tpl.none') }}</p>
+              <p class="note">{{ t('mt.cards.tpl.' + tplState) }}</p>
               <p class="note">{{ t('mt.cards.tpl.guide', { mm: `${n(dims.w)} × ${n(dims.h)}`, px: `${pxOf(dims.w)} × ${pxOf(dims.h)}`, top: n(dims.h - dims.reserve) }) }}</p>
               <div class="bar">
                 <input ref="fileInput" type="file" accept="image/png,image/jpeg" class="sr-only" @change="onFile" />
-                <button type="button" class="btn btn-ghost" :disabled="tplBusy" @click="fileInput?.click()">{{ bg ? t('mt.cards.tpl.replace') : t('mt.cards.tpl.upload') }}</button>
-                <button v-if="bg" type="button" class="btn btn-ghost" :disabled="tplBusy" @click="removeTemplate">{{ t('mt.cards.tpl.remove') }}</button>
-                <button type="button" class="btn btn-ghost" @click="downloadGuide">{{ t('mt.cards.tpl.guideBtn') }}</button>
+                <button type="button" class="btn btn-ghost" :disabled="tplBusy" @click="fileInput?.click()">{{ own ? t('mt.cards.tpl.replace') : t('mt.cards.tpl.upload') }}</button>
+                <button v-if="own" type="button" class="btn btn-ghost" :disabled="tplBusy" @click="removeTemplate">{{ t('mt.cards.tpl.remove') }}</button>
+                <button type="button" class="btn btn-ghost" @click="guide">{{ t('mt.cards.tpl.guideBtn') }}</button>
               </div>
               <p v-if="tplErr" class="bad" role="status">{{ t('mt.cards.tpl.err.' + tplErr) }}</p>
             </div>

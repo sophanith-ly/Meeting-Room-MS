@@ -97,3 +97,22 @@ describe('attendee card templates (issue #35)', () => {
     await assertFails(uploadBytes(ref(as('org'), 'cardTemplates/nope/small'), png, { contentType: 'image/png' }))
   })
 })
+
+describe('default card templates (issue #35)', () => {
+  const admin = () => as('admin1', { admin: true })
+  it('Admins set, replace and remove the default for each size; everyone signed in reads it', async () => {
+    await assertSucceeds(uploadBytes(ref(admin(), 'cardTemplateDefaults/small'), png, { contentType: 'image/png' }))
+    await assertSucceeds(uploadBytes(ref(admin(), 'cardTemplateDefaults/small'), png, { contentType: 'image/jpeg' }))
+    await assertSucceeds(uploadBytes(ref(admin(), 'cardTemplateDefaults/large'), png, { contentType: 'image/png' }))
+    await assertSucceeds(getBytes(ref(as('inv'), 'cardTemplateDefaults/small')))
+    await assertFails(getBytes(ref(env.unauthenticatedContext().storage(), 'cardTemplateDefaults/small')))
+    await assertSucceeds(deleteObject(ref(admin(), 'cardTemplateDefaults/large')))
+  })
+  it('others cannot change it; only PNG or JPG under 5 MB, and only the two sizes', async () => {
+    await assertFails(uploadBytes(ref(as('org'), 'cardTemplateDefaults/small'), png, { contentType: 'image/png' }))
+    await assertFails(deleteObject(ref(as('org'), 'cardTemplateDefaults/small')))
+    await assertFails(uploadBytes(ref(admin(), 'cardTemplateDefaults/small'), png, { contentType: 'image/svg+xml' }))
+    await assertFails(uploadBytes(ref(admin(), 'cardTemplateDefaults/small'), new Uint8Array(5 * 1024 * 1024), { contentType: 'image/png' }))
+    await assertFails(uploadBytes(ref(admin(), 'cardTemplateDefaults/huge'), png, { contentType: 'image/png' }))
+  })
+})
