@@ -189,58 +189,21 @@ export async function designGuide(size: CardSize, qrImage: string | null): Promi
   return new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error('canvas'))), 'image/png'))
 }
 
-/**
- * One person's QR as a PNG with their name (and position, and category band) printed under it, so a folder of QR files
- * can be told apart and used as is. Browser only (canvas).
- */
-export async function qrPng(qrImage: string, p: { name: string; position: string }, band: Band | null): Promise<Blob> {
-  const W = 600, pad = 40, q = W - pad * 2
+/** One person's QR alone, as a 600-pixel PNG on white (the file name, numbered, says whose it is). Browser only. */
+export async function qrPng(qrImage: string): Promise<Blob> {
+  const W = 600, pad = 30
   const c = document.createElement('canvas')
-  const g = c.getContext('2d')!
-  await document.fonts?.ready
-  const font = (px: number, w: number) => `${w} ${px}px 'Kantumruy Pro', sans-serif`
-  // Wrap a text to at most two lines of the width.
-  const lines = (text: string, px: number, w: number) => {
-    g.font = font(px, w)
-    const words = text.split(/\s+/).filter(Boolean)
-    const out: string[] = []
-    let cur = ''
-    for (const word of words) {
-      const next = cur ? cur + ' ' + word : word
-      if (g.measureText(next).width > W - pad && cur) { out.push(cur); cur = word } else cur = next
-    }
-    if (cur) out.push(cur)
-    return out.slice(0, 2)
-  }
-  const nameL = lines(p.name, 38, 700)
-  const posL = p.position ? lines(p.position, 26, 500) : []
-  const bandH = band ? 52 : 0
   c.width = W
-  c.height = pad + q + 16 + bandH + (band ? 14 : 0) + nameL.length * 54 + posL.length * 38 + pad
+  c.height = W
+  const g = c.getContext('2d')!
   g.fillStyle = '#FFFFFF'
-  g.fillRect(0, 0, c.width, c.height)
+  g.fillRect(0, 0, W, W)
   const img = new Image()
   img.src = qrImage
   await img.decode()
-  g.drawImage(img, pad, pad, q, q)
-  let y = pad + q + 16
-  g.textAlign = 'center'
-  g.textBaseline = 'middle'
-  if (band) {
-    g.fillStyle = band.bg
-    g.fillRect(pad, y, q, bandH)
-    g.fillStyle = band.fg
-    g.font = font(26, 700)
-    g.fillText(band.km, W / 2, y + bandH / 2 + 2)
-    y += bandH + 14
-  }
-  g.fillStyle = '#000000'
-  g.font = font(38, 700)
-  for (const l of nameL) { g.fillText(l, W / 2, y + 27); y += 54 }
-  g.fillStyle = '#333333'
-  g.font = font(26, 500)
-  for (const l of posL) { g.fillText(l, W / 2, y + 19); y += 38 }
-  return new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error('canvas'))), 'image/png'))
+  g.imageSmoothingEnabled = false
+  g.drawImage(img, pad, pad, W - pad * 2, W - pad * 2)
+  return new Promise((res, rej) => c.toBlob((x) => (x ? res(x) : rej(new Error('canvas'))), 'image/png'))
 }
 
 export const MAX_DAYS = 14
@@ -269,7 +232,7 @@ export function datesLine(date: string, endDate = '') {
 
 
 /** What prints on a card besides the name and the QR (same as functions/src/cardSet.ts). All on by default. */
-export const SHOW_KEYS = ['logo', 'title', 'date', 'time', 'place', 'category', 'position', 'hint'] as const
+export const SHOW_KEYS = ['logo', 'title', 'date', 'time', 'place', 'band', 'category', 'position', 'hint'] as const
 export type ShowKey = (typeof SHOW_KEYS)[number]
 export type Show = Record<ShowKey, boolean>
 export const allShown = (): Show => Object.fromEntries(SHOW_KEYS.map((k) => [k, true])) as Show
@@ -349,12 +312,14 @@ export async function cardPng(o: {
     g.fillStyle = color
     for (const l of wrap(text, inner, max)) { g.fillText(l, W / 2, y + (pt(size) * lh) / 2); y += pt(size) * lh }
   }
-  if (o.show.title && o.title) { y += mm(T.titleGap); lines(o.title, T.title[titleStep(o.title)], 700, 1.4, 3, '#000000') }
+  if (o.show.title && o.title) {
+    y += mm(T.titleGap)
+    for (const part of o.title.split('\n')) lines(part, T.title[titleStep(o.title)], 700, 1.4, 3, '#000000')
+  }
   if (o.show.date && o.date) lines(o.date, T.line, 500, 1.5, 2, '#333333')
   if (o.show.time && o.time) lines('ម៉ោង ' + o.time, T.line, 500, 1.5, 1, '#333333')
   if (o.show.place && o.room) lines(o.room, T.line, 500, 1.5, 2, '#333333')
-  // With a template, the stack keeps to the bottom area the design guide marks.
-  const top = Math.max(y + mm(1), o.bg ? H - mm(z.reserve) : 0)
+  const top = y + mm(1)
   // From the bottom up.
   let b = H - mm(T.bottom)
   const up = (text: string, size: number, w: number, color: string, max = 1) => {
@@ -367,14 +332,14 @@ export async function cardPng(o: {
   if (o.show.position && o.p.position) up(o.p.position, T.pos, 500, '#333333')
   up(o.p.name, T.name[longName(o.p.name, o.size) ? 1 : 0], 700, '#000000', 2)
   b -= mm(0.6)
-  if (o.show.category) {
+  if (o.show.band) {
     b -= mm(T.band)
     g.fillStyle = o.band.bg
     g.fillRect(0, b, W, mm(T.band))
     g.fillStyle = o.band.fg
     g.font = font(T.bandPt, 700)
-    g.fillText(o.band.km, W / 2, b + mm(T.band) / 2)
-  }
+    if (o.show.category) g.fillText(o.band.km, W / 2, b + mm(T.band) / 2)
+  } else if (o.show.category) up(o.band.km, T.bandPt, 700, '#333333')
   const room = b - mm(1.2) - top
   const q = Math.max(mm(12), Math.min(mm(z.qr), room - mm(T.qrPad) * 2))
   const qx = (W - q) / 2, qy = top + (room - q) / 2

@@ -36,6 +36,8 @@ const date = ref('')
 const endDate = ref('') // the last day, for an event over several days
 const time = ref('')
 const categories = ref<Cat[]>(DEFAULT_CATS.map((c) => ({ ...c })))
+// The title may break over up to 3 lines (Enter), as the organiser wants it on the card.
+const lineLimit = (e: KeyboardEvent) => { if (title.value.split('\n').length >= 3) e.preventDefault() }
 const show = ref<Show>(allShown()) // what prints on the cards besides the name and the QR
 const TITLE_MAX = 150
 const people = ref<SetPerson[]>([])
@@ -188,8 +190,11 @@ function saveBlob(b: Blob, name: string) {
   setTimeout(() => URL.revokeObjectURL(a.href), 4000)
 }
 function excelTemplate() {
-  const rows = [['ល.រ', 'ឈ្មោះ', 'មុខតំណែង', 'ប្រភេទ'], ['1', 'ឯកឧត្តម ហង្ស ច័ន្ទរតនា', 'អគ្គនាយក', 'អធិបតី'], ['2', 'Ms Sarah Johnson', 'UNFPA Representative', 'ភ្ញៀវកិត្តិយស'], ['3', 'លោក សុខ វិសាល', 'មន្ត្រី', 'ក្រុមការងារ']]
-  saveBlob(writeXlsx(rows, 'អ្នកចូលរួម', [8, 36, 30, 22]), 'បញ្ជីអ្នកចូលរួម-គំរូ.xlsx')
+  // Example rows use this list's own category names; the last column lists them all, to copy from.
+  const cat = (i: number) => categories.value[Math.min(i, categories.value.length - 1)]?.km ?? ''
+  const rows = [['ល.រ', 'ឈ្មោះ', 'មុខតំណែង', 'ប្រភេទ', '', 'ប្រភេទដែលមាន'], ['1', 'ឯកឧត្តម ហង្ស ច័ន្ទរតនា', 'អគ្គនាយក', cat(0)], ['2', 'Ms Sarah Johnson', 'UNFPA Representative', cat(1)], ['3', 'លោក សុខ វិសាល', 'មន្ត្រី', cat(categories.value.length - 1)]]
+  categories.value.forEach((c, i) => { (rows[i + 1] ??= ['', '', '', '']); rows[i + 1][4] = ''; rows[i + 1][5] = c.km })
+  saveBlob(writeXlsx(rows, 'អ្នកចូលរួម', [8, 36, 30, 22, 4, 24]), 'បញ្ជីអ្នកចូលរួម-គំរូ.xlsx')
 }
 
 async function refreshFromMeeting() {
@@ -313,13 +318,14 @@ const sample = computed(() => chosen.value[0] ?? people.value.find((p) => p.name
 const sampleQr = computed(() => (sample.value.code ? qrOf(sample.value as SetPerson) : undefined))
 const guide = () => downloadGuide(size.value, sampleQr.value ?? null)
 
-async function print() {
-  if (dirty.value && !(await save())) return
+// The print dialog must open inside the click (a browser blocks it after an await), so print first, then save.
+function print() {
   window.print()
+  if (dirty.value) void save()
 }
-// QR files: the QR with the name, position and category under it; named by the person's number in the list.
+// QR files: the QR alone, named by the person's number in the list and their name.
 const numberOf = (p: SetPerson) => people.value.findIndex((x) => x.key === p.key) + 1
-const pngOf = (p: SetPerson) => qrPng(qrOf(p), p, band(p.category))
+const pngOf = (p: SetPerson) => qrPng(qrOf(p))
 async function download(p: SetPerson) {
   saveBlob(await pngOf(p), qrFileName(p.name, numberOf(p), people.value.length))
 }
@@ -339,7 +345,7 @@ async function downloadCards() {
       const b = await cardPng({ size: size.value, bg: bgImg, qr: qrOf(p), p, band: band(p.category), title: title.value, date: dateText.value, time: timeText.value, room: place.value, show: show.value })
       files.push({ name: qrFileName(p.name, numberOf(p), people.value.length).replace(/\.png$/, `-${SIZES[size.value].w}x${SIZES[size.value].h}mm.png`), data: new Uint8Array(await b.arrayBuffer()) })
     }
-    const safe = title.value.replace(/[\\/:*?"<>|]/g, '').trim().slice(0, 60) || 'cards'
+    const safe = title.value.replace(/[\\/:*?"<>|]/g, '').replace(/\s+/g, ' ').trim().slice(0, 60) || 'cards'
     saveBlob(zipFiles(files), `កាត-${safe}.zip`)
   } finally {
     cardsZipping.value = false
@@ -351,7 +357,7 @@ async function downloadAll() {
   try {
     const files = []
     for (const p of chosen.value) if (qrOf(p)) files.push({ name: qrFileName(p.name, numberOf(p), people.value.length), data: new Uint8Array(await (await pngOf(p)).arrayBuffer()) })
-    const safe = title.value.replace(/[\\/:*?"<>|]/g, '').trim().slice(0, 60) || 'QR'
+    const safe = title.value.replace(/[\\/:*?"<>|]/g, '').replace(/\s+/g, ' ').trim().slice(0, 60) || 'QR'
     saveBlob(zipFiles(files), `QR-${safe}.zip`)
   } finally {
     zipping.value = false
@@ -375,17 +381,13 @@ async function downloadAll() {
         <h2 class="h2">{{ t('mt.cards.list.h1') }}</h2>
         <p v-if="meeting" class="note">{{ t('mt.cards.list.fromMeeting') }}</p>
         <div class="fields">
-          <label class="field wide"><span class="lab">{{ t('mt.cards.list.title') }}<small class="count" :class="{ near: title.length > TITLE_MAX - 20 }">{{ n(title.length) }} / {{ n(TITLE_MAX) }}</small></span><input v-model="title" class="input" :maxlength="TITLE_MAX" /></label>
+          <label class="field wide"><span class="lab">{{ t('mt.cards.list.title') }}<small class="count" :class="{ near: title.length > TITLE_MAX - 20 }">{{ n(title.length) }} / {{ n(TITLE_MAX) }}</small></span><textarea v-model="title" class="input title-in" rows="2" :maxlength="TITLE_MAX" @keydown.enter="lineLimit"></textarea><small class="note">{{ t('mt.cards.list.titleNote') }}</small></label>
           <label class="field"><span>{{ t('mt.cards.list.date') }}</span><input v-model="date" type="date" class="input" /></label>
           <label class="field"><span>{{ t('mt.cards.list.endDate') }}</span><input v-model="endDate" type="date" class="input" :min="date" :disabled="!date" /></label>
           <label class="field"><span>{{ t('mt.cards.list.time') }}</span><input v-model="time" class="input" maxlength="40" placeholder="08:00–11:00" /></label>
           <label class="field wide"><span>{{ t('mt.cards.list.place') }}</span><input v-model="place" class="input" maxlength="120" /></label>
         </div>
         <p v-if="days.length > 1" class="note">{{ t('mt.cards.list.manyDays', { n: n(days.length) }) }}</p>
-        <fieldset class="show">
-          <legend>{{ t('mt.cards.list.showH') }}</legend>
-          <label v-for="k in SHOW_KEYS" :key="k" class="tick"><input v-model="show[k]" type="checkbox" /> {{ t('mt.cards.list.show.' + k) }}</label>
-        </fieldset>
 
         <!-- Categories and their colours -->
         <div class="cats">
@@ -417,6 +419,7 @@ async function downloadAll() {
           <button type="button" class="btn btn-ghost" @click="pasteOpen = !pasteOpen">{{ t('mt.cards.list.paste') }}</button>
           <input ref="importInput" type="file" accept=".xlsx,.csv,.txt,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" class="sr-only" :aria-label="t('mt.cards.list.import')" @change="onImport" />
           <button type="button" class="btn btn-ghost" @click="importInput?.click()">{{ t('mt.cards.list.import') }}</button>
+          <button type="button" class="btn btn-ghost" @click="excelTemplate">{{ t('mt.cards.list.excelTpl') }}</button>
           <button type="button" class="btn btn-ghost" @click="addPerson">{{ t('mt.cards.list.add') }}</button>
         </div>
         <div v-if="pasteOpen" class="col paste">
@@ -481,6 +484,10 @@ async function downloadAll() {
             <button v-for="s in (['small', 'large'] as const)" :key="s" type="button" :class="{ on: size === s }" :aria-pressed="size === s" @click="size = s">{{ t('mt.cards.sizes.' + s) }}</button>
           </div>
           <p class="note">{{ t('mt.cards.sizeNote.' + size, { n: n(PER_PAGE[size]) }) }}</p>
+          <fieldset class="show">
+            <legend>{{ t('mt.cards.list.showH') }}</legend>
+            <label v-for="k in SHOW_KEYS" :key="k" class="tick"><input v-model="show[k]" type="checkbox" /> {{ t('mt.cards.list.show.' + k) }}</label>
+          </fieldset>
           <div class="tpl">
             <figure class="sample">
               <BadgeCard :p="sample" :band="band(sample.category)" :qr="sampleQr" :size="size" :bg="bg" :title="title" :date="dateText" :time="timeText" :room="place" :show="show" />
@@ -544,7 +551,8 @@ async function downloadAll() {
 .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
 .field { display: flex; flex-direction: column; gap: 4px; font-size: 14px; font-weight: 600; }
 .field.wide { grid-column: 1 / -1; }
-.paste textarea { font: inherit; }
+.paste textarea, .title-in { font: inherit; }
+.title-in { resize: vertical; line-height: 1.6; }
 .rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 0; border-top: 1px solid var(--line, #E3E6EC); }
 .row input[type='checkbox'] { width: 20px; height: 20px; }
@@ -605,5 +613,6 @@ async function downloadAll() {
   html, body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .no-print, nav.side, nav.tabbar, .topbar, .offline { display: none !important; }
   .shell, .main { display: block !important; padding: 0 !important; margin: 0 !important; zoom: 1 !important; }
+  html, body, .shell, .main, .wrap { background: #FFFFFF !important; }
 }
 </style>

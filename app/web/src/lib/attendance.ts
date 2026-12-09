@@ -68,3 +68,41 @@ export function judge(text: string, bookingId: string, roster: Pick<Roster, 'peo
 }
 
 export const attendanceId = (bookingId: string, day: string, uid: string) => `${bookingId}_${day}_${uid}`
+
+const KM_DIGITS = '០១២៣៤៥៦៧៨៩'
+const kmNum = (s: string | number) => String(s).replace(/\d/g, (d) => KM_DIGITS[+d])
+const hm = (ms: number) => new Date(ms + 7 * 3600e3).toISOString().slice(11, 16)
+
+/**
+ * The attendance report as sheet rows (Khmer): one row per person on the list (staff, then guests in list order),
+ * then walk-ins; one column per day with the arrival time ("យឺត" when late, "អវត្តមាន" when absent); a count per
+ * person, and a total row per day. `who(rank, role)` turns a staff member's rank and role into words.
+ */
+export function attendanceSheet(r: Pick<Roster, 'slots' | 'people' | 'guests' | 'kind' | 'noLate'>, records: Attendance[], who: (rank: string, role: string) => string): string[][] {
+  const days = r.slots.map((s) => dayOf(s.start))
+  const at = new Map(records.map((a) => [a.day + '|' + a.uid, a]))
+  const rows: { uid: string; name: string; sub: string; cat: string; walkin?: boolean }[] = [
+    ...r.people.map((p) => ({ uid: p.uid, name: p.name, sub: who(p.rank, p.role), cat: '' })),
+    ...(r.guests ?? []).map((g) => ({ uid: g.id, name: g.name, sub: g.org, cat: g.band?.km ?? (r.kind === 'cardSet' ? '' : 'ភ្ញៀវ') })),
+  ]
+  const known = new Set(rows.map((x) => x.uid))
+  const extra = new Map<string, Attendance>()
+  for (const a of records) if (!known.has(a.uid) && !extra.has(a.uid)) extra.set(a.uid, a)
+  for (const a of extra.values()) rows.push({ uid: a.uid, name: a.name, sub: a.rank ? who(a.rank, a.role) : '', cat: 'មកដោយមិនមានក្នុងបញ្ជី', walkin: true })
+  const dayHead = days.map((d) => `${kmNum(d.slice(8, 10))}/${kmNum(d.slice(5, 7))}/${kmNum(d.slice(0, 4))}`)
+  const out: string[][] = [['ល.រ', 'ឈ្មោះ', 'មុខតំណែង / អង្គភាព', 'ប្រភេទ', ...dayHead, 'ចំនួនថ្ងៃមក']]
+  const perDay = days.map(() => 0)
+  rows.forEach((x, i) => {
+    let came = 0
+    const cells = days.map((d, k) => {
+      const a = at.get(d + '|' + x.uid)
+      if (!a) return 'អវត្តមាន'
+      came++
+      perDay[k]++
+      return kmNum(hm(a.at)) + (a.late && !r.noLate ? ' (យឺត)' : '')
+    })
+    out.push([kmNum(i + 1), x.name, x.sub, x.cat, ...cells, `${kmNum(came)} / ${kmNum(days.length)}`])
+  })
+  out.push(['', 'សរុបមកដល់', '', '', ...perDay.map((v) => `${kmNum(v)} / ${kmNum(rows.length)}`), ''])
+  return out
+}

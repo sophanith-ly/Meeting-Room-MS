@@ -3,18 +3,19 @@
 // Works with no internet: the roster (names and codes) is kept on the phone by Firestore's offline cache, and each
 // check-in is saved there and sent when the connection returns. The record id is meeting_day_person, so a second
 // scan, or the same person scanned on two phones while offline, can never count twice.
-import { collection, doc, onSnapshot, query, setDoc, where } from 'firebase/firestore'
+import { collection, doc, getDocs, onSnapshot, query, setDoc, where } from 'firebase/firestore'
 import jsQR from 'jsqr'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { dayLabel, dayOf, hmOf } from '../../lib/booking'
-import { attendanceId, isLate, judge, slotOn, type Attendance, type Roster, type RosterPerson } from '../../lib/attendance'
+import { attendanceId, attendanceSheet, isLate, judge, slotOn, type Attendance, type Roster, type RosterPerson } from '../../lib/attendance'
 import { db } from '../../lib/firebase'
 import { num } from '../../lib/holidays'
 import { initials } from '../../lib/initials'
 import { profile } from '../../lib/session'
 import { bandOf, DEFAULT_CATS, type Band } from '../../lib/cards'
+import { writeXlsx } from '../../lib/sheetFiles'
 
 const { t, te, locale } = useI18n()
 const route = useRoute()
@@ -77,6 +78,26 @@ const meetingDays = computed(() => (roster.value?.slots ?? []).map((x) => dayLab
 const lateBy = (at: number) => (slot.value ? Math.max(0, Math.round((at - slot.value.start) / 60000)) : 0)
 
 // ---- Saving a check-in. Not awaited: offline, the promise only settles once the phone is back online.
+// The report: everyone on the list and when they arrived, each day, as an Excel file (all days, read fresh).
+const reporting = ref(false)
+async function downloadReport() {
+  const r = roster.value
+  if (!r) return
+  reporting.value = true
+  try {
+    const s = await getDocs(query(collection(db, 'attendance'), where('bookingId', '==', id.value)))
+    const recs = s.docs.map((x) => ({ id: x.id, ...(x.data() as Omit<Attendance, 'id'>) }))
+    const rows = attendanceSheet(r, recs, (rank, role) => [rankName(rank), r.kind === 'cardSet' ? '' : roleName(role)].filter(Boolean).join(' · '))
+    const blob = writeXlsx(rows, 'វត្តមាន', [7, 32, 30, 20, ...r.slots.map(() => 16), 14])
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(blob)
+    a.download = `វត្តមាន-${(r.title ?? id.value).replace(/[\\/:*?"<>|]/g, '').replace(/\s+/g, ' ').trim().slice(0, 60)}.xlsx`
+    a.click()
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000)
+  } finally {
+    reporting.value = false
+  }
+}
 const failed = ref<string[]>([])
 function mark(p: { uid: string; name: string; rank: string; dept: string | null; role: string }, method: Attendance['method'], invited: boolean) {
   const now = Date.now()
@@ -230,6 +251,10 @@ function pickHit(h: (typeof hits.value)[number]) {
       </div>
     </header>
 
+    <button v-if="allowed" type="button" class="report" :disabled="reporting" @click="downloadReport">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14" /></svg>
+      {{ reporting ? t('mt.scan.loading') : t('mt.scan.report') }}
+    </button>
     <p v-if="roster === undefined" class="msg">{{ t('mt.scan.loading') }}</p>
     <p v-else-if="!allowed" class="msg">{{ t('mt.scan.notScanner') }}</p>
     <p v-else-if="roster!.status !== 'approved'" class="msg">{{ t('mt.att.notApproved') }}</p>
@@ -290,6 +315,8 @@ function pickHit(h: (typeof hits.value)[number]) {
 .grow { flex: 1; min-width: 0; }
 .kicker { margin: 0; font-size: 12.5px; color: #AEB5BE; }
 .title { margin: 0; font-size: 16px; font-weight: 700; line-height: 1.55; }
+.report { align-self: flex-end; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border: 1px solid rgba(255, 255, 255, 0.35); border-radius: 12px; background: rgba(255, 255, 255, 0.08); color: #FFFFFF; font: inherit; font-weight: 600; cursor: pointer; }
+.report:disabled { opacity: 0.6; }
 .msg { margin: 40px 0; text-align: center; color: #DDE1E6; font-size: 15px; line-height: 1.7; }
 .chips { display: flex; gap: 8px; flex-wrap: wrap; }
 .sc { display: inline-flex; align-items: center; min-height: 28px; padding: 0 12px; border-radius: 999px; font-size: 12.5px; font-weight: 600; background: rgba(255, 255, 255, 0.12); }

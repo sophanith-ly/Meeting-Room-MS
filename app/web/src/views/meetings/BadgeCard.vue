@@ -2,8 +2,9 @@
 // One attendee card (issue #35), printed on the cards sheet and shown large as the sample. Always in Khmer.
 // Top: the NIS logo on the left and the institute's name centred, then the event title, and the date, time and place
 // each on its own line. Bottom, from the bottom up: the scan hint, the position, the name, a band in the category's
-// colour, and the QR (on white, so it scans on any template) centred in the space left. A template (bg) covers the
-// whole card; what prints on it is chosen with `show` (e.g. untick the title when the template already has it).
+// colour, and the QR (on white, so it scans on any template) centred in the space left, so it moves up as items above
+// are unticked. A template (bg) covers the whole card; what prints on it is chosen with `show` (e.g. untick the title
+// when the template already has it). The title keeps the line breaks typed into it.
 // cardPng in lib/cards.ts draws the same layout for the PNG download, from the same CARD_TYPE numbers.
 import { computed } from 'vue'
 import { allShown, bandOf, CARD_TYPE, DEFAULT_CATS, longName, SIZES, titleStep, type Band, type CardSize, type Show } from '../../lib/cards'
@@ -39,7 +40,8 @@ const vars = computed(() => {
     <p v-if="s.place && room" class="ln">{{ room }}</p>
     <div class="who-box">
       <div class="qr-area"><img v-if="qr" :src="qr" :alt="'QR ' + p.name" class="bq" /></div>
-      <p v-if="s.category" class="band" :style="{ background: cat.bg, color: cat.fg }">{{ cat.km }}</p>
+      <p v-if="s.band" class="band" :style="{ background: cat.bg, color: cat.fg }">{{ s.category ? cat.km : '' }}</p>
+      <p v-else-if="s.category" class="cat-text">{{ cat.km }}</p>
       <p class="bn">{{ p.name }}</p>
       <p v-if="s.position && p.position" class="bs">{{ p.position }}</p>
       <p v-if="s.hint" class="hint">ស្កេន QR នេះពេលមកដល់</p>
@@ -59,7 +61,7 @@ p { margin: 0; }
 .bh { width: 100%; min-height: var(--logo); display: flex; align-items: center; justify-content: center; flex: none; }
 .logo { position: absolute; left: 0; top: 50%; transform: translateY(-50%); width: var(--logo); height: var(--logo); object-fit: contain; }
 .org { font-family: 'Moul', serif; font-size: var(--org); line-height: 1.6; white-space: nowrap; padding: 0 calc(var(--logo) + 0.5mm); }
-.mt { font-size: var(--title); font-weight: 700; line-height: 1.4; max-height: 4.2em; overflow: hidden; margin-top: var(--title-gap); flex: none; }
+.mt { white-space: pre-line; font-size: var(--title); font-weight: 700; line-height: 1.4; max-height: 4.2em; overflow: hidden; margin-top: var(--title-gap); flex: none; }
 .ln { font-size: var(--line); line-height: 1.5; color: #333333; flex: none; }
 
 /* The bottom stack fills the rest of the card; the QR takes the middle of what is left and shrinks if space is short. */
@@ -71,6 +73,5 @@ p { margin: 0; }
 .bs { font-size: var(--pos); line-height: 1.4; color: #333333; padding: 0 2mm; flex: none; }
 .hint { font-size: var(--hint); line-height: 1.4; color: #555555; flex: none; }
 .who-box > :last-child { margin-bottom: var(--bottom); }
-/* With a template the stack keeps to the bottom area the design guide marks, so the QR never covers the design above. */
-.themed .who-box { position: absolute; left: 0; right: 0; bottom: 0; height: var(--reserve); width: auto; margin: 0; }
+.cat-text { font-size: var(--band-pt); font-weight: 700; line-height: 1.4; color: #333333; flex: none; }
 </style>
