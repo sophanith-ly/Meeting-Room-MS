@@ -85,3 +85,27 @@ describe('Telegram sign-in', () => {
     expect(await errorOf(verifyCode({ phone: '012 345 678', code: rec.get('devCode') }))).toBe('code-locked')
   })
 })
+
+describe('permissions and acting reach an open session', () => {
+  // Waits for the claimsSync trigger, then refreshes the token like the app does.
+  async function claimsAfter(change: () => Promise<unknown>) {
+    const before = (await admin((db) => getDoc(doc(db, 'claimsSync/u-sokha')))).get('at')?.toMillis?.() ?? 0
+    await change()
+    for (let i = 0; i < 40; i++) {
+      const at = (await admin((db) => getDoc(doc(db, 'claimsSync/u-sokha')))).get('at')?.toMillis?.() ?? 0
+      if (at > before) break
+      await new Promise((r) => setTimeout(r, 250))
+    }
+    return (await auth.currentUser!.getIdTokenResult(true)).claims
+  }
+
+  it('a granted permission shows up without signing in again', async () => {
+    expect(auth.currentUser?.uid).toBe('u-sokha')
+    const claims = await claimsAfter(() => admin((db) => updateDoc(doc(db, 'users/u-sokha'), { 'perms.can_approve': true })))
+    expect(claims.perms).toEqual({ can_book: true, can_approve: true })
+  })
+  it('an acting period is carried with its dates', async () => {
+    const claims = await claimsAfter(() => admin((db) => setDoc(doc(db, 'actings/a1'), { uid: 'u-sokha', as: 'dg', from: '2099-01-01', to: '2099-01-02' })))
+    expect(claims.acting).toEqual([{ as: 'dg', from: Date.parse('2099-01-01T00:00:00+07:00') / 1000, to: Date.parse('2099-01-02T23:59:59+07:00') / 1000 }])
+  })
+})

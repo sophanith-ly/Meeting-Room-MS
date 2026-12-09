@@ -11,7 +11,31 @@ service cloud.firestore {
     // Staff list: any signed-in staff can read names and ranks; only Admin edits.
     match /users/{uid} {
       allow read: if signedIn();
-      allow write: if isAdmin();
+      allow create, delete: if isAdmin();
+      // An Admin cannot remove their own Admin role or switch off their own account.
+      allow update: if isAdmin() && (request.auth.uid != uid
+        || (request.resource.data.get('admin', false) == true && request.resource.data.get('active', true) != false));
+    }
+
+    // Acting periods: Admin sets who acts as which leader, from one day to another (Phnom Penh time).
+    // The dates go into the person's token, and rights end by themselves after the last day.
+    match /actings/{id} {
+      allow read: if signedIn();
+      allow create, update: if isAdmin()
+        && request.resource.data.uid is string && exists(/databases/$(database)/documents/users/$(request.resource.data.uid))
+        && request.resource.data.as in ['chair', 'dg', 'ddg', 'head', 'dhead', 'ohead', 'odhead']
+        && request.resource.data.from.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
+        && request.resource.data.to.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
+        && request.resource.data.to >= request.resource.data.from
+        && request.resource.data.get('reason', '') is string && request.resource.data.get('reason', '').size() <= 200
+        && request.resource.data.get('active', true) is bool;
+      allow delete: if isAdmin();
+    }
+
+    // Written by Cloud Functions when someone's claims change; their app refreshes its token.
+    match /claimsSync/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow write: if false;
     }
 
     match /departments/{id} {

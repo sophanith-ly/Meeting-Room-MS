@@ -54,6 +54,32 @@ describe('M1 rules', () => {
     await assertFails(setDoc(doc(db, 'settings/booking'), { ...ok, dailySummary: '25:00' }))
     await assertFails(setDoc(doc(env.authenticatedContext('staff1').firestore(), 'settings/booking'), ok))
   })
+  it('an Admin cannot demote or switch off themselves, but can change others', async () => {
+    const db = env.authenticatedContext('admin1', { admin: true }).firestore()
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'users/admin1'), { name: 'A', admin: true })
+      await setDoc(doc(ctx.firestore(), 'users/u2'), { name: 'B', admin: true })
+    })
+    await assertFails(setDoc(doc(db, 'users/admin1'), { name: 'A', admin: false }))
+    await assertFails(setDoc(doc(db, 'users/admin1'), { name: 'A', admin: true, active: false }))
+    await assertSucceeds(setDoc(doc(db, 'users/admin1'), { name: 'A2', admin: true }))
+    await assertSucceeds(setDoc(doc(db, 'users/u2'), { name: 'B', admin: false }))
+    await assertFails(setDoc(doc(env.authenticatedContext('u2').firestore(), 'users/u2'), { name: 'B', admin: true }))
+  })
+  it('actings: Admin only, known person, leader rank, dates in order', async () => {
+    const db = env.authenticatedContext('admin1', { admin: true }).firestore()
+    const a = { uid: 'u2', as: 'dg', from: '2026-12-14', to: '2026-12-18', reason: 'បេសកកម្ម' }
+    await assertSucceeds(setDoc(doc(db, 'actings/a1'), a))
+    await assertFails(setDoc(doc(db, 'actings/a2'), { ...a, uid: 'nobody' }))
+    await assertFails(setDoc(doc(db, 'actings/a2'), { ...a, as: 'staff' }))
+    await assertFails(setDoc(doc(db, 'actings/a2'), { ...a, to: '2026-12-13' }))
+    await assertFails(setDoc(doc(env.authenticatedContext('u2').firestore(), 'actings/a3'), a))
+    await assertSucceeds(getDoc(doc(env.authenticatedContext('u2').firestore(), 'actings/a1')))
+  })
+  it('claimsSync is readable only by its owner', async () => {
+    await assertSucceeds(getDoc(doc(env.authenticatedContext('u2').firestore(), 'claimsSync/u2')))
+    await assertFails(getDoc(doc(env.authenticatedContext('u3').firestore(), 'claimsSync/u2')))
+  })
   it('bookings are read-only for Admin until M2', async () => {
     await assertSucceeds(getDoc(doc(env.authenticatedContext('admin1', { admin: true }).firestore(), 'bookings/b1')))
     await assertFails(getDoc(doc(env.authenticatedContext('staff1').firestore(), 'bookings/b1')))

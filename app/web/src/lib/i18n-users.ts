@@ -1,7 +1,7 @@
 // Users page (design/canvas/build/users.py). Avoid "@" in messages: vue-i18n treats it as a link.
 export const usKm = {
-  sub: 'បញ្ជីបុគ្គលិកពី Excel និងកំណត់ត្រាសកម្មភាព',
-  tabs: { staff: 'បុគ្គលិក', import: 'នាំចូល Excel', audit: 'កំណត់ត្រាសកម្មភាព' },
+  sub: 'បញ្ជីបុគ្គលិកពី Excel សិទ្ធិ ថ្នាក់ដឹកនាំស្តីទី និងកំណត់ត្រាសកម្មភាព',
+  tabs: { staff: 'បុគ្គលិក', import: 'នាំចូល Excel', perm: 'សិទ្ធិ & ស្តីទី', audit: 'កំណត់ត្រាសកម្មភាព' },
   search: 'ស្វែងរកឈ្មោះ ទូរស័ព្ទ ឬ Email', allDept: 'គ្រប់នាយកដ្ឋាន', allRank: 'គ្រប់ឋានៈ', allState: 'គ្រប់ស្ថានភាព',
   count: 'បុគ្គលិក {n} នាក់ · ភ្ជាប់ Telegram {tg} នាក់', shown: 'បង្ហាញ {n}',
   cName: 'ឈ្មោះ និងឋានៈ', cDept: 'នាយកដ្ឋាន / ការិយាល័យ', cPhone: 'ទូរស័ព្ទ', cPerm: 'សិទ្ធិ', cState: 'ស្ថានភាព',
@@ -31,13 +31,25 @@ export const usKm = {
     'self-admin': 'មិនអាចដកសិទ្ធិ Admin ពីខ្លួនឯងបានទេ', 'dept-code': 'កូដនាយកដ្ឋានមិនត្រឹមត្រូវ «{v}»', 'dept-dup': 'កូដនាយកដ្ឋានស្ទួន «{v}»', 'dept-name': 'គ្មានឈ្មោះនាយកដ្ឋាន',
   },
   err: { 'no-sheet': 'រកមិនឃើញសន្លឹក «បុគ្គលិក» ក្នុងឯកសារនេះទេ។ សូមប្រើគំរូ Excel។', 'no-rows': 'សន្លឹក «បុគ្គលិក» គ្មានជួរទិន្នន័យទេ។', 'not-xlsx': 'សូមជ្រើសឯកសារ .xlsx', 'not-admin': 'មានតែ Admin ទេដែលនាំចូលបាន។', generic: 'មានបញ្ហា។ សូមព្យាយាមម្តងទៀត។' },
+  pm: {
+    grants: 'សិទ្ធិដែលបានផ្តល់', addGrant: '+ ផ្តល់សិទ្ធិ', remove: 'ដកចេញ', removeYes: 'ដកចេញ?', person: 'បុគ្គល', choose: 'ជ្រើសបុគ្គល…', permission: 'សិទ្ធិ', give: 'ផ្តល់សិទ្ធិ',
+    by: 'ផ្តល់ដោយ {name}', byExcel: 'ពីបញ្ជី Excel', noGrants: 'មិនទាន់មានសិទ្ធិបន្ថែមទេ។',
+    grantNote: 'សិទ្ធិមានប្រសិទ្ធភាពភ្លាម ទោះអ្នកនោះកំពុងបើកកម្មវិធីក៏ដោយ។ ឋានៈ ចាត់ចែងសិទ្ធិកក់មូលដ្ឋាន (ប្រធានក្រុមប្រឹក្សាភិបាល អគ្គនាយក អគ្គនាយករង ប្រធាននាយកដ្ឋាន)។',
+    selfAdmin: 'អ្នកមិនអាចដកសិទ្ធិ Admin ពីខ្លួនឯងបានទេ។',
+    acting: 'ថ្នាក់ដឹកនាំស្តីទី', actingNote: 'ពេលថ្នាក់ដឹកនាំអវត្តមាន Admin អាចផ្តល់សិទ្ធិរបស់ថ្នាក់ដឹកនាំទៅអ្នកផ្សេង ក្នុងរយៈពេលកំណត់។ សិទ្ធិផុតកំណត់ដោយស្វ័យប្រវត្តិ ក្រោយថ្ងៃចុងក្រោយ។',
+    actAs: 'ស្តីទីជា', actingTitle: '{name} ជា{rank}ស្តីទី', from: 'ចាប់ពី', to: 'ដល់', reason: 'មូលហេតុ (មិនចាំបាច់)', reasonPh: 'ឧ. បេសកកម្មនៅសៀមរាប', saveAct: 'រក្សាទុករយៈពេលស្តីទី',
+    now: 'កំពុងស្តីទី', planned: 'គ្រោងទុក', ended: 'បានបញ្ចប់', stop: 'បញ្ចប់ឥឡូវ', stopYes: 'បញ្ចប់?', noActing: 'មិនមានថ្នាក់ដឹកនាំស្តីទីទេ។',
+    actErr: { person: 'សូមជ្រើសបុគ្គល', as: 'សូមជ្រើសឋានៈ', dates: 'ថ្ងៃបញ្ចប់ត្រូវនៅក្រោយ ឬស្មើថ្ងៃចាប់ផ្តើម ហើយមិនមែនថ្ងៃកន្លងហើយ', same: 'អ្នកនេះមានឋានៈនេះរួចហើយ' },
+    ddgH: 'អគ្គនាយករង និងនាយកដ្ឋានដែលគ្រប់គ្រង', ddgNote: 'ប្រើសម្រាប់សិទ្ធិមើលឃើញកាលវិភាគ (M4)។ អាចកំណត់ក្នុង Excel សន្លឹក «នាយកដ្ឋាន» ឬនៅទីនេះ។', noDdg: '— មិនទាន់កំណត់ —', noDepts: 'មិនទាន់មាននាយកដ្ឋានទេ។ នាំចូលពី Excel ជាមុនសិន។',
+    saved: 'បានរក្សាទុក', err: 'រក្សាទុកមិនបាន។ សូមព្យាយាមម្តងទៀត។',
+  },
   audit: 'កំណត់ត្រាសកម្មភាព', auditNote: 'សកម្មភាពសំខាន់ៗត្រូវបានកត់ត្រា ហើយមិនអាចកែប្រែបានទេ។ បង្ហាញ ១០០ ចុងក្រោយ។', auditEmpty: 'មិនទាន់មានសកម្មភាពទេ។',
-  act: { 'sign-in': 'បានចូលប្រព័ន្ធ', 'staff-import': 'នាំចូលបុគ្គលិក៖ ថ្មី {new} · ប្តូរ {changed} · រំលង {skipped} · បិទគណនី {deactivated}' },
+  act: { 'sign-in': 'បានចូលប្រព័ន្ធ', 'perm-change': 'សិទ្ធិរបស់ {target}៖ {changes}', 'acting-set': 'តែងតាំង {target} ជា{rank}ស្តីទី {dates}', 'acting-end': 'បញ្ចប់ការស្តីទីរបស់ {target} ({rank} {dates})', 'staff-import': 'នាំចូលបុគ្គលិក៖ ថ្មី {new} · ប្តូរ {changed} · រំលង {skipped} · បិទគណនី {deactivated}' },
 }
 
 export const usEn: typeof usKm = {
-  sub: 'Staff list from Excel and the activity log',
-  tabs: { staff: 'Staff', import: 'Excel import', audit: 'Activity log' },
+  sub: 'Staff list from Excel, permissions, acting leaders and the activity log',
+  tabs: { staff: 'Staff', import: 'Excel import', perm: 'Permissions & acting', audit: 'Activity log' },
   search: 'Search name, phone or email', allDept: 'All departments', allRank: 'All ranks', allState: 'Any status',
   count: '{n} staff · {tg} linked to Telegram', shown: '{n} shown',
   cName: 'Name and rank', cDept: 'Department / office', cPhone: 'Phone', cPerm: 'Permissions', cState: 'Status',
@@ -67,6 +79,18 @@ export const usEn: typeof usKm = {
     'self-admin': 'You cannot remove your own Admin role', 'dept-code': 'Department code not valid "{v}"', 'dept-dup': 'Department code repeated "{v}"', 'dept-name': 'No department name',
   },
   err: { 'no-sheet': 'No "បុគ្គលិក" (staff) sheet in this file. Please use the Excel template.', 'no-rows': 'The staff sheet has no rows.', 'not-xlsx': 'Please choose an .xlsx file', 'not-admin': 'Only the Admin can import.', generic: 'Something went wrong. Please try again.' },
+  pm: {
+    grants: 'Granted permissions', addGrant: '+ Grant permission', remove: 'Remove', removeYes: 'Remove?', person: 'Person', choose: 'Choose a person…', permission: 'Permission', give: 'Grant',
+    by: 'Given by {name}', byExcel: 'From the Excel list', noGrants: 'No extra permissions yet.',
+    grantNote: 'Changes apply at once, even while the person has the app open. Rank gives the basic booking rights (Chair, Director General, Deputy DG, Head of Department).',
+    selfAdmin: 'You cannot remove your own Admin role.',
+    acting: 'Acting leaders', actingNote: "While a leader is away, the Admin can give someone the leader's rights for a set period. They end automatically after the last day.",
+    actAs: 'Acting as', actingTitle: '{name} is Acting {rank}', from: 'From', to: 'To', reason: 'Reason (optional)', reasonPh: 'e.g. mission in Siem Reap', saveAct: 'Save acting period',
+    now: 'Acting now', planned: 'Planned', ended: 'Ended', stop: 'End now', stopYes: 'End?', noActing: 'No acting leaders.',
+    actErr: { person: 'Choose a person', as: 'Choose a rank', dates: 'The end must be on or after the start, and not in the past', same: 'This person already holds that rank' },
+    ddgH: 'Deputy DGs and their departments', ddgNote: 'Used for who can see schedules (M4). Set it in the Excel "Departments" sheet or here.', noDdg: '— not set —', noDepts: 'No departments yet. Import them from Excel first.',
+    saved: 'Saved', err: 'Could not save. Please try again.',
+  },
   audit: 'Activity log', auditNote: 'Important actions are recorded and cannot be edited. Showing the last 100.', auditEmpty: 'No activity yet.',
-  act: { 'sign-in': 'Signed in', 'staff-import': 'Imported staff: {new} new · {changed} changed · {skipped} skipped · {deactivated} switched off' },
+  act: { 'sign-in': 'Signed in', 'perm-change': 'Permissions of {target}: {changes}', 'acting-set': 'Made {target} Acting {rank}, {dates}', 'acting-end': 'Ended acting for {target} ({rank} {dates})', 'staff-import': 'Imported staff: {new} new · {changed} changed · {skipped} skipped · {deactivated} switched off' },
 }

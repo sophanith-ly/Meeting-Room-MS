@@ -16,7 +16,3 @@ export async function findByPhone(phone: string): Promise<DocumentSnapshot | nul
   // Two staff with one phone is a data error: refuse rather than guess.
   return snap.size === 1 ? snap.docs[0] : null
 }
-
-export function claimsFor(u: StaffUser) {
-  return { admin: u.admin === true, rank: u.rank, dept: u.dept ?? null, perms: u.perms ?? {} }
-}

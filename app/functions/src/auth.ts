@@ -12,7 +12,8 @@ class HttpsError extends BaseError {
 import { canResend, checkCode, makeRecord, newCode, type CodeRecord } from './otp'
 import { normalizePhone } from './phone'
 import { BOT_TOKEN, inEmulator, sendMessage } from './telegram'
-import { claimsFor, findByPhone, type StaffUser } from './users'
+import { syncClaimsFor } from './claimsSync'
+import { findByPhone, type StaffUser } from './users'
 
 const codes = () => getFirestore().collection('loginCodes')
 
@@ -64,7 +65,10 @@ export const verifyCode = onCall(async (req) => {
   const userSnap = await getFirestore().collection('users').doc(uid.uid).get()
   const user = userSnap.data() as StaffUser | undefined
   if (!user || user.active === false) throw new HttpsError('not-found', 'not-staff')
-  const token = await getAuth().createCustomToken(uid.uid, claimsFor(user))
+  // Claims live on the Auth user (kept in sync by claimsSync), not in the custom token,
+  // so a permission change reaches an open session without signing in again.
+  await syncClaimsFor(uid.uid, true)
+  const token = await getAuth().createCustomToken(uid.uid)
   logger.info('sign-in', { uid: uid.uid })
   await getFirestore().collection('auditLog').add({ action: 'sign-in', uid: uid.uid, at: new Date() })
   return { token }

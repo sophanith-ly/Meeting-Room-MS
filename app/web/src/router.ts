@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { auth } from './lib/firebase'
 import { NAV } from './lib/nav'
+import { claimsOf } from './lib/session'
 
 const Placeholder = () => import('./views/PlaceholderView.vue')
 // Pages that exist so far; the rest show the placeholder.
@@ -25,8 +26,9 @@ export const router = createRouter({
 
 router.beforeEach(async (to) => {
   await auth.authStateReady()
-  if (!to.meta.public && !auth.currentUser) return '/login'
-  if (to.path === '/login' && auth.currentUser) return '/'
+  const claims = auth.currentUser ? await claimsOf(auth.currentUser) : null
+  if (!to.meta.public && !claims) return '/login'
+  if (to.path === '/login' && claims) return '/'
   // UX only: Firestore rules are what actually block non-Admin writes.
-  if (to.meta.adminOnly && (await auth.currentUser?.getIdTokenResult())?.claims.admin !== true) return '/'
+  if (to.meta.adminOnly && claims?.admin !== true) return '/'
 })

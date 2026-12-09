@@ -30,6 +30,16 @@ function when(d: Date | null) {
 function what(i: (typeof items.value)[number]) {
   if (!te('us.act.' + i.action)) return i.action
   const n = (k: string) => num(Number(i.data[k] ?? 0), locale.value)
+  const target = names.value.get(String(i.data.target ?? '')) ?? String(i.data.target ?? '')
+  const perm = (p: string) => (te('us.perm.' + p) ? t('us.perm.' + p) : p)
+  if (i.action === 'perm-change') {
+    const list = [...((i.data.added as string[]) ?? []).map((p) => '+ ' + perm(p)), ...((i.data.removed as string[]) ?? []).map((p) => '− ' + perm(p))]
+    return t('us.act.perm-change', { target, changes: list.join(', ') })
+  }
+  if (i.action === 'acting-set' || i.action === 'acting-end') {
+    const rank = te('rank.' + i.data.as) ? t('rank.' + i.data.as) : String(i.data.as ?? '')
+    return t('us.act.' + i.action, { target, rank, dates: rangeLabel(String(i.data.from), String(i.data.to), locale.value, true) })
+  }
   return t('us.act.' + i.action, { new: n('new'), changed: n('changed'), skipped: n('skipped'), deactivated: n('deactivated') })
 }
 </script>

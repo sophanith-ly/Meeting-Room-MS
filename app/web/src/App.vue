@@ -1,17 +1,23 @@
 <script setup lang="ts">
 import { signOut } from 'firebase/auth'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { auth } from './lib/firebase'
 import { setLang } from './lib/i18n'
 import { initials } from './lib/initials'
 import { NAV } from './lib/nav'
-import { profile } from './lib/session'
+import { profile, user } from './lib/session'
 
 const { t, te, locale } = useI18n()
 const route = useRoute()
 const router = useRouter()
+
+// A session can end while a page is open (signed out elsewhere, account switched off, token refused).
+// Go to the login page instead of showing a shell with no user.
+watch(user, (u) => {
+  if (!u && !route.meta.public) router.replace('/login')
+})
 const big = ref(localStorage.getItem('big') === '1')
 
 const items = computed(() => NAV.filter((n) => !n.adminOnly || profile.value?.admin))
