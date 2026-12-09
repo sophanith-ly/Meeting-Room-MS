@@ -1,97 +1,76 @@
 <script setup lang="ts">
 // One attendee card (issue #35), printed on the cards sheet and shown large as the sample. Always in Khmer.
-// Top: the NIS logo on the left and the institute's name centred across the card, then the event, date and place.
-// Bottom, laid out from the bottom up: the scan hint, the position, the name, a band in the category's colour
-// ("ភ្ញៀវកិត្តិយស", …) and the QR. With a template (bg) the design fills the card above the bottom
-// SIZES[size].reserve mm, which stays white: the same area the design guide marks.
+// Top: the NIS logo on the left and the institute's name centred, then the event title, and the date, time and place
+// each on its own line. Bottom, from the bottom up: the scan hint, the position, the name, a band in the category's
+// colour, and the QR (on white, so it scans on any template) centred in the space left. A template (bg) covers the
+// whole card; what prints on it is chosen with `show` (e.g. untick the title when the template already has it).
+// cardPng in lib/cards.ts draws the same layout for the PNG download, from the same CARD_TYPE numbers.
 import { computed } from 'vue'
-import { bandOf, DEFAULT_CATS, SIZES, type Band, type CardSize } from '../../lib/cards'
+import { allShown, bandOf, CARD_TYPE, DEFAULT_CATS, longName, SIZES, titleStep, type Band, type CardSize, type Show } from '../../lib/cards'
 
-const props = defineProps<{ p: { name: string; position: string; category: string }; band?: Band; qr?: string; size: CardSize; bg: string | null; title: string | null; when: string; room: string | null }>()
+const props = defineProps<{
+  p: { name: string; position: string; category: string }; band?: Band; qr?: string; size: CardSize; bg: string | null
+  title: string | null; date?: string; time?: string; room: string | null; show?: Show
+}>()
+const s = computed(() => props.show ?? allShown())
 const cat = computed(() => props.band ?? bandOf(DEFAULT_CATS, props.p.category))
-// Long titles print smaller (up to three lines), so they are never cut.
-const titleSize = computed(() => { const n = (props.title ?? '').length; return n > 90 ? 'tiny' : n > 50 ? 'smaller' : '' })
-const reserve = computed(() => SIZES[props.size].reserve + 'mm')
-// Long names (two lines) print a little smaller, so the stack stays inside the bottom area.
-const long = computed(() => props.p.name.length > (props.size === 'small' ? 24 : 30))
+const T = computed(() => CARD_TYPE[props.size])
+const vars = computed(() => {
+  const t = T.value
+  return {
+    '--pad': t.pad + 'mm', '--side': t.side + 'mm', '--logo': t.logo + 'mm', '--org': t.org + 'pt',
+    '--title': t.title[titleStep(props.title ?? '')] + 'pt', '--title-gap': t.titleGap + 'mm', '--line': t.line + 'pt',
+    '--band': t.band + 'mm', '--band-pt': t.bandPt + 'pt', '--name': t.name[longName(props.p.name, props.size) ? 1 : 0] + 'pt',
+    '--pos': t.pos + 'pt', '--hint': t.hint + 'pt', '--bottom': t.bottom + 'mm', '--qr': SIZES[props.size].qr + 'mm', '--qr-pad': t.qrPad + 'mm', '--reserve': SIZES[props.size].reserve + 'mm',
+  }
+})
 </script>
 
 <template>
-  <article class="badge" :class="[size, { themed: !!bg }]" :style="{ '--reserve': reserve }">
+  <article class="badge" :class="[size, { themed: !!bg }]" :style="vars">
     <img v-if="bg" :src="bg" alt="" class="bgimg" />
-    <template v-else>
-      <div class="bh">
-        <img src="/nis-logo.jpg" alt="" class="logo" />
-        <span class="org">វិទ្យាស្ថានជាតិស្ថិតិ</span>
-      </div>
-      <p class="mt" :class="titleSize">{{ title }}</p>
-      <p class="when">{{ when }}<template v-if="room"><template v-if="when"> · </template>{{ room }}</template></p>
-    </template>
+    <div v-if="s.logo" class="bh">
+      <img src="/nis-logo.jpg" alt="" class="logo" />
+      <span class="org">វិទ្យាស្ថានជាតិស្ថិតិ</span>
+    </div>
+    <p v-if="s.title && title" class="mt">{{ title }}</p>
+    <p v-if="s.date && date" class="ln">{{ date }}</p>
+    <p v-if="s.time && time" class="ln">ម៉ោង {{ time }}</p>
+    <p v-if="s.place && room" class="ln">{{ room }}</p>
     <div class="who-box">
-      <!-- Without a template the QR sits in the middle of the free space; with one, just above the band. -->
       <div class="qr-area"><img v-if="qr" :src="qr" :alt="'QR ' + p.name" class="bq" /></div>
-      <p class="band" :style="{ background: cat.bg, color: cat.fg }">{{ cat.km }}</p>
-      <p class="bn" :class="{ long }">{{ p.name }}</p>
-      <p v-if="p.position" class="bs">{{ p.position }}</p>
-      <p class="hint">ស្កេន QR នេះពេលមកដល់</p>
+      <p v-if="s.category" class="band" :style="{ background: cat.bg, color: cat.fg }">{{ cat.km }}</p>
+      <p class="bn">{{ p.name }}</p>
+      <p v-if="s.position && p.position" class="bs">{{ p.position }}</p>
+      <p v-if="s.hint" class="hint">ស្កេន QR នេះពេលមកដល់</p>
     </div>
   </article>
 </template>
 
 <style scoped>
-.badge { position: relative; box-sizing: border-box; border: 1px dashed #9AA0AA; display: flex; flex-direction: column; align-items: center; text-align: center; overflow: hidden; break-inside: avoid; background: #FFFFFF; color: #000000; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-.small { width: 54mm; height: 86mm; padding: 3mm 2.5mm 0; }
-.large { width: 75mm; height: 110mm; padding: 5mm 4mm 0; }
+.badge { position: relative; box-sizing: border-box; border: 1px dashed #9AA0AA; display: flex; flex-direction: column; align-items: center; text-align: center; overflow: hidden; break-inside: avoid; background: #FFFFFF; color: #000000; padding: var(--pad) var(--side) 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.small { width: 54mm; height: 86mm; }
+.large { width: 75mm; height: 110mm; }
 .bgimg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 0; }
-.bh, .mt, .when { position: relative; z-index: 1; }
+.badge > :not(.bgimg) { position: relative; z-index: 1; }
+p { margin: 0; }
 
 /* Header: logo on the left, the name centred over the whole card (the same space is kept free on the right). */
-.bh { width: 100%; display: flex; align-items: center; justify-content: center; }
-.logo { position: absolute; left: 0; top: 50%; transform: translateY(-50%); object-fit: contain; }
-.org { font-family: 'Moul', serif; line-height: 1.6; white-space: nowrap; }
-.mt { margin: 0; font-weight: 700; overflow: hidden; }
-.when { margin: 0; color: #333333; }
+.bh { width: 100%; min-height: var(--logo); display: flex; align-items: center; justify-content: center; flex: none; }
+.logo { position: absolute; left: 0; top: 50%; transform: translateY(-50%); width: var(--logo); height: var(--logo); object-fit: contain; }
+.org { font-family: 'Moul', serif; font-size: var(--org); line-height: 1.6; white-space: nowrap; padding: 0 calc(var(--logo) + 0.5mm); }
+.mt { font-size: var(--title); font-weight: 700; line-height: 1.4; max-height: 4.2em; overflow: hidden; margin-top: var(--title-gap); flex: none; }
+.ln { font-size: var(--line); line-height: 1.5; color: #333333; flex: none; }
 
-/* Bottom stack: with a template, always the bottom `reserve` mm of the card. Without one it fills the space under the
-   heading, and the QR is centred in what is left above the band, nearer the middle of the card. */
-.who-box { width: 100%; flex: 1; min-height: 0; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; z-index: 1; }
-.themed .who-box { position: absolute; left: 0; right: 0; bottom: 0; height: var(--reserve); flex: none; background: #FFFFFF; }
-/* The band runs edge to edge: undo the card's side padding. */
-.small .who-box { width: calc(100% + 5mm); margin: 0 -2.5mm; }
-.large .who-box { width: calc(100% + 8mm); margin: 0 -4mm; }
-.themed .who-box { width: auto; margin: 0; }
-.qr-area { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
-.themed .qr-area { flex: none; }
-.band { margin: 0; width: 100%; box-sizing: border-box; font-weight: 700; display: flex; align-items: center; justify-content: center; }
-.bn { margin: 0; font-weight: 700; line-height: 1.35; padding: 0 2mm; overflow: hidden; }
-.bs { margin: 0; color: #333333; line-height: 1.4; padding: 0 2mm; }
-.hint { margin: 0; color: #666666; }
-
-.small .bh { min-height: 11mm; }
-.small .logo { width: 11mm; height: 11mm; }
-.small .bh .org { font-size: 8pt; padding: 0 11.5mm; }
-.small .mt { font-size: 7.5pt; line-height: 1.45; max-height: 2.9em; margin-top: 1.5mm; }
-.small .mt.smaller { font-size: 6.5pt; max-height: 4.35em; }
-.small .mt.tiny { font-size: 5.6pt; max-height: 4.35em; }
-.small .when { font-size: 5.8pt; line-height: 1.5; }
-.small .bq { width: 26mm; height: 26mm; margin-bottom: 1.2mm; }
-.small .band { height: 5mm; font-size: 7pt; }
-.small .bn { font-size: 9.5pt; max-height: 2.7em; margin-top: 0.8mm; }
-.small .bn.long { font-size: 7.5pt; }
-.small .bs { font-size: 6.5pt; }
-.small .hint { font-size: 5pt; margin: 0.6mm 0 2mm; }
-
-.large .bh { min-height: 15mm; }
-.large .logo { width: 15mm; height: 15mm; }
-.large .bh .org { font-size: 11pt; padding: 0 15.5mm; }
-.large .mt { font-size: 10pt; line-height: 1.5; max-height: 3em; margin-top: 2.5mm; }
-.large .mt.smaller { font-size: 8.5pt; max-height: 4.5em; }
-.large .mt.tiny { font-size: 7.5pt; max-height: 4.5em; }
-.large .when { font-size: 7.5pt; line-height: 1.5; }
-.large .bq { width: 34mm; height: 34mm; margin-bottom: 1.8mm; }
-.large .band { height: 7mm; font-size: 10pt; }
-.large .bn { font-size: 13.5pt; max-height: 2.7em; margin-top: 1.2mm; }
-.large .bn.long { font-size: 11pt; }
-.large .bs { font-size: 9pt; }
-.large .hint { font-size: 6.5pt; margin: 1mm 0 3mm; }
+/* The bottom stack fills the rest of the card; the QR takes the middle of what is left and shrinks if space is short. */
+.who-box { flex: 1; min-height: 0; width: calc(100% + 2 * var(--side)); margin: 1mm calc(-1 * var(--side)) 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; }
+.qr-area { flex: 1; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; padding-bottom: 1.2mm; box-sizing: border-box; }
+.bq { height: calc(var(--qr) + 2 * var(--qr-pad)); max-height: 100%; aspect-ratio: 1; width: auto; box-sizing: border-box; padding: var(--qr-pad); background: #FFFFFF; border-radius: 1.5mm; }
+.band { width: 100%; height: var(--band); font-size: var(--band-pt); font-weight: 700; display: flex; align-items: center; justify-content: center; flex: none; }
+.bn { font-size: var(--name); font-weight: 700; line-height: 1.4; max-height: 2.8em; overflow: hidden; padding: 0 2mm; margin-top: 0.6mm; flex: none; }
+.bs { font-size: var(--pos); line-height: 1.4; color: #333333; padding: 0 2mm; flex: none; }
+.hint { font-size: var(--hint); line-height: 1.4; color: #555555; flex: none; }
+.who-box > :last-child { margin-bottom: var(--bottom); }
+/* With a template the stack keeps to the bottom area the design guide marks, so the QR never covers the design above. */
+.themed .who-box { position: absolute; left: 0; right: 0; bottom: 0; height: var(--reserve); width: auto; margin: 0; }
 </style>

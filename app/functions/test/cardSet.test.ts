@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cardSetErrors, cardSetRoster, cleanCardSet, cleanCats, DEFAULT_CATS, setGuestId, withCodes, type SetPerson } from '../src/cardSet'
+import { cardSetErrors, cardSetRoster, cleanCardSet, cleanCats, cleanShow, DEFAULT_CATS, SHOW_KEYS, setGuestId, withCodes, type SetPerson } from '../src/cardSet'
 
 const p = (key: string, name = 'សុខា', code = ''): SetPerson => ({ key, name, position: '', category: 'participant', code })
 
@@ -57,5 +57,10 @@ describe('Attendee card lists (issue #35)', () => {
     expect(cardSetErrors(cleanCardSet({ title: 'x', date: '2027-01-15', endDate: '2027-01-10' }))).toContain('end-bad')
     expect(cardSetErrors(cleanCardSet({ title: 'x', endDate: '2027-01-10' }))).toContain('end-bad')
     expect(cardSetErrors(cleanCardSet({ title: 'x', date: '2027-01-01', endDate: '2027-01-20' }))).toContain('too-long')
+  })
+  it('remembers what prints on the cards: everything unless ticked off', () => {
+    expect(cleanCardSet({ title: 'x' }).show).toEqual(Object.fromEntries(SHOW_KEYS.map((k) => [k, true])))
+    expect(cleanShow({ title: false, logo: false, junk: false, date: 'no' })).toMatchObject({ title: false, logo: false, date: true, hint: true })
+    expect(Object.keys(cleanShow({ junk: true }))).toEqual([...SHOW_KEYS])
   })
 })

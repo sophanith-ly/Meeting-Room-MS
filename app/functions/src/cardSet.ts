@@ -17,11 +17,18 @@ export const MAX_DAYS = 14
 const CAT_KEY = /^[a-z0-9_-]{1,24}$/
 const HEX = /^#[0-9A-Fa-f]{6}$/
 export const MAX_PEOPLE = 500
+/** What prints on the card besides the name and the QR; each can be ticked off (e.g. when a template already has it). */
+export const SHOW_KEYS = ['logo', 'title', 'date', 'time', 'place', 'category', 'position', 'hint'] as const
+export type Show = Record<(typeof SHOW_KEYS)[number], boolean>
+export function cleanShow(v: unknown): Show {
+  const o = (v ?? {}) as Record<string, unknown>
+  return Object.fromEntries(SHOW_KEYS.map((k) => [k, o[k] !== false])) as Show
+}
 const CODE = /^[A-Za-z0-9_-]{8,40}$/
 const KEY = /^[ugm]:[A-Za-z0-9_-]{1,64}$/
 
 export interface SetPerson { key: string; name: string; position: string; category: string; code: string }
-export interface CardSetIn { title: string; place: string; date: string; endDate: string; time: string; categories: Cat[]; people: SetPerson[] }
+export interface CardSetIn { title: string; place: string; date: string; endDate: string; time: string; categories: Cat[]; show: Show; people: SetPerson[] }
 
 const str = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '')
 
@@ -54,7 +61,7 @@ export function cleanCardSet(d: unknown): CardSetIn {
   })
   const date = str(o.date, 10)
   const endDate = str(o.endDate, 10)
-  return { title: str(o.title, 200), place: str(o.place, 120), date, endDate: endDate === date ? '' : endDate, time: str(o.time, 40), categories, people }
+  return { title: str(o.title, 200), place: str(o.place, 120), date, endDate: endDate === date ? '' : endDate, time: str(o.time, 40), categories, show: cleanShow(o.show), people }
 }
 
 const DAY = 86400000

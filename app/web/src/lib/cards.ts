@@ -159,7 +159,7 @@ export async function designGuide(size: CardSize, qrImage: string | null): Promi
   }
   g.fillStyle = '#1B2A8C'
   line('ផ្ទៃសម្រាប់រចនា', size === 'small' ? 9 : 12, 700, top / 2 - mm(2))
-  line(`Logo · ចំណងជើង · ថ្ងៃ ម៉ោង · ${km(z.w)} × ${km(z.h - z.reserve)} មម`, size === 'small' ? 6.5 : 8.5, 500, top / 2 + mm(3))
+  line(`គំរូបង្ហាញពេញកាត ${km(z.w)} × ${km(z.h)} មម · Logo ចំណងជើង ថ្ងៃ ម៉ោង`, size === 'small' ? 6.5 : 8.5, 500, top / 2 + mm(3))
   // The bottom stack, from the bottom up, as BadgeCard.vue lays it out.
   const L = size === 'small'
     ? { hint: 2.6, pos: 2.8, name: 3.6, bandGap: 4.2, band: 5, qrGap: 1.2, pt: { hint: 5, pos: 6.5, name: 9.5, band: 7 } }
@@ -181,7 +181,7 @@ export async function designGuide(size: CardSize, qrImage: string | null): Promi
   g.fillStyle = vip.fg
   line('ភ្ញៀវកិត្តិយស (ពណ៌តាមប្រភេទ)', L.pt.band, 700, bandTop + mm(L.band) / 2 + mm(L.pt.band * 0.13))
   g.fillStyle = '#C0392B'
-  line(`ទុកទំនេរ ${km(z.reserve)} មម — QR ប្រភេទ ឈ្មោះ និងមុខតំណែង`, size === 'small' ? 6 : 7.5, 600, top + mm(4.5))
+  line(`${km(z.reserve)} មម ខាងក្រោម៖ QR ប្រភេទ ឈ្មោះ បោះពុម្ពពីលើ — រចនាឲ្យស្រាល`, size === 'small' ? 6 : 7.5, 600, top + mm(4.5))
   g.fillStyle = '#555555'
   line('ឈ្មោះអ្នកចូលរួម', L.pt.name, 700, yName)
   line('មុខតំណែង', L.pt.pos, 500, yPos)
@@ -267,3 +267,121 @@ export function datesLine(date: string, endDate = '') {
   return `${a} – ${dateLong(at(z), false)}`
 }
 
+
+/** What prints on a card besides the name and the QR (same as functions/src/cardSet.ts). All on by default. */
+export const SHOW_KEYS = ['logo', 'title', 'date', 'time', 'place', 'category', 'position', 'hint'] as const
+export type ShowKey = (typeof SHOW_KEYS)[number]
+export type Show = Record<ShowKey, boolean>
+export const allShown = (): Show => Object.fromEntries(SHOW_KEYS.map((k) => [k, true])) as Show
+export const cleanShow = (v: Partial<Show> | undefined): Show => Object.fromEntries(SHOW_KEYS.map((k) => [k, v?.[k] !== false])) as Show
+
+/**
+ * The card's type sizes (pt) and spaces (mm), shared by BadgeCard.vue (print) and cardPng (the PNG download), so a
+ * downloaded card looks like the printed one. Long titles step down: > 50 characters "smaller", > 90 "tiny".
+ */
+export const CARD_TYPE = {
+  small: { pad: 3, side: 2.5, logo: 11, org: 8.5, title: [9, 8, 7], titleGap: 1.5, line: 6.5, band: 5, bandPt: 7, name: [9.5, 7.5], pos: 6.5, hint: 5, bottom: 2, qrPad: 1 },
+  large: { pad: 5, side: 4, logo: 15, org: 11.5, title: [12, 10.5, 9], titleGap: 2.5, line: 8.5, band: 7, bandPt: 10, name: [13.5, 11], pos: 9, hint: 6.5, bottom: 3, qrPad: 1.4 },
+} as const
+export const titleStep = (title: string) => (title.length > 90 ? 2 : title.length > 50 ? 1 : 0)
+export const longName = (name: string, size: CardSize) => name.length > (size === 'small' ? 24 : 30)
+
+async function imageOf(src: string) {
+  const img = new Image()
+  img.src = src
+  await img.decode()
+  return img
+}
+/** A template from Storage as an image a canvas may export (fetched, so it needs the bucket's CORS, see storage.cors.json). */
+export async function loadTemplateImage(url: string) {
+  const b = await (await fetch(url)).blob()
+  return imageOf(URL.createObjectURL(b))
+}
+
+/**
+ * One card as a 300-dpi PNG, laid out like BadgeCard.vue: header (logo, institute), title, date, time, place; from the
+ * bottom up: hint, position, name, category band; the QR (on white) in the middle of the space left. Browser only.
+ */
+export async function cardPng(o: {
+  size: CardSize; bg: HTMLImageElement | null; qr: string; p: { name: string; position: string }; band: Band
+  title: string; date: string; time: string; room: string; show: Show
+}): Promise<Blob> {
+  const z = SIZES[o.size], T = CARD_TYPE[o.size]
+  const W = pxOf(z.w), H = pxOf(z.h), mm = (v: number) => (v / 25.4) * 300, pt = (v: number) => (v / 72) * 300
+  const c = document.createElement('canvas')
+  c.width = W
+  c.height = H
+  const g = c.getContext('2d')!
+  await Promise.all([document.fonts.load(`700 40px 'Kantumruy Pro'`, 'ក'), document.fonts.load(`500 40px 'Kantumruy Pro'`, 'ក'), document.fonts.load(`40px Moul`, 'ក')]).catch(() => null)
+  g.fillStyle = '#FFFFFF'
+  g.fillRect(0, 0, W, H)
+  if (o.bg) {
+    const s = Math.max(W / o.bg.naturalWidth, H / o.bg.naturalHeight)
+    g.drawImage(o.bg, (W - o.bg.naturalWidth * s) / 2, (H - o.bg.naturalHeight * s) / 2, o.bg.naturalWidth * s, o.bg.naturalHeight * s)
+  }
+  const font = (size: number, w: number, fam = "'Kantumruy Pro', sans-serif") => `${w} ${pt(size)}px ${fam}`
+  const seg = typeof Intl !== 'undefined' && 'Segmenter' in Intl ? new Intl.Segmenter('km', { granularity: 'word' }) : null
+  const wrap = (text: string, width: number, max: number) => {
+    const parts = seg ? [...seg.segment(text)].map((x) => x.segment) : text.split(/(\s+)/)
+    const out: string[] = []
+    let cur = ''
+    for (const w of parts) {
+      if (g.measureText(cur + w).width > width && cur.trim()) { out.push(cur.trim()); cur = w.trimStart() } else cur += w
+    }
+    if (cur.trim()) out.push(cur.trim())
+    if (out.length > max) { out.length = max; out[max - 1] += '…' }
+    return out
+  }
+  g.textAlign = 'center'
+  g.textBaseline = 'middle'
+  const inner = W - mm(T.side) * 2
+  let y = mm(T.pad)
+  if (o.show.logo) {
+    const logo = await imageOf('/nis-logo.jpg')
+    g.drawImage(logo, mm(T.side), y, mm(T.logo), mm(T.logo))
+    g.fillStyle = '#000000'
+    g.font = font(T.org, 400, 'Moul, serif')
+    g.fillText('វិទ្យាស្ថានជាតិស្ថិតិ', W / 2, y + mm(T.logo) / 2)
+    y += mm(T.logo)
+  }
+  const lines = (text: string, size: number, w: number, lh: number, max: number, color: string) => {
+    g.font = font(size, w)
+    g.fillStyle = color
+    for (const l of wrap(text, inner, max)) { g.fillText(l, W / 2, y + (pt(size) * lh) / 2); y += pt(size) * lh }
+  }
+  if (o.show.title && o.title) { y += mm(T.titleGap); lines(o.title, T.title[titleStep(o.title)], 700, 1.4, 3, '#000000') }
+  if (o.show.date && o.date) lines(o.date, T.line, 500, 1.5, 2, '#333333')
+  if (o.show.time && o.time) lines('ម៉ោង ' + o.time, T.line, 500, 1.5, 1, '#333333')
+  if (o.show.place && o.room) lines(o.room, T.line, 500, 1.5, 2, '#333333')
+  // With a template, the stack keeps to the bottom area the design guide marks.
+  const top = Math.max(y + mm(1), o.bg ? H - mm(z.reserve) : 0)
+  // From the bottom up.
+  let b = H - mm(T.bottom)
+  const up = (text: string, size: number, w: number, color: string, max = 1) => {
+    g.font = font(size, w)
+    const ls = wrap(text, inner, max)
+    g.fillStyle = color
+    for (const l of [...ls].reverse()) { g.fillText(l, W / 2, b - (pt(size) * 1.4) / 2); b -= pt(size) * 1.4 }
+  }
+  if (o.show.hint) up('ស្កេន QR នេះពេលមកដល់', T.hint, 500, '#555555')
+  if (o.show.position && o.p.position) up(o.p.position, T.pos, 500, '#333333')
+  up(o.p.name, T.name[longName(o.p.name, o.size) ? 1 : 0], 700, '#000000', 2)
+  b -= mm(0.6)
+  if (o.show.category) {
+    b -= mm(T.band)
+    g.fillStyle = o.band.bg
+    g.fillRect(0, b, W, mm(T.band))
+    g.fillStyle = o.band.fg
+    g.font = font(T.bandPt, 700)
+    g.fillText(o.band.km, W / 2, b + mm(T.band) / 2)
+  }
+  const room = b - mm(1.2) - top
+  const q = Math.max(mm(12), Math.min(mm(z.qr), room - mm(T.qrPad) * 2))
+  const qx = (W - q) / 2, qy = top + (room - q) / 2
+  g.fillStyle = '#FFFFFF'
+  g.beginPath()
+  g.roundRect(qx - mm(T.qrPad), qy - mm(T.qrPad), q + mm(T.qrPad) * 2, q + mm(T.qrPad) * 2, mm(1.5))
+  g.fill()
+  g.drawImage(await imageOf(o.qr), qx, qy, q, q)
+  return new Promise((res, rej) => c.toBlob((x) => (x ? res(x) : rej(new Error('canvas'))), 'image/png'))
+}

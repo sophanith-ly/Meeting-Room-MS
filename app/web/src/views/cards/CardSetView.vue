@@ -9,7 +9,7 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 import { qrText } from '../../lib/attendance'
-import { bandOf, DEFAULT_CATS, MAX_CATS, mergeRoster, newCatKey, newCode, PER_PAGE, pagesFor, parsePasted, pxOf, qrFileName, qrPng, rowsToPeople, SIZES, sortPeople, type Cat, type CardSize, type SetPerson, type SheetKind } from '../../lib/cards'
+import { allShown, bandOf, cardPng, cleanShow, loadTemplateImage, SHOW_KEYS, type Show, DEFAULT_CATS, MAX_CATS, mergeRoster, newCatKey, newCode, PER_PAGE, pagesFor, parsePasted, pxOf, qrFileName, qrPng, rowsToPeople, SIZES, sortPeople, type Cat, type CardSize, type SetPerson, type SheetKind } from '../../lib/cards'
 import { datesLine, daysOf, deleteList, listFromRoster, loadList, loadRoster, MAX_DAYS, meetingPeople, newListId, newPersonKey, saveList, setGuestId } from '../../lib/cardSets'
 import { readCsv, readXlsx, writeXlsx, zipFiles } from '../../lib/sheetFiles'
 import { collection, onSnapshot, query, where } from 'firebase/firestore'
@@ -36,11 +36,12 @@ const date = ref('')
 const endDate = ref('') // the last day, for an event over several days
 const time = ref('')
 const categories = ref<Cat[]>(DEFAULT_CATS.map((c) => ({ ...c })))
+const show = ref<Show>(allShown()) // what prints on the cards besides the name and the QR
 const TITLE_MAX = 150
 const people = ref<SetPerson[]>([])
 // Unsaved changes: what is on screen differs from what was last loaded or saved.
 const snap = ref('')
-const current = computed(() => JSON.stringify([title.value, place.value, date.value, endDate.value, time.value, categories.value, people.value]))
+const current = computed(() => JSON.stringify([title.value, place.value, date.value, endDate.value, time.value, categories.value, show.value, people.value]))
 const dirty = computed(() => state.value === 'ok' && current.value !== snap.value)
 const busy = ref<string | null>(null)
 const msg = ref<{ kind: 'ok' | 'bad'; text: string } | null>(null)
@@ -80,7 +81,8 @@ function meta(listId: string, bookingId: string | null, exists: boolean) {
   meeting.value = bookingId
   saved.value = exists
 }
-function set(s: { title: string; place: string; date: string; endDate?: string; time: string; categories?: Cat[]; people: SetPerson[] }) {
+function set(s: { title: string; place: string; date: string; endDate?: string; time: string; categories?: Cat[]; show?: Show; people: SetPerson[] }) {
+  show.value = cleanShow(s.show)
   title.value = s.title
   place.value = s.place
   date.value = s.date
@@ -212,7 +214,7 @@ async function save() {
   msg.value = null
   try {
     if (endDate.value === date.value) endDate.value = ''
-    const r = await saveList(id.value, meeting.value, { title: title.value, place: place.value, date: date.value, endDate: endDate.value, time: time.value, categories: categories.value, people: people.value })
+    const r = await saveList(id.value, meeting.value, { title: title.value, place: place.value, date: date.value, endDate: endDate.value, time: time.value, categories: categories.value, show: show.value, people: people.value })
     const codes = new Map(r.people.map((p) => [p.key, p.code]))
     people.value = people.value.filter((p) => codes.has(p.key)).map((p) => ({ ...p, code: codes.get(p.key)! }))
     saved.value = true
@@ -275,7 +277,8 @@ watch([() => people.value.map((p) => p.code).join(','), id], async () => {
 }, { immediate: true })
 const qrOf = (p: SetPerson) => qr.value[id.value + ':' + p.code]
 
-const when = computed(() => [datesLine(date.value, endDate.value), km(time.value.trim())].filter(Boolean).join(' · '))
+const dateText = computed(() => datesLine(date.value, endDate.value))
+const timeText = computed(() => km(time.value.trim()))
 
 // Templates: the list's own, else the NIS default, else the built-in design. A new list on its own must be saved first.
 const tpl = ref<Record<CardSize, string | null>>({ small: null, large: null })
@@ -320,6 +323,28 @@ const pngOf = (p: SetPerson) => qrPng(qrOf(p), p, band(p.category))
 async function download(p: SetPerson) {
   saveBlob(await pngOf(p), qrFileName(p.name, numberOf(p), people.value.length))
 }
+// Every ticked card as a 300-dpi PNG (as printed, template included), numbered, in one ZIP.
+const cardsZipping = ref(false)
+async function downloadCards() {
+  cardsZipping.value = true
+  msg.value = null
+  try {
+    let bgImg: HTMLImageElement | null = null
+    if (bg.value) {
+      try { bgImg = await loadTemplateImage(bg.value) } catch { msg.value = { kind: 'bad', text: t('mt.cards.list.zipNoTpl') } }
+    }
+    const files = []
+    for (const p of chosen.value) {
+      if (!qrOf(p)) continue
+      const b = await cardPng({ size: size.value, bg: bgImg, qr: qrOf(p), p, band: band(p.category), title: title.value, date: dateText.value, time: timeText.value, room: place.value, show: show.value })
+      files.push({ name: qrFileName(p.name, numberOf(p), people.value.length).replace(/\.png$/, `-${SIZES[size.value].w}x${SIZES[size.value].h}mm.png`), data: new Uint8Array(await b.arrayBuffer()) })
+    }
+    const safe = title.value.replace(/[\\/:*?"<>|]/g, '').trim().slice(0, 60) || 'cards'
+    saveBlob(zipFiles(files), `កាត-${safe}.zip`)
+  } finally {
+    cardsZipping.value = false
+  }
+}
 const zipping = ref(false)
 async function downloadAll() {
   zipping.value = true
@@ -357,6 +382,10 @@ async function downloadAll() {
           <label class="field wide"><span>{{ t('mt.cards.list.place') }}</span><input v-model="place" class="input" maxlength="120" /></label>
         </div>
         <p v-if="days.length > 1" class="note">{{ t('mt.cards.list.manyDays', { n: n(days.length) }) }}</p>
+        <fieldset class="show">
+          <legend>{{ t('mt.cards.list.showH') }}</legend>
+          <label v-for="k in SHOW_KEYS" :key="k" class="tick"><input v-model="show[k]" type="checkbox" /> {{ t('mt.cards.list.show.' + k) }}</label>
+        </fieldset>
 
         <!-- Categories and their colours -->
         <div class="cats">
@@ -454,7 +483,7 @@ async function downloadAll() {
           <p class="note">{{ t('mt.cards.sizeNote.' + size, { n: n(PER_PAGE[size]) }) }}</p>
           <div class="tpl">
             <figure class="sample">
-              <BadgeCard :p="sample" :band="band(sample.category)" :qr="sampleQr" :size="size" :bg="bg" :title="title" :when="when" :room="place" />
+              <BadgeCard :p="sample" :band="band(sample.category)" :qr="sampleQr" :size="size" :bg="bg" :title="title" :date="dateText" :time="timeText" :room="place" :show="show" />
               <figcaption>{{ t('mt.cards.tpl.sample') }}</figcaption>
             </figure>
             <div class="col tpl-text">
@@ -476,6 +505,7 @@ async function downloadAll() {
         <div class="bar">
           <button type="button" class="btn btn-ghost" @click="setAll(true)">{{ t('mt.cards.all') }}</button>
           <button type="button" class="btn btn-ghost" @click="setAll(false)">{{ t('mt.cards.none') }}</button>
+          <button v-if="mode === 'cards'" type="button" class="btn btn-ghost" :disabled="!chosen.length || cardsZipping" @click="downloadCards">{{ cardsZipping ? t('mt.cards.loading') : t('mt.cards.list.zipCards', { n: n(chosen.length) }) }}</button>
           <button type="button" class="btn btn-ghost" :disabled="!chosen.length || zipping" @click="downloadAll">{{ zipping ? t('mt.cards.loading') : t('mt.cards.list.zip', { n: n(chosen.length) }) }}</button>
           <span class="grow cnt">{{ t('mt.cards.count', { n: n(chosen.length), p: n(pages) }) }}</span>
           <button type="button" class="btn btn-primary" :disabled="!chosen.length || !!busy" @click="print">{{ t('mt.cards.print') }}</button>
@@ -485,7 +515,7 @@ async function downloadAll() {
       <div class="sheets">
         <div v-for="(page, i) in sheets" :key="kind + i" class="sheet" :class="mode" :style="sheetStyle">
           <template v-if="mode === 'cards'">
-            <BadgeCard v-for="p in page" :key="p.key" :p="p" :band="band(p.category)" :qr="qrOf(p)" :size="size" :bg="bg" :title="title" :when="when" :room="place" />
+            <BadgeCard v-for="p in page" :key="p.key" :p="p" :band="band(p.category)" :qr="qrOf(p)" :size="size" :bg="bg" :title="title" :date="dateText" :time="timeText" :room="place" :show="show" />
           </template>
           <template v-else>
             <article v-for="p in page" :key="p.key" class="label">
@@ -546,6 +576,10 @@ async function downloadAll() {
   .sheet { break-after: page; }
   .sheet:last-child { break-after: auto; }
 }
+.show { border: 1px solid var(--line, #E3E6EC); border-radius: 12px; padding: 8px 12px 10px; margin: 0; display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.show legend { font-size: 14px; font-weight: 600; padding: 0 4px; }
+.tick { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; font-size: 14px; cursor: pointer; }
+.tick input { width: 18px; height: 18px; }
 .lab { display: flex; justify-content: space-between; gap: 8px; }
 .count { font-weight: 500; color: var(--muted); }
 .count.near { color: #A65015; font-weight: 700; }

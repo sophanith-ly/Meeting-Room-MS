@@ -111,9 +111,9 @@ describe('Attendee card lists (issue #35)', () => {
   it("saves a list's own categories and an event over several days; its roster has a day each and the guests' bands", async () => {
     await as('c-other')
     const categories = [{ key: 'chair', km: 'អធិបតី', bg: '#8E1B1B' }, { key: 'cdonor', km: 'ម្ចាស់ជំនួយ', bg: '#FFC0CB' }]
-    const r = await save({ title: 'វគ្គបណ្តុះបណ្តាល', date: '2027-03-01', endDate: '2027-03-03', time: '08:00–16:00', categories, people: [{ ...person('m:a', 'A'), category: 'cdonor' }] })
+    const r = await save({ title: 'វគ្គបណ្តុះបណ្តាល', date: '2027-03-01', endDate: '2027-03-03', time: '08:00–16:00', categories, show: { title: false, hint: false }, people: [{ ...person('m:a', 'A'), category: 'cdonor' }] })
     const saved = await list(r.data.id)
-    expect(saved).toMatchObject({ endDate: '2027-03-03', categories })
+    expect(saved).toMatchObject({ endDate: '2027-03-03', categories, show: { title: false, hint: false, logo: true, date: true } })
     const roster = await admin(async (db) => (await getDoc(doc(db, 'rosters', r.data.id))).data())
     expect(roster?.slots).toHaveLength(3)
     expect(roster?.guests[0]).toMatchObject({ category: 'cdonor', band: { km: 'ម្ចាស់ជំនួយ', bg: '#FFC0CB', fg: '#1A1A1A' } })

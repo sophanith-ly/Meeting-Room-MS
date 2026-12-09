@@ -1,13 +1,13 @@
 // Attendee card lists in the app (issue #35). Stored in cardSets/{id} and saved only by the saveCardSet function.
 import { doc, getDoc } from 'firebase/firestore'
 import type { Roster } from './attendance'
-import { DEFAULT_CATS, fromRoster, newCode, type Cat, type SetPerson } from './cards'
+import { allShown, DEFAULT_CATS, fromRoster, newCode, type Cat, type SetPerson, type Show } from './cards'
 import { db } from './firebase'
 import { RANK_KM } from './i18n'
 import { call, dayOf } from './booking'
 
-export interface CardSet { title: string; place: string; date: string; endDate?: string; time: string; categories?: Cat[]; people: SetPerson[]; bookingId: string | null; editors: string[]; updatedAt?: number }
-export type ListFields = Pick<CardSet, 'title' | 'place' | 'date' | 'time' | 'people'> & { endDate: string; categories: Cat[] }
+export interface CardSet { title: string; place: string; date: string; endDate?: string; time: string; categories?: Cat[]; show?: Show; people: SetPerson[]; bookingId: string | null; editors: string[]; updatedAt?: number }
+export type ListFields = Pick<CardSet, 'title' | 'place' | 'date' | 'time' | 'people'> & { endDate: string; categories: Cat[]; show: Show }
 export { datesLine, daysOf, MAX_DAYS } from './cards'
 
 export const newListId = () => 'cs_' + newCode()
@@ -42,14 +42,14 @@ export function listFromRoster(r: Roster): CardSet {
   const z = r.slots?.[r.slots.length - 1]
   return {
     title: r.title ?? '', place: r.roomName ?? '', date: s ? dayOf(s.start) : '', endDate: z && z !== s ? dayOf(z.start) : '', time: s ? `${hhmm(s.start)}–${hhmm(s.end)}` : '',
-    categories: DEFAULT_CATS.map((c) => ({ ...c })),
+    categories: DEFAULT_CATS.map((c) => ({ ...c })), show: allShown(),
     people: fromRoster(r, rankKm), bookingId: r.bookingId, editors: r.scanners,
   }
 }
 export const meetingPeople = (r: Roster) => fromRoster(r, rankKm)
 
 export function saveList(id: string, meeting: string | null, s: ListFields) {
-  return call<{ id: string; people: SetPerson[] }>('saveCardSet', { ...(meeting ? { meeting } : { id }), title: s.title, place: s.place, date: s.date, endDate: s.endDate, time: s.time, categories: s.categories, people: s.people })
+  return call<{ id: string; people: SetPerson[] }>('saveCardSet', { ...(meeting ? { meeting } : { id }), title: s.title, place: s.place, date: s.date, endDate: s.endDate, time: s.time, categories: s.categories, show: s.show, people: s.people })
 }
 
 export const deleteList = (id: string) => call<{ removed: boolean }>('deleteCardSet', { id })
