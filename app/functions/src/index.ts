@@ -16,3 +16,4 @@ export { remindInvitees, replyInvite, saveMeeting, sendAgenda, syncInvites } fro
 export const health = onRequest((_req, res) => {
   res.json({ ok: true, service: 'nis-meetings' })
 })
+export { checkAttendance } from './attendanceApi'

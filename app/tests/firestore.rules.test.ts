@@ -1,5 +1,5 @@
 import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing'
-import { deleteDoc, doc, getDoc, setDoc, updateDoc } from 'firebase/firestore'
+import { collection, deleteDoc, doc, getDoc, getDocs, query, setDoc, updateDoc, where } from 'firebase/firestore'
 import { readFileSync } from 'node:fs'
 import { afterAll, beforeAll, describe, it } from 'vitest'
 
@@ -107,6 +107,30 @@ describe('M1 rules', () => {
     await assertFails(getDoc(doc(env.authenticatedContext('u3').firestore(), 'invites/b1_u1')))
     await assertFails(getDoc(doc(env.authenticatedContext('admin1', { admin: true }).firestore(), 'invites/b1_u1')))
     await assertFails(setDoc(doc(u1, 'invites/b1_u1'), { bookingId: 'b1', uid: 'u1', sent: true, organisers: ['sec'], reply: 'yes' }))
+  })
+  it('attendance: scanners of an approved meeting create once, query by meeting; the person reads their own', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'rosters/b1'), { bookingId: 'b1', status: 'approved', scanners: ['sec', 'att1'], people: [] })
+      await setDoc(doc(ctx.firestore(), 'rosters/b2'), { bookingId: 'b2', status: 'pending', scanners: ['sec'], people: [] })
+    })
+    const att = env.authenticatedContext('att1').firestore()
+    const rec = (by: string, uid = 'u1', bid = 'b1') => ({ bookingId: bid, day: '2027-03-04', uid, name: 'A', rank: 'staff', dept: null, role: 'member', at: Date.now() - 60000, late: false, method: 'qr', by, invited: true })
+    await assertSucceeds(getDoc(doc(att, 'rosters/b1')))
+    await assertFails(getDoc(doc(env.authenticatedContext('u1').firestore(), 'rosters/b1')))
+    await assertSucceeds(setDoc(doc(att, 'attendance/b1_2027-03-04_u1'), rec('att1')))
+    await assertFails(setDoc(doc(att, 'attendance/b1_2027-03-04_u1'), { ...rec('att1'), at: Date.now() }))
+    await assertFails(setDoc(doc(att, 'attendance/b1_2027-03-04_u2'), rec('att1')))
+    await assertFails(setDoc(doc(att, 'attendance/b1_2027-03-04_u3'), rec('sec', 'u3')))
+    await assertFails(setDoc(doc(att, 'attendance/b1_2027-03-04_u4'), { ...rec('att1', 'u4'), at: Date.now() + 3600000 }))
+    await assertFails(setDoc(doc(env.authenticatedContext('sec').firestore(), 'attendance/b2_2027-03-04_u1'), rec('sec', 'u1', 'b2')))
+    await assertFails(setDoc(doc(env.authenticatedContext('u5').firestore(), 'attendance/b1_2027-03-04_u5'), rec('u5', 'u5')))
+    await assertSucceeds(getDocs(query(collection(att, 'attendance'), where('bookingId', '==', 'b1'), where('day', '==', '2027-03-04'))))
+    const u1 = env.authenticatedContext('u1').firestore()
+    await assertSucceeds(getDocs(query(collection(u1, 'attendance'), where('uid', '==', 'u1'), where('bookingId', '==', 'b1'))))
+    await assertFails(getDocs(query(collection(u1, 'attendance'), where('bookingId', '==', 'b1'))))
+    await assertFails(deleteDoc(doc(att, 'attendance/b1_2027-03-04_u1')))
+    await assertSucceeds(setDoc(doc(att, 'attendance/b1_2027-03-04_u6'), { ...rec('att1', 'u6'), method: 'hand' }))
+    await assertSucceeds(deleteDoc(doc(att, 'attendance/b1_2027-03-04_u6')))
   })
   it('notifications: own only, and only the read flag changes', async () => {
     await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), 'notifications/n1'), { uid: 'u1', kind: 'approved', read: false }))

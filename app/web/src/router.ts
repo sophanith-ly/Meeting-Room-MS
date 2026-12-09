@@ -23,6 +23,7 @@ export const router = createRouter({
       props: PAGES[n.key] ? {} : { navKey: n.key, milestone: n.milestone },
       meta: { adminOnly: !!n.adminOnly },
     })),
+    { path: '/meetings/:id/scan', component: () => import('./views/meetings/ScanView.vue') },
     { path: '/meetings/:id', component: () => import('./views/meetings/MeetingView.vue') },
     { path: '/notifications', component: () => import('./views/NotificationsView.vue') },
     { path: '/account', component: () => import('./views/AccountView.vue') },

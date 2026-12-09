@@ -1,8 +1,10 @@
 <script setup lang="ts">
 // One meeting (design: design/canvas/build/meeting.py, mobile m_invite.py).
 // The organiser manages attendees, guests, details and the agenda; an invitee reads the invitation and replies.
-// Attendance QR, minutes, files and tasks come in later steps (M3 QR, M4).
-import { collection, doc, getDoc, getDocs, limit, onSnapshot, orderBy, query, Timestamp, where } from 'firebase/firestore'
+// Invitees get their attendance QR here; organisers and attendance-takers see who came (spec M3 §3).
+// Minutes, files and tasks come in M4.
+import { collection, deleteDoc, doc, getDoc, getDocs, limit, onSnapshot, orderBy, query, Timestamp, where } from 'firebase/firestore'
+import QRCode from 'qrcode'
 import { computed, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
@@ -10,6 +12,7 @@ import { call, dayLabel, dayOf, hmOf, timeRange, type Booking, type CallError } 
 import { db } from '../../lib/firebase'
 import { num } from '../../lib/holidays'
 import { initials } from '../../lib/initials'
+import { qrText, slotOn, type Attendance, type Roster } from '../../lib/attendance'
 import { agendaPlan, localInput, ROLES, type AgendaItem, type Details, type Guest, type Invite, type Role } from '../../lib/meeting'
 import { profile } from '../../lib/session'
 
@@ -104,7 +107,10 @@ const facts = computed(() => {
     { d: 'M14 3H6v18h12V7zM14 3v4h4', v: b.onBehalfOf ? t('mt.facts.byFor', { name: b.bookedByName, who: b.forName }) : t('mt.facts.by', { name: b.bookedByName }) },
   ]
 })
-const tab = computed(() => (route.query.tab === 'ag' ? 'ag' : 'inv'))
+const isTaker = computed(() => !!mine.value && mine.value.role === 'att' && !mine.value.cancelled && !['del', 'no'].includes(mine.value.reply))
+const canAtt = computed(() => isOrg.value || isTaker.value)
+const tabs = computed(() => (canAtt.value ? ['inv', 'ag', 'att'] : ['inv', 'ag']))
+const tab = computed(() => (route.query.tab === 'ag' ? 'ag' : route.query.tab === 'att' && canAtt.value ? 'att' : 'inv'))
 const pick = (x: string) => router.replace({ query: { ...route.query, tab: x === 'inv' ? undefined : x } })
 
 // ---- Replies (organiser).
@@ -258,6 +264,85 @@ const detailRows = computed(() => {
 const changeText = (c: NonNullable<Details['changes']>[number]) =>
   c.what.map((w) => (w === 'time' ? t('mt.chg.time', { from: `${dayLabel(dayOf(c.from.start), locale.value, false)} ${hmOf(c.from.start)}`, to: `${dayLabel(dayOf(c.to.start), locale.value, false)} ${hmOf(c.to.start)}` }) : t('mt.chg.room', { from: c.from.roomName ?? '—', to: c.to.roomName ?? '—' }))).join(' · ')
 
+// ---- Attendance (organisers and attendance-takers).
+const roster = ref<Roster | null>(null)
+const records = ref<Attendance[]>([])
+const pendingIds = ref(new Set<string>())
+const days = computed(() => (booking.value?.slots ?? []).map((x) => dayOf(x.start)))
+const attDay = ref('')
+watch(days, (d) => {
+  if (!d.includes(attDay.value)) attDay.value = d.includes(dayOf(Date.now())) ? dayOf(Date.now()) : d[0] ?? ''
+}, { immediate: true })
+let stopAtt: (() => void)[] = []
+watch([canAtt, id, attDay], ([ok, bid, day]) => {
+  stopAtt.forEach((f) => f())
+  stopAtt = []
+  roster.value = null
+  records.value = []
+  if (!ok || !day) return
+  stopAtt.push(
+    onSnapshot(doc(db, 'rosters', bid), (s) => (roster.value = s.exists() ? (s.data() as Roster) : null), () => (roster.value = null)),
+    onSnapshot(query(collection(db, 'attendance'), where('bookingId', '==', bid), where('day', '==', day)), { includeMetadataChanges: true }, (s) => {
+      records.value = s.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Attendance, 'id'>) }))
+      pendingIds.value = new Set(s.docs.filter((d) => d.metadata.hasPendingWrites).map((d) => d.id))
+    }, () => (records.value = [])),
+  )
+}, { immediate: true })
+onUnmounted(() => stopAtt.forEach((f) => f()))
+const attSlot = computed(() => (booking.value ? slotOn(booking.value.slots, attDay.value) : null))
+const lateMin = (a: Attendance) => (attSlot.value ? Math.max(0, Math.round((a.at - attSlot.value.start) / 60000)) : 0)
+const attRows = computed(() => {
+  const byUid = new Map(records.value.map((a) => [a.uid, a]))
+  const r = roster.value
+  const rows: { key: string; name: string; sub: string; rec: Attendance | null; guest: boolean }[] = []
+  for (const p of r?.people ?? []) rows.push({ key: p.uid, name: p.name, sub: `${rankName(p.rank)} · ${t('mt.roles.' + p.role)}`, rec: byUid.get(p.uid) ?? null, guest: false })
+  for (const g of r?.guests ?? []) rows.push({ key: g.id, name: g.name, sub: [g.org, t('mt.guest')].filter(Boolean).join(' · '), rec: byUid.get(g.id) ?? null, guest: true })
+  const known = new Set(rows.map((x) => x.key))
+  for (const a of records.value) if (!known.has(a.uid)) rows.push({ key: a.uid, name: a.name, sub: `${rankName(a.rank)} · ${t('mt.att.walkin')}`, rec: a, guest: false })
+  // People who came first, in arrival order; then everyone not yet in.
+  return rows.sort((a, b) => (a.rec ? a.rec.at : Infinity) - (b.rec ? b.rec.at : Infinity) || a.name.localeCompare(b.name))
+})
+const attCounts = computed(() => {
+  const inn = attRows.value.filter((x) => x.rec)
+  return { present: inn.length, late: inn.filter((x) => x.rec!.late).length, absent: attRows.value.length - inn.length }
+})
+async function undoMark(a: Attendance) {
+  msg.value = null
+  try {
+    await deleteDoc(doc(db, 'attendance', a.id))
+  } catch {
+    msg.value = { ok: false, text: t('mt.err.unknown') }
+  }
+}
+
+// ---- My QR (invitee). Made on the phone from the invitation already saved there, so it opens offline.
+const showQr = computed(() => {
+  const m = mine.value
+  return !!m && !!m.code && m.sent && !m.cancelled && m.reply !== 'del' && m.reply !== 'no' && booking.value?.status === 'approved'
+})
+const qrUrl = ref('')
+watch([showQr, () => mine.value?.code, id], async ([ok, code, bid]) => {
+  qrUrl.value = ok && code ? await QRCode.toDataURL(qrText(bid, code), { width: 520, margin: 1, errorCorrectionLevel: 'M' }) : ''
+}, { immediate: true })
+const myAtt = ref<Attendance[]>([])
+let stopMyAtt: (() => void) | null = null
+watch([showQr, id, me], ([ok, bid, uid]) => {
+  stopMyAtt?.()
+  stopMyAtt = null
+  myAtt.value = []
+  if (!ok || !uid) return
+  stopMyAtt = onSnapshot(query(collection(db, 'attendance'), where('uid', '==', uid), where('bookingId', '==', bid)), (s) => {
+    myAtt.value = s.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Attendance, 'id'>) }))
+  }, () => (myAtt.value = []))
+}, { immediate: true })
+onUnmounted(() => stopMyAtt?.())
+const myToday = computed(() => myAtt.value.find((a) => a.day === dayOf(Date.now())) ?? null)
+const myLateMin = computed(() => {
+  const a = myToday.value
+  const sl = a && booking.value ? slotOn(booking.value.slots, a.day) : null
+  return a && sl ? Math.max(0, Math.round((a.at - sl.start) / 60000)) : 0
+})
+
 // ---- My reply (invitee).
 const myReply = ref<'yes' | 'no' | 'del' | ''>('')
 const myReason = ref('')
@@ -302,7 +387,7 @@ async function sendReply() {
     </header>
 
     <div class="tabs" role="tablist">
-      <button v-for="x in ['inv', 'ag']" :key="x" type="button" role="tab" :aria-selected="tab === x" @click="pick(x)">{{ t('mt.tabs.' + x) }}</button>
+      <button v-for="x in tabs" :key="x" type="button" role="tab" :aria-selected="tab === x" @click="pick(x)">{{ t('mt.tabs.' + x) }}</button>
     </div>
 
     <p v-if="msg" class="banner" :class="msg.ok ? 'banner-ok' : 'banner-err'" role="status">{{ msg.text }}</p>
@@ -399,6 +484,15 @@ async function sendReply() {
         <p v-if="myMsg" class="banner" :class="myMsg.ok ? 'banner-ok' : 'banner-err'" role="status">{{ myMsg.text }}</p>
       </section>
 
+      <section v-if="showQr && qrUrl" class="card main qr-card">
+        <h2 class="h2">{{ t('mt.qr.h') }}</h2>
+        <img :src="qrUrl" class="qr" width="260" height="260" :alt="t('mt.qr.alt', { name: mine!.name })" />
+        <p class="nm">{{ mine!.name }}</p>
+        <p class="sub">{{ rankName(mine!.rank) }} · {{ t('mt.roles.' + mine!.role) }}</p>
+        <p v-if="myToday" class="banner banner-ok" role="status">{{ myToday.late ? t('mt.qr.inLate', { hm: hmOf(myToday.at), min: n(myLateMin) }) : t('mt.qr.in', { hm: hmOf(myToday.at) }) }}</p>
+        <p class="note">{{ t('mt.qr.note') }} {{ t('mt.qr.other') }}</p>
+      </section>
+
       <aside class="side">
         <section class="card col">
           <h2 class="h2">{{ t('mt.details') }}</h2>
@@ -416,6 +510,34 @@ async function sendReply() {
         </section>
       </aside>
     </div>
+
+    <!-- Attendance -->
+    <section v-else-if="tab === 'att'" class="card col">
+      <div class="bar">
+        <h2 class="h2 grow">{{ t('mt.att.h') }}</h2>
+        <select v-if="days.length > 1" v-model="attDay" class="input day" :aria-label="t('mt.att.day')">
+          <option v-for="d in days" :key="d" :value="d">{{ dayLabel(d, locale, false) }}</option>
+        </select>
+        <RouterLink v-if="booking.status === 'approved'" :to="`/meetings/${id}/scan`" class="btn btn-primary">{{ t('mt.att.open') }}</RouterLink>
+      </div>
+      <p v-if="booking.status !== 'approved'" class="banner banner-warn">{{ t('mt.att.notApproved') }}</p>
+      <div class="counts c3">
+        <div class="count chip-ok"><span class="cn">{{ n(attCounts.present) }}</span><span>{{ t('mt.att.present') }}</span></div>
+        <div class="count chip-warn"><span class="cn">{{ n(attCounts.late) }}</span><span>{{ t('mt.att.late') }}</span></div>
+        <div class="count chip-off"><span class="cn">{{ n(attCounts.absent) }}</span><span>{{ t('mt.att.absent') }}</span></div>
+      </div>
+      <p v-if="!records.length" class="note pad">{{ t('mt.att.none') }}</p>
+      <div v-for="x in attRows" :key="x.key" class="person" :class="{ off: !x.rec }">
+        <span class="av" :class="{ guest: x.guest }" aria-hidden="true">{{ initials(x.name) }}</span>
+        <span class="who"><span class="nm">{{ x.name }}</span><span class="sub">{{ x.sub }}</span></span>
+        <template v-if="x.rec">
+          <span class="pnote">{{ hmOf(x.rec.at) }} · {{ t('mt.att.method.' + x.rec.method) }}<template v-if="pendingIds.has(x.rec.id)"> · {{ t('mt.att.pending') }}</template></span>
+          <span class="chip" :class="x.rec.late ? 'chip-warn' : 'chip-ok'">{{ x.rec.late ? t('mt.att.lateMin', { min: n(lateMin(x.rec)) }) : t('mt.att.onTime') }}</span>
+          <button v-if="x.rec.method !== 'qr' && x.rec.by === me" type="button" class="btn btn-ghost" @click="undoMark(x.rec)">{{ t('mt.att.undo') }}</button>
+        </template>
+        <span v-else class="chip chip-off">{{ t('mt.att.notIn') }}</span>
+      </div>
+    </section>
 
     <!-- Agenda -->
     <section v-else class="card col">
@@ -516,6 +638,11 @@ async function sendReply() {
 .time { font-weight: 700; font-size: 14px; }
 .topic { font-weight: 600; }
 .row-acts { display: flex; gap: 4px; }
+.c3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.day { flex: 0 1 220px; }
+.qr-card { align-items: center; text-align: center; gap: 8px; }
+.qr-card .nm, .qr-card .sub { margin: 0; }
+.qr { width: min(260px, 70vw); height: auto; image-rendering: pixelated; border: 1px solid var(--line); border-radius: 12px; padding: 8px; background: #FFFFFF; }
 @media (max-width: 760px) {
   .counts { gap: 6px; }
   .cn { font-size: 18px; }

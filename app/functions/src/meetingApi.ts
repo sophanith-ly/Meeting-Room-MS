@@ -7,6 +7,7 @@ import { logger } from 'firebase-functions/v2'
 import { onDocumentWritten } from 'firebase-functions/v2/firestore'
 import { HttpsError as BaseError, onCall, type CallableRequest, type FunctionsErrorCode } from 'firebase-functions/v2/https'
 import { LIVE, type Slot } from './booking'
+import { rebuildRoster } from './attendanceApi'
 import { changesOf, cleanMeeting, isOrganiser, meetingErrors, REPLIES, type Role } from './meeting'
 
 class HttpsError extends BaseError {
@@ -119,6 +120,7 @@ export const saveMeeting = onCall(async (req) => {
     audit(tx, 'meeting-save', me.uid, { bookingId: id, added, removed, invitees: uniq.length, guests: m.guests.length })
     return { invitees: uniq.length, added, removed, sent }
   })
+  await rebuildRoster(id)
   logger.info('meeting saved', { uid: me.uid, id, ...result })
   return result
 })
@@ -137,7 +139,7 @@ export const replyInvite = onCall(async (req) => {
   const delegate = reply === 'del' ? (await peopleOf([to])).get(to) : undefined
   if (reply === 'del' && !delegate?.active) throw new HttpsError('invalid-argument', 'delegate-unknown')
 
-  return db().runTransaction(async (tx) => {
+  const out = await db().runTransaction(async (tx) => {
     const ref = db().doc(`invites/${inviteId(id, me.uid)}`)
     const bref = db().doc(`bookings/${id}`)
     const [inv, bs] = await Promise.all([tx.get(ref), tx.get(bref)])
@@ -163,6 +165,8 @@ export const replyInvite = onCall(async (req) => {
     for (const o of organisers(b)) if (o !== me.uid) notify(tx, o, 'invite-reply', id, b, { who: inv.get('name'), reply, reason, to: delegate?.name ?? null })
     return { reply }
   })
+  await rebuildRoster(id)
+  return out
 })
 
 /** Organiser reminds everyone who has not answered. At most once an hour. */
@@ -211,8 +215,12 @@ export const syncInvites = onDocumentWritten('bookings/{id}', async (event) => {
   const before = event.data?.before.exists ? (event.data.before.data() as BookingDoc) : null
   const after = event.data?.after.exists ? (event.data.after.data() as BookingDoc) : null
   if (!after) return
+  const moved = !before || before.status !== after.status || JSON.stringify(before.slots) !== JSON.stringify(after.slots) || before.roomName !== after.roomName
   const invites = await db().collection('invites').where('bookingId', '==', id).get()
-  if (invites.empty) return
+  if (invites.empty) {
+    if (moved && after.status === 'approved') await rebuildRoster(id)
+    return
+  }
   const batch = db().batch()
   let n = 0
   if (after.status === 'approved') {
@@ -244,4 +252,5 @@ export const syncInvites = onDocumentWritten('bookings/{id}', async (event) => {
     }
   }
   if (n) await batch.commit()
+  if (n || moved) await rebuildRoster(id)
 })
