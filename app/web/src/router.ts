@@ -47,3 +47,15 @@ router.beforeEach(async (to) => {
   // UX only: Firestore rules are what actually block non-Admin writes.
   if (to.meta.adminOnly && claims?.admin !== true) return '/'
 })
+
+// After a new version is deployed, the service worker swaps in the new files; a page still running the old
+// version then asks for a file that no longer exists. Load the new version once, at the page that was asked for.
+router.onError((err, to) => {
+  const missing = /Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module/i.test(String((err as Error)?.message ?? err))
+  if (!missing) return
+  const key = 'reloadedFor'
+  if (sessionStorage.getItem(key) === to.fullPath) return // already tried: do not loop
+  sessionStorage.setItem(key, to.fullPath)
+  window.location.assign(to.fullPath)
+})
+router.afterEach(() => sessionStorage.removeItem('reloadedFor'))
