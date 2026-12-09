@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { planBookings, type LeaverBooking } from '../src/leavers'
+import { planBookings, planInvites, type LeaverBooking, type LeaverInvite } from '../src/leavers'
 
 const NOW = 1_000_000
 const slot = (s: number) => [{ start: s, end: s + 3600e3 }]
@@ -31,5 +31,28 @@ describe('moving a leaver’s bookings', () => {
   })
   it('cancels them when no one is chosen', () => {
     expect(planBookings(list, 'sinat', null, NOW).every((p) => p.cancel)).toBe(true)
+  })
+})
+
+describe('a leaver\'s invitations (issue #5)', () => {
+  const now = Date.parse('2027-03-01T09:00:00+07:00')
+  const slot = (d: string) => [{ start: Date.parse(`${d}T09:00:00+07:00`), end: Date.parse(`${d}T11:00:00+07:00`) }]
+  const meetings = new Map([
+    ['soon', { status: 'approved', slots: slot('2027-03-05') }],
+    ['past', { status: 'approved', slots: slot('2027-02-20') }],
+    ['gone', { status: 'cancelled', slots: slot('2027-03-06') }],
+    ['wait', { status: 'pending', slots: slot('2027-03-07') }],
+  ])
+  const inv = (id: string, bookingId: string, o: Partial<LeaverInvite> = {}): LeaverInvite => ({ id, bookingId, reply: 'yes', sent: true, cancelled: false, delegateOf: null, ...o })
+  it('cancels only open meetings that are not over; tells organisers only of sent, not delegated ones', () => {
+    const p = planInvites([inv('a', 'soon'), inv('b', 'past'), inv('c', 'gone'), inv('d', 'wait', { sent: false, reply: 'wait' })], meetings, now)
+    expect(p.cancel).toEqual([{ id: 'a', bookingId: 'soon', tell: true }, { id: 'd', bookingId: 'wait', tell: false }])
+    expect(p.bookings).toEqual(['soon', 'wait'])
+  })
+  it('reopens the invitation of whoever sent the leaver, and keeps whoever the leaver sent', () => {
+    const p = planInvites([inv('a', 'soon', { delegateOf: 'orig' }), inv('b', 'wait', { reply: 'del', delegateTo: 'sub' })], meetings, now)
+    expect(p.reopen).toEqual([{ bookingId: 'soon', uid: 'orig' }])
+    expect(p.promote).toEqual([{ bookingId: 'wait', uid: 'sub' }])
+    expect(p.cancel.find((c) => c.id === 'b')?.tell).toBe(false)
   })
 })
