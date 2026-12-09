@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PrefsBar from '../components/PrefsBar.vue'
 // Public page behind the verify QR on official letters (spec M3 §2). No sign-in. It shows only the number,
 // the date and who signed, never what the letter says.
 import { doc, getDoc } from 'firebase/firestore'
@@ -28,6 +29,7 @@ onMounted(async () => {
     <header class="hd">
       <img src="/nis-logo.jpg" alt="" class="logo" />
       <div><p class="org">វិទ្យាស្ថានជាតិស្ថិតិ · National Institute of Statistics</p><h1 class="h">{{ t('mt.vf.h') }}</h1></div>
+      <PrefsBar />
     </header>
     <p v-if="rec === undefined" class="note">{{ t('mt.vf.loading') }}</p>
     <section v-else-if="rec === null" class="res bad" role="status"><strong>{{ t('mt.vf.missing') }}</strong><span>{{ t('mt.vf.missingNote') }}</span></section>
@@ -48,7 +50,8 @@ onMounted(async () => {
 
 <style scoped>
 .vf { max-width: 520px; margin: 0 auto; padding: 28px 20px; display: flex; flex-direction: column; gap: 16px; }
-.hd { display: flex; align-items: center; gap: 12px; }
+.hd { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.hd > div:not(.prefs) { flex: 1 1 200px; }
 .logo { width: 52px; height: 52px; object-fit: contain; }
 .org { margin: 0; font-size: 12.5px; color: var(--muted); }
 .h { margin: 0; font-size: 20px; }

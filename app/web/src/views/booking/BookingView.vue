@@ -477,7 +477,7 @@ const cta = computed(() => (busy.value ? t('bk.saving') : editId.value ? t('bk.s
 .check input { width: 20px; height: 20px; accent-color: var(--accent); }
 .check.box { align-items: flex-start; padding: 12px; border: 1px solid var(--line); border-radius: 12px; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.pick { min-height: 38px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px; background: #FFFFFF; font: inherit; font-size: 13.5px; color: #3B434D; }
+.pick { min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px; background: #FFFFFF; font: inherit; font-size: 13.5px; color: #3B434D; }
 .pick[aria-pressed='true'] { background: var(--accent-soft); color: var(--accent-dark); border-color: #BFC0EC; font-weight: 600; }
 .sug { display: flex; flex-direction: column; gap: 8px; }
 .sug-row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; cursor: pointer; font-weight: 400; }

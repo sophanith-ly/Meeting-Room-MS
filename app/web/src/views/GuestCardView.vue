@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PrefsBar from '../components/PrefsBar.vue'
 // Public guest card behind /g/:token (issue #1). External guests have no account, so no sign-in: the token is the key.
 // It shows the meeting facts a guest needs and their attendance QR, never documents or the agenda.
 // The organiser opens it from the meeting page and saves it as an image, copies the link or shares it.
@@ -9,7 +10,6 @@ import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { qrText } from '../lib/attendance'
 import { db } from '../lib/firebase'
-import { setLang } from '../lib/i18n'
 import { km, whenLine } from '../lib/letter'
 
 interface Card {
@@ -188,10 +188,7 @@ async function share() {
     <header class="hd">
       <img src="/nis-logo.jpg" alt="" class="logo" />
       <div class="hd-t"><p class="org">{{ t('mt.gc.org') }}</p><h1 class="h">{{ t('mt.gc.h') }}</h1></div>
-      <div class="lang" role="group" aria-label="Language">
-        <button type="button" class="lb" :class="{ on: locale === 'km' }" @click="setLang('km')">ខ្មែរ</button>
-        <button type="button" class="lb" :class="{ on: locale === 'en' }" @click="setLang('en')">EN</button>
-      </div>
+      <PrefsBar />
     </header>
 
     <p v-if="card === undefined" class="note">{{ t('mt.gc.loading') }}</p>
@@ -235,9 +232,6 @@ async function share() {
 .logo { width: 52px; height: 52px; object-fit: contain; }
 .org { margin: 0; font-size: 12.5px; color: var(--muted); }
 .h { margin: 0; font-size: 20px; }
-.lang { display: flex; gap: 4px; }
-.lb { min-width: 44px; min-height: 44px; border: 1px solid var(--line); background: #FFFFFF; border-radius: 10px; font: inherit; font-size: 13px; cursor: pointer; }
-.lb.on { background: #E8ECF8; border-color: #1B2A6B; color: #1B2A6B; font-weight: 600; }
 .res { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border-radius: 14px; font-size: 15px; }
 .res.bad { background: #FDE8E8; color: #A3121A; }
 .res.wait { background: #FFF6E0; color: #7A5300; font-size: 14px; }

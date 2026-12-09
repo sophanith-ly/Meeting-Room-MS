@@ -166,11 +166,11 @@ async function remove(g: HolidayGroup) {
 .hol { display: flex; flex-direction: column; gap: 10px; }
 .head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .grow { flex: 1 1 200px; }
-.small { min-height: 40px; }
-.tiny { min-height: 34px; padding: 0 10px; font-size: 13px; }
+.small { min-height: 44px; }
+.tiny { min-height: 44px; min-width: 44px; padding: 0 10px; font-size: 13px; }
 .start { align-self: flex-start; }
 .seg { display: flex; gap: 2px; padding: 3px; background: #F5F7F8; border-radius: 10px; }
-.seg button { min-height: 34px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; font-size: 13.5px; font-weight: 600; }
+.seg button { min-height: 44px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; font-size: 13.5px; font-weight: 600; }
 .seg button[aria-pressed='true'] { background: #FFFFFF; box-shadow: 0 1px 2px rgba(20, 24, 31, 0.08); }
 .add { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: #FAFBFC; }
 .add .field { flex: 1 1 150px; }

@@ -1,12 +1,13 @@
 <script setup lang="ts">
+import PrefsBar from './components/PrefsBar.vue'
+import FeedbackButton from './components/FeedbackButton.vue'
 import { computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
-import { setLang } from './lib/i18n'
 import { initials } from './lib/initials'
 import { NAV } from './lib/nav'
 import { unread } from './lib/notices'
-import { big, logout, toggleBig } from './lib/prefs'
+import { big, logout } from './lib/prefs'
 import { profile, user } from './lib/session'
 
 const { t, te, locale } = useI18n()
@@ -47,7 +48,7 @@ const unreadText = computed(() => (unread.value.length > 9 ? '9+' : String(unrea
 </script>
 
 <template>
-  <RouterView v-if="route.meta.public" />
+  <div v-if="route.meta.public" :style="{ zoom: big ? 1.15 : 1 }"><RouterView /></div>
   <div v-else class="shell">
     <nav class="side" :aria-label="t('menu')">
       <div class="brand">
@@ -63,13 +64,8 @@ const unreadText = computed(() => (unread.value.length > 9 ? '9+' : String(unrea
         <span v-if="n.later" class="badge">{{ t('later') }}</span>
       </RouterLink>
       <div class="side-foot">
-        <div class="foot-row">
-          <div role="group" :aria-label="t('language')" class="seg">
-            <button type="button" :class="{ on: locale === 'km' }" :aria-pressed="locale === 'km'" @click="setLang('km')">ខ្មែរ</button>
-            <button type="button" :class="{ on: locale === 'en' }" :aria-pressed="locale === 'en'" @click="setLang('en')">EN</button>
-          </div>
-          <button type="button" class="big" :class="{ on: big }" :aria-pressed="big" :aria-label="t('bigText')" @click="toggleBig">A+</button>
-        </div>
+        <FeedbackButton />
+        <PrefsBar class="foot-row" />
         <div v-if="profile" class="me">
           <div class="avatar">{{ myInitials }}</div>
           <div class="me-text">
@@ -82,6 +78,11 @@ const unreadText = computed(() => (unread.value.length > 9 ? '9+' : String(unrea
         </div>
       </div>
     </nav>
+    <header class="topbar">
+      <img src="/nis-logo.jpg" alt="" />
+      <p class="top-name">{{ t('org') }}</p>
+      <PrefsBar />
+    </header>
     <main class="main" :style="{ zoom: big ? 1.15 : 1 }"><RouterView /></main>
     <nav class="tabbar" :aria-label="t('menu')">
       <RouterLink v-for="x in TABS" :key="x.key" :to="x.to" class="tb" :class="{ on: curTab === x.key }" :aria-current="curTab === x.key ? 'page' : undefined">
@@ -94,6 +95,7 @@ const unreadText = computed(() => (unread.value.length > 9 ? '9+' : String(unrea
 </template>
 
 <style scoped>
+.topbar { display: none; }
 .shell { min-height: 100vh; display: flex; flex-wrap: wrap; background: var(--bg); }
 .side { flex: 1 1 240px; max-width: 100%; box-sizing: border-box; background: #FFFFFF; border-right: 1px solid var(--line); padding: 24px 16px; display: flex; flex-direction: column; gap: 4px; }
 .brand { display: flex; align-items: center; gap: 10px; padding: 0 8px 18px; }
@@ -108,11 +110,6 @@ const unreadText = computed(() => (unread.value.length > 9 ? '9+' : String(unrea
 .badge { padding: 1px 7px; border-radius: 6px; background: #EEF1F3; color: #4B5563; font-size: 11.5px; font-weight: 600; }
 .side-foot { margin-top: auto; padding-top: 14px; border-top: 1px solid #EEF1F3; display: flex; flex-direction: column; gap: 10px; }
 .foot-row { display: flex; gap: 8px; align-items: center; }
-.seg { display: flex; gap: 2px; padding: 3px; background: #F5F7F8; border-radius: 10px; }
-.seg button { min-height: 34px; padding: 0 10px; border: 0; border-radius: 8px; background: transparent; font-size: 13px; font-weight: 600; color: var(--ink); }
-.seg button.on { background: #FFFFFF; }
-.big { min-height: 40px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: #FFFFFF; font-size: 14px; font-weight: 700; }
-.big.on { background: var(--accent-soft); }
 .me { display: flex; align-items: center; gap: 10px; }
 .avatar { width: 36px; height: 36px; border-radius: 50%; background: #E3F2FA; color: #005A8C; font-size: 14px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex: none; }
 .me-text { min-width: 0; }
@@ -127,6 +124,9 @@ const unreadText = computed(() => (unread.value.length > 9 ? '9+' : String(unrea
 /* Phone: no sidebar; a bottom bar with the five main places, like the mobile design. */
 @media (max-width: 760px) {
   .side { display: none; }
+  .topbar { display: flex; flex-basis: 100%; align-items: center; gap: 10px; padding: 8px 16px; background: #FFFFFF; border-bottom: 1px solid var(--line); }
+  .topbar img { width: 36px; height: 36px; object-fit: contain; border-radius: 6px; flex: none; }
+  .top-name { flex: 1; min-width: 0; margin: 0; font-size: 13px; font-weight: 700; line-height: 1.5; color: var(--accent-dark); }
   .main { flex-basis: 100%; padding: 18px 16px calc(96px + env(safe-area-inset-bottom)); gap: 16px; }
   .tabbar { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; padding: 6px 4px calc(8px + env(safe-area-inset-bottom)); background: #FFFFFF; border-top: 1px solid var(--line); }
   .tb { position: relative; flex: 1; min-height: 58px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: 12px; color: #5B6470; text-decoration: none; font-size: 12px; font-weight: 500; }

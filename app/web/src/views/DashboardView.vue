@@ -283,6 +283,7 @@ const greeting = computed(() => t('bk.hello', { name: profile.value?.name ?? '' 
 <style scoped>
 .top { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
 .grow { flex: 1 1 auto; min-width: 0; }
+a.grow { display: flex; align-items: center; min-height: 44px; }
 .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
 .stat { display: flex; flex-direction: column; gap: 2px; border-top: 4px solid; }
 .sl { font-size: 13px; color: var(--muted); font-weight: 600; }
@@ -307,8 +308,8 @@ const greeting = computed(() => t('bk.hello', { name: profile.value?.name ?? '' 
 .row.col { flex-direction: column; align-items: flex-start; gap: 4px; }
 .row.inv { color: var(--ink); text-decoration: none; }
 .row.inv strong { display: block; }
-.tiny { min-height: 36px; padding: 0 12px; font-size: 13px; }
-.more { margin-top: 8px; font-size: 14px; font-weight: 600; color: var(--accent); }
+.tiny { min-height: 44px; padding: 0 12px; font-size: 13px; }
+.more { display: inline-flex; align-items: center; min-height: 44px; margin-top: 4px; font-size: 14px; font-weight: 600; color: var(--accent); }
 @media (max-width: 760px) {
   .stats { grid-template-columns: 1fr 1fr; gap: 10px; }
   .stat { padding: 12px 14px; }
