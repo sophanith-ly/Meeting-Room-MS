@@ -155,6 +155,13 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // Follow-up tasks (issue #8): the owner, whoever assigned it and the source meeting's organisers.
+    // Written only by Cloud Functions (saveTask, setTaskDone, deleteTask, taskReminders).
+    match /tasks/{id} {
+      allow read: if signedIn() && (resource.data.owner == request.auth.uid || request.auth.uid in resource.data.readers);
+      allow write: if false;
+    }
+
     // Room problems (issue #11). Written only by Cloud Functions (reportIssue, updateIssue).
     match /roomIssues/{id} {
       allow read: if signedIn() && (isAdmin() || resource.data.by == request.auth.uid);
@@ -189,7 +196,7 @@ service cloud.firestore {
     // Official letters (spec M3 §2): written only by Cloud Functions. Readers are the organisers and the signer,
     // and everyone invited once it is sent. The verify record is public (number, date and signer only).
     match /letters/{id} {
-      allow read: if signedIn() && request.auth.uid in resource.data.readers;
+      allow read: if signedIn() && (resource.data.owner == request.auth.uid || request.auth.uid in resource.data.readers);
       allow write: if false;
     }
     match /verify/{id} {

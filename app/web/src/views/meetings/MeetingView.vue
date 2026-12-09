@@ -16,6 +16,8 @@ import { qrText, slotOn, type Attendance, type Roster } from '../../lib/attendan
 import { agendaPlan, localInput, ROLES, type AgendaItem, type Details, type Guest, type Invite, type Role } from '../../lib/meeting'
 import { profile } from '../../lib/session'
 import ReportIssue from '../rooms/ReportIssue.vue'
+import CarriedTasks from '../tasks/CarriedTasks.vue'
+import MeetingTasks from '../tasks/MeetingTasks.vue'
 
 const { t, te, locale } = useI18n()
 const route = useRoute()
@@ -110,8 +112,9 @@ const facts = computed(() => {
 })
 const isTaker = computed(() => !!mine.value && mine.value.role === 'att' && !mine.value.cancelled && !['del', 'no'].includes(mine.value.reply))
 const canAtt = computed(() => isOrg.value || isTaker.value)
-const tabs = computed(() => (canAtt.value ? ['inv', 'ag', 'att'] : ['inv', 'ag']))
-const tab = computed(() => (route.query.tab === 'ag' ? 'ag' : route.query.tab === 'att' && canAtt.value ? 'att' : 'inv'))
+const tabs = computed(() => (canAtt.value ? ['inv', 'ag', 'att', 'act'] : ['inv', 'ag', 'act']))
+const tab = computed(() => (route.query.tab === 'ag' ? 'ag' : route.query.tab === 'act' ? 'act' : route.query.tab === 'att' && canAtt.value ? 'att' : 'inv'))
+const organisers = computed(() => [booking.value?.bookedBy, booking.value?.onBehalfOf].filter((x): x is string => !!x))
 const pick = (x: string) => router.replace({ query: { ...route.query, tab: x === 'inv' ? undefined : x } })
 
 // ---- Replies (organiser).
@@ -553,6 +556,9 @@ async function sendReply() {
       </div>
     </section>
 
+    <!-- Follow-up tasks (issue #8) -->
+    <MeetingTasks v-else-if="tab === 'act'" :booking-id="booking.id" :is-org="isOrg" />
+
     <!-- Agenda -->
     <section v-else class="card col">
       <div class="bar">
@@ -591,6 +597,7 @@ async function sendReply() {
         </template>
         <p v-if="plan" class="note">{{ t('mt.sum', { total: n(plan.total), booked: n(plan.booked) }) }}</p>
       </template>
+      <CarriedTasks v-if="isOrg && live" :booking-id="booking.id" :organisers="organisers" :start="booking.slots[0].start" />
       <div v-if="isOrg && agendaDirty" class="acts">
         <button type="button" class="btn btn-ghost" @click="cancelEdit">{{ t('mt.cancel') }}</button>
         <button type="button" class="btn btn-primary" :disabled="busy === 'save'" @click="save">{{ busy === 'save' ? t('mt.saving') : t('mt.save') }}</button>

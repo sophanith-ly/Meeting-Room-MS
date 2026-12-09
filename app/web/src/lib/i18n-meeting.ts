@@ -3,7 +3,7 @@ export const mtKm = {
   sub: 'កិច្ចប្រជុំដែលអ្នករៀបចំ និងការអញ្ជើញរបស់អ្នក',
   organised: 'ខ្ញុំរៀបចំ', invited: 'ខ្ញុំត្រូវបានអញ្ជើញ', noneOrg: 'មិនមានកិច្ចប្រជុំខាងមុខដែលអ្នករៀបចំទេ។', noneInv: 'មិនមានការអញ្ជើញខាងមុខទេ។',
   back: 'ត្រលប់', open: 'បើក', days: '{n} ថ្ងៃ', addPeople: 'បន្ថែមអ្នកចូលរួម និងរបៀបវារៈ',
-  tabs: { inv: 'លិខិតអញ្ជើញ', ag: 'របៀបវារៈ', att: 'វត្តមាន' },
+  tabs: { inv: 'លិខិតអញ្ជើញ', ag: 'របៀបវារៈ', att: 'វត្តមាន', act: 'ការងារតាមដាន' },
   lt: {
     h: 'លិខិតអញ្ជើញផ្លូវការ', open: 'លិខិតផ្លូវការ', print: 'បោះពុម្ព / PDF', printN: 'បោះពុម្ព / PDF ({n} ច្បាប់)', make: 'រៀបចំលិខិត', mode: 'ចំនួនលិខិត',
     modes: { per: 'មួយនាក់មួយច្បាប់', one: 'លិខិតរួមមួយ' },
@@ -69,7 +69,7 @@ export const mtEn: typeof mtKm = {
   sub: 'Meetings you organise and your invitations',
   organised: 'I organise', invited: 'I am invited', noneOrg: 'No upcoming meetings that you organise.', noneInv: 'No upcoming invitations.',
   back: 'Back', open: 'Open', days: '{n} days', addPeople: 'Add attendees and agenda',
-  tabs: { inv: 'Invitation', ag: 'Agenda', att: 'Attendance' },
+  tabs: { inv: 'Invitation', ag: 'Agenda', att: 'Attendance', act: 'Follow-up' },
   lt: {
     h: 'Official invitation letter', open: 'Official letter', print: 'Print / PDF', printN: 'Print / PDF ({n} letters)', make: 'Prepare the letter', mode: 'Letters',
     modes: { per: 'One per person', one: 'One shared letter' },

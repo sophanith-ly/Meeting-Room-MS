@@ -6,6 +6,7 @@ import { mtEn, mtKm } from './i18n-meeting'
 import { scEn, scKm } from './i18n-schedule'
 import { ldEn, ldKm } from './i18n-leaders'
 import { riEn, riKm } from './i18n-issues'
+import { tkEn, tkKm } from './i18n-tasks'
 
 // Wording follows the design boards (design/canvas/project/web).
 const km = {
@@ -35,6 +36,7 @@ const km = {
   sc: scKm,
   ld: ldKm,
   ri: riKm,
+  tk: tkKm,
   login: {
     hero: 'កក់បន្ទប់ រៀបចំកិច្ចប្រជុំ និងកត់ត្រាកំណត់ហេតុ នៅកន្លែងតែមួយ',
     heroSub: 'សម្រាប់ថ្នាក់ដឹកនាំ និងមន្ត្រីគ្រប់នាយកដ្ឋាននៃវិទ្យាស្ថានជាតិស្ថិតិ',
@@ -91,6 +93,7 @@ const en: typeof km = {
   sc: scEn,
   ld: ldEn,
   ri: riEn,
+  tk: tkEn,
   login: {
     hero: 'Book rooms, run meetings and keep minutes in one place',
     heroSub: 'For leaders and officers of every department at the National Institute of Statistics',
