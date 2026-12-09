@@ -5,7 +5,7 @@ import { collection, getDocs, query, where } from 'firebase/firestore'
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Roster } from '../../lib/attendance'
-import type { CardSet } from '../../lib/cardSets'
+import { datesLine, type CardSet } from '../../lib/cardSets'
 import { db } from '../../lib/firebase'
 import { num } from '../../lib/holidays'
 import { dateLong } from '../../lib/letter'
@@ -29,14 +29,13 @@ onMounted(async () => {
     const since = Date.now() - 2 * 86400e3
     meetings.value = rs.docs
       .map((d) => ({ id: d.id, ...(d.data() as Roster) }))
-      .filter((r) => r.status === 'approved' && (r.slots?.[r.slots.length - 1]?.end ?? 0) >= since)
+      .filter((r) => r.kind !== 'cardSet' && r.status === 'approved' && (r.slots?.[r.slots.length - 1]?.end ?? 0) >= since)
       .sort((a, b) => a.slots[0].start - b.slots[0].start)
   } catch {
     failed.value = true
   }
 })
 const listIds = computed(() => new Set((lists.value ?? []).map((l) => l.id)))
-const dateOf = (d: string) => (d ? dateLong(Date.parse(`${d}T12:00:00+07:00`), false) : '')
 </script>
 
 <template>
@@ -56,7 +55,7 @@ const dateOf = (d: string) => (d ? dateLong(Date.parse(`${d}T12:00:00+07:00`), f
     <RouterLink v-for="l in lists ?? []" :key="l.id" :to="`/cards/${l.id}`" class="item">
       <span class="col grow">
         <span class="nm">{{ l.title }}</span>
-        <span class="sub">{{ [dateOf(l.date), l.place].filter(Boolean).join(' · ') }}</span>
+        <span class="sub">{{ [datesLine(l.date, l.endDate), l.place].filter(Boolean).join(' · ') }}</span>
       </span>
       <span v-if="l.bookingId" class="chip chip-ok">{{ t('mt.cards.list.meetingChip') }}</span>
       <span class="chip chip-off">{{ t('mt.cards.list.count', { n: n(l.people.length) }) }}</span>

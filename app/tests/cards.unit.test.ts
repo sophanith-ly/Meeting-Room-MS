@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { qrText } from '../web/src/lib/attendance'
-import { CATEGORIES, CATEGORY_LIST, fromRoster, mergeRoster, pagesFor, parsePasted, qrFileName, sortPeople, type SetPerson } from '../web/src/lib/cards'
-import { CATEGORIES as SERVER_CATEGORIES } from '../functions/src/cardSet'
+import { bandOf, DEFAULT_CATS, fgOf, fromRoster, mergeRoster, pagesFor, parsePasted, qrFileName, rowsToPeople, sortPeople, type SetPerson } from '../web/src/lib/cards'
+import { datesLine, daysOf } from '../web/src/lib/cards'
+import { crc32, readCsv, unzip, writeXlsx, zipFiles } from '../web/src/lib/sheetFiles'
+import { CATEGORIES as SERVER_CATEGORIES, DEFAULT_CATS as SERVER_CATS, daysOf as serverDays, fgOf as serverFg } from '../functions/src/cardSet'
 
 const person = (uid: string, name: string, role: string, reply = 'yes', code: string | null = 'C' + uid) => ({ uid, name, rank: 'staff', dept: null, role, reply, code })
 const rankKm = (r: string) => ({ staff: 'មន្ត្រី', dg: 'អគ្គនាយក' })[r] ?? ''
@@ -17,9 +19,49 @@ describe('Attendee cards (issue #35)', () => {
     expect(ps[0]).toMatchObject({ position: 'មន្ត្រី', code: 'Cc' })
     expect(ps[1]).toMatchObject({ name: 'Mr Smith', position: 'UNFPA' })
   })
-  it('the web and the server know the same categories, each with a Khmer name and colours', () => {
-    expect(CATEGORY_LIST.sort()).toEqual([...SERVER_CATEGORIES].sort())
-    for (const c of CATEGORY_LIST) expect(CATEGORIES[c]).toMatchObject({ km: expect.any(String), bg: expect.stringMatching(/^#/), fg: expect.stringMatching(/^#/) })
+  it('the web and the server know the same categories, names and colours, and pick the same readable band text', () => {
+    expect(DEFAULT_CATS).toEqual(SERVER_CATS)
+    expect(DEFAULT_CATS.map((c) => c.key)).toEqual([...SERVER_CATEGORIES])
+    for (const c of DEFAULT_CATS) expect(fgOf(c.bg)).toBe(serverFg(c.bg))
+    expect(fgOf('#D4A017')).toBe('#1A1A1A') // gold: dark text
+    expect(fgOf('#8E1B1B')).toBe('#FFFFFF')
+    expect(fgOf('#FFFF00')).toBe('#1A1A1A')
+  })
+  it("a list's own categories: bands use its names and colours; unknown ones show as participants", () => {
+    const cats = [{ key: 'chair', km: 'ប្រធាន', bg: '#000080' }, { key: 'cx1', km: 'ម្ចាស់ជំនួយ', bg: '#FFC0CB' }, { key: 'participant', km: 'អ្នកចូលរួម', bg: '#4A5568' }]
+    expect(bandOf(cats, 'cx1')).toEqual({ km: 'ម្ចាស់ជំនួយ', bg: '#FFC0CB', fg: '#1A1A1A' })
+    expect(bandOf(cats, 'gone').km).toBe('អ្នកចូលរួម')
+    let i = 0
+    const ps = parsePasted('A | x | ម្ចាស់ជំនួយ\nB | y | ប្រធាន\nC | z | អធិបតី', () => 'm:' + i++, cats)
+    expect(ps.map((p) => p.category)).toEqual(['cx1', 'chair', 'participant'])
+    expect(sortPeople(ps, cats).map((p) => p.name)).toEqual(['B', 'A', 'C'])
+  })
+  it('reads people from Excel or CSV rows: headings and a number column are skipped', () => {
+    let i = 0
+    const k = () => 'm:' + i++
+    const rows = [['ល.រ', 'ឈ្មោះ', 'មុខតំណែង', 'ប្រភេទ'], ['1', 'ឯកឧត្តម ក', 'អគ្គនាយក', 'អធិបតី'], ['2', 'Ms B', 'UNFPA', 'ភ្ញៀវកិត្តិយស'], ['', '', '', '']]
+    expect(rowsToPeople(rows, k).map((p) => [p.name, p.position, p.category])).toEqual([['ឯកឧត្តម ក', 'អគ្គនាយក', 'chair'], ['Ms B', 'UNFPA', 'vip']])
+    expect(rowsToPeople([['Name', 'Position'], ['A', 'B']], k).map((p) => p.name)).toEqual(['A'])
+    expect(rowsToPeople([['1', 'A', 'x'], ['2', 'B', 'y']], k).map((p) => [p.name, p.position])).toEqual([['A', 'x'], ['B', 'y']])
+    expect(readCsv('﻿ឈ្មោះ,មុខតំណែង\r\n"Smith, John","Head ""A"""\r\nក,ខ\n')).toEqual([['ឈ្មោះ', 'មុខតំណែង'], ['Smith, John', 'Head "A"'], ['ក', 'ខ']])
+    expect(readCsv('a;b\nc;d')).toEqual([['a', 'b'], ['c', 'd']])
+  })
+  it('a ZIP holds the files exactly; an Excel template opens as a workbook with the rows', async () => {
+    expect(crc32(new TextEncoder().encode('123456789'))).toBe(0xcbf43926)
+    const files = await unzip(await zipFiles([{ name: '01-សុខា.png', data: new Uint8Array([1, 2, 3]) }, { name: 'b.txt', data: new TextEncoder().encode('hi') }]).arrayBuffer())
+    expect([...files.keys()]).toEqual(['01-សុខា.png', 'b.txt'])
+    expect([...files.get('01-សុខា.png')!]).toEqual([1, 2, 3])
+    const x = await unzip(await writeXlsx([['ឈ្មោះ', 'A & <B>']]).arrayBuffer())
+    expect(new TextDecoder().decode(x.get('xl/worksheets/sheet1.xml'))).toContain('<t xml:space="preserve">A &amp; &lt;B&gt;</t>')
+    expect(x.has('[Content_Types].xml') && x.has('xl/workbook.xml')).toBe(true)
+  })
+  it('events over several days: every day, and one date line on the card', () => {
+    expect(daysOf('2027-01-30', '2027-02-02')).toEqual(['2027-01-30', '2027-01-31', '2027-02-01', '2027-02-02'])
+    expect(serverDays('2027-01-30', '2027-02-02')).toEqual(daysOf('2027-01-30', '2027-02-02'))
+    expect(daysOf('2027-01-15')).toEqual(['2027-01-15'])
+    expect(daysOf('')).toEqual([])
+    expect(datesLine('2027-01-15', '2027-01-17')).toBe('ថ្ងៃទី១៥–១៧ ខែមករា ឆ្នាំ២០២៧')
+    expect(datesLine('2027-01-30', '2027-02-02')).toBe('ថ្ងៃទី៣០ ខែមករា ឆ្នាំ២០២៧ – ថ្ងៃទី០២ ខែកុម្ភៈ ឆ្នាំ២០២៧')
   })
   it('updating from the meeting adds new people, drops those gone, and keeps edits and people added by hand', () => {
     const p = (key: string, name: string, code = 'X' + key): SetPerson => ({ key, name, position: '', category: 'participant', code })
@@ -41,8 +83,9 @@ describe('Attendee cards (issue #35)', () => {
     expect(pagesFor(0, 'small')).toBe(0)
     expect(pagesFor(9, 'small')).toBe(1)
     expect(pagesFor(24, 'labels')).toBe(1)
-    expect(qrFileName('សុខា / ដារ៉ា', 'ប្រជុំ: CPI?')).toBe('QR-សុខា ដារ៉ា-ប្រជុំ CPI.png')
-    expect(qrFileName('A', '')).toBe('QR-A.png')
+    expect(qrFileName('សុខា / ដារ៉ា?', 3, 40)).toBe('03-សុខា ដារ៉ា.png')
+    expect(qrFileName('A', 7, 120)).toBe('007-A.png')
+    expect(qrFileName('', 1)).toBe('001-QR.png')
   })
 })
 

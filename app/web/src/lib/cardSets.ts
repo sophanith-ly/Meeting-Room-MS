@@ -1,12 +1,14 @@
 // Attendee card lists in the app (issue #35). Stored in cardSets/{id} and saved only by the saveCardSet function.
 import { doc, getDoc } from 'firebase/firestore'
 import type { Roster } from './attendance'
-import { fromRoster, newCode, type SetPerson } from './cards'
+import { DEFAULT_CATS, fromRoster, newCode, type Cat, type SetPerson } from './cards'
 import { db } from './firebase'
 import { RANK_KM } from './i18n'
 import { call, dayOf } from './booking'
 
-export interface CardSet { title: string; place: string; date: string; time: string; people: SetPerson[]; bookingId: string | null; editors: string[]; updatedAt?: number }
+export interface CardSet { title: string; place: string; date: string; endDate?: string; time: string; categories?: Cat[]; people: SetPerson[]; bookingId: string | null; editors: string[]; updatedAt?: number }
+export type ListFields = Pick<CardSet, 'title' | 'place' | 'date' | 'time' | 'people'> & { endDate: string; categories: Cat[] }
+export { datesLine, daysOf, MAX_DAYS } from './cards'
 
 export const newListId = () => 'cs_' + newCode()
 export const newPersonKey = () => 'm:' + newCode()
@@ -37,16 +39,19 @@ const hhmm = (ms: number) => new Date(ms + 7 * 3600e3).toISOString().slice(11, 1
 /** A new list for a meeting, filled from its roster. */
 export function listFromRoster(r: Roster): CardSet {
   const s = r.slots?.[0]
+  const z = r.slots?.[r.slots.length - 1]
   return {
-    title: r.title ?? '', place: r.roomName ?? '', date: s ? dayOf(s.start) : '', time: s ? `${hhmm(s.start)}–${hhmm(s.end)}` : '',
+    title: r.title ?? '', place: r.roomName ?? '', date: s ? dayOf(s.start) : '', endDate: z && z !== s ? dayOf(z.start) : '', time: s ? `${hhmm(s.start)}–${hhmm(s.end)}` : '',
+    categories: DEFAULT_CATS.map((c) => ({ ...c })),
     people: fromRoster(r, rankKm), bookingId: r.bookingId, editors: r.scanners,
   }
 }
 export const meetingPeople = (r: Roster) => fromRoster(r, rankKm)
 
-export function saveList(id: string, meeting: string | null, s: Pick<CardSet, 'title' | 'place' | 'date' | 'time' | 'people'>) {
-  return call<{ id: string; people: SetPerson[] }>('saveCardSet', { ...(meeting ? { meeting } : { id }), title: s.title, place: s.place, date: s.date, time: s.time, people: s.people })
+export function saveList(id: string, meeting: string | null, s: ListFields) {
+  return call<{ id: string; people: SetPerson[] }>('saveCardSet', { ...(meeting ? { meeting } : { id }), title: s.title, place: s.place, date: s.date, endDate: s.endDate, time: s.time, categories: s.categories, people: s.people })
 }
+
 export const deleteList = (id: string) => call<{ removed: boolean }>('deleteCardSet', { id })
 
 /** The id a standalone list's person is checked in under. Same as setGuestId in functions/src/cardSet.ts. */

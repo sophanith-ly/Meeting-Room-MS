@@ -13,7 +13,7 @@ export const slotOn = (slots: Slot[], day: string) => slots.find((s) => dayOf(s.
 export const isLate = (at: number, slot: Slot) => at > slot.start + LATE_MS
 
 export interface RosterPerson { uid: string; name: string; rank: string; dept: string | null; role: string; reply: string; code: string | null }
-export interface RosterGuest { id: string; name: string; org: string; code?: string | null; category?: string }
+export interface RosterGuest { id: string; name: string; org: string; code?: string | null; category?: string; band?: { km: string; bg: string; fg: string } | null }
 export interface Roster {
   bookingId: string
   status: string

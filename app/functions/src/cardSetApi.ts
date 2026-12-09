@@ -62,7 +62,7 @@ export const saveCardSet = onCall(async (req) => {
 
   const people = withCodes(s.people, codes, () => rand(9))
   await ref.set({
-    title: s.title, place: s.place, date: s.date, time: s.time, people, bookingId: bookingId ?? null, editors,
+    title: s.title, place: s.place, date: s.date, endDate: s.endDate, time: s.time, categories: s.categories, people, bookingId: bookingId ?? null, editors,
     createdBy: old.exists ? old.get('createdBy') : me.uid, updatedBy: me.uid, updatedAt: Date.now(),
   })
   // A list on its own gets a scanning roster of its own, so its cards record attendance on its day.

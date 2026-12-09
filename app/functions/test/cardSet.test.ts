@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cardSetErrors, cardSetRoster, cleanCardSet, setGuestId, withCodes, type SetPerson } from '../src/cardSet'
+import { cardSetErrors, cardSetRoster, cleanCardSet, cleanCats, DEFAULT_CATS, setGuestId, withCodes, type SetPerson } from '../src/cardSet'
 
 const p = (key: string, name = 'សុខា', code = ''): SetPerson => ({ key, name, position: '', category: 'participant', code })
 
@@ -29,15 +29,33 @@ describe('Attendee card lists (issue #35)', () => {
   })
   it("a list on its own is scanned on its day: its hours set who is late; with no time, open all day and nobody late", () => {
     const pp = [{ ...p('m:a', 'A'), code: 'CODEA12345', position: 'មន្ត្រី', category: 'vip' as const }]
-    const base = { title: 'T', place: 'P', date: '2027-01-15', people: pp }
+    const base = { title: 'T', place: 'P', date: '2027-01-15', endDate: '', categories: DEFAULT_CATS, people: pp }
     const r = cardSetRoster({ ...base, time: '8:00 – 12:30' }, ['e1'], 'cs_x')!
     expect(r).toMatchObject({ bookingId: 'cs_x', kind: 'cardSet', status: 'approved', noLate: false, scanners: ['e1'], roomName: 'P', people: [] })
     expect(r.slots).toEqual([{ start: Date.parse('2027-01-15T08:00:00+07:00'), end: Date.parse('2027-01-15T12:30:00+07:00') }])
-    expect(r.guests).toEqual([{ id: 'guest-m-a', name: 'A', org: 'មន្ត្រី', code: 'CODEA12345', category: 'vip' }])
+    expect(r.guests).toEqual([{ id: 'guest-m-a', name: 'A', org: 'មន្ត្រី', code: 'CODEA12345', category: 'vip', band: { km: 'ភ្ញៀវកិត្តិយស', bg: '#D4A017', fg: '#1A1A1A' } }])
     expect(setGuestId('m:a')).toBe('guest-m-a')
     const allDay = cardSetRoster({ ...base, time: '' }, ['e1'], 'cs_x')!
     expect(allDay.noLate).toBe(true)
     expect(allDay.slots[0]).toEqual({ start: Date.parse('2027-01-15T00:00:00+07:00'), end: Date.parse('2027-01-15T23:59:00+07:00') })
     expect(cardSetRoster({ ...base, date: '', time: '' }, ['e1'], 'cs_x')).toBeNull()
+  })
+  it("a list keeps its own categories: renamed, recoloured, added; bad ones are dropped; people in a missing one become participants", () => {
+    const s = cleanCardSet({ title: 'x', categories: [{ key: 'chair', km: 'ប្រធាន', bg: '#000080' }, { key: 'cx1', km: 'ម្ចាស់ជំនួយ', bg: '#ffc0cb' }, { key: 'BAD KEY', km: 'x', bg: '#000000' }, { key: 'cx1', km: 'dup', bg: '#000000' }, { key: 'cx2', km: '', bg: '#000000' }, { key: 'cx3', km: 'ពណ៌ខុស', bg: 'red' }], people: [{ ...p('m:a'), category: 'cx1' }, { ...p('m:b'), category: 'vip' }] })
+    expect(s.categories).toEqual([{ key: 'chair', km: 'ប្រធាន', bg: '#000080' }, { key: 'cx1', km: 'ម្ចាស់ជំនួយ', bg: '#FFC0CB' }, { key: 'cx3', km: 'ពណ៌ខុស', bg: '#4A5568' }])
+    expect(s.people.map((x) => x.category)).toEqual(['cx1', 'chair']) // no participant here: the first category
+    expect(cleanCardSet({ title: 'x' }).categories).toEqual(DEFAULT_CATS)
+    expect(cleanCats(Array.from({ length: 30 }, (_, i) => ({ key: 'c' + i, km: 'k' + i, bg: '#000000' }))).length).toBe(20)
+  })
+  it('an event over several days: a roster slot each day, with the category band of each guest', () => {
+    const s = cleanCardSet({ title: 'T', date: '2027-01-30', endDate: '2027-02-01', time: '08:00-12:00', categories: [{ key: 'cx1', km: 'ម្ចាស់ជំនួយ', bg: '#FFC0CB' }], people: [{ ...p('m:a'), category: 'cx1', code: 'CODEA12345' }] })
+    expect(cardSetErrors(s)).toEqual([])
+    const r = cardSetRoster(s, ['e'], 'cs_y')!
+    expect(r.slots.map((x) => x.start)).toEqual(['2027-01-30', '2027-01-31', '2027-02-01'].map((d) => Date.parse(`${d}T08:00:00+07:00`)))
+    expect(r.guests[0].band).toEqual({ km: 'ម្ចាស់ជំនួយ', bg: '#FFC0CB', fg: '#1A1A1A' })
+    expect(cleanCardSet({ title: 'x', date: '2027-01-15', endDate: '2027-01-15' }).endDate).toBe('')
+    expect(cardSetErrors(cleanCardSet({ title: 'x', date: '2027-01-15', endDate: '2027-01-10' }))).toContain('end-bad')
+    expect(cardSetErrors(cleanCardSet({ title: 'x', endDate: '2027-01-10' }))).toContain('end-bad')
+    expect(cardSetErrors(cleanCardSet({ title: 'x', date: '2027-01-01', endDate: '2027-01-20' }))).toContain('too-long')
   })
 })
