@@ -170,6 +170,17 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // Meeting minutes (issue #6). Written only by Cloud Functions (saveMinutes, submitMinutes, reviewMinutes).
+    // The working copy is for its writers and approvers; each shared version is locked and read by its recipients only.
+    match /minutes/{id} {
+      allow read: if signedIn() && request.auth.uid in resource.data.editors;
+      allow write: if false;
+      match /versions/{v} {
+        allow read: if signedIn() && request.auth.uid in resource.data.readers;
+        allow write: if false;
+      }
+    }
+
     // Room problems (issue #11). Written only by Cloud Functions (reportIssue, updateIssue).
     match /roomIssues/{id} {
       allow read: if signedIn() && (isAdmin() || resource.data.by == request.auth.uid);

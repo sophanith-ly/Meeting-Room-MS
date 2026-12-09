@@ -1,7 +1,7 @@
 import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing'
 import { collection, deleteDoc, doc, getDoc, getDocs, query, setDoc, updateDoc, where } from 'firebase/firestore'
 import { readFileSync } from 'node:fs'
-import { afterAll, beforeAll, describe, it } from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest'
 
 let env: RulesTestEnvironment
 const room = { name: 'មេគង្គ', floor: '1', seats: 40, equipment: ['stage'], mapUrl: 'https://maps.app.goo.gl/abc', bookRule: 'all', active: true }
@@ -283,6 +283,28 @@ describe('room problems', () => {
     await assertFails(setDoc(doc(a, 'settings/security'), { telegramChatId: 'not a chat' }))
     await assertFails(getDoc(doc(env.authenticatedContext('u1').firestore(), 'settings/security')))
     await assertFails(setDoc(doc(env.authenticatedContext('u1').firestore(), 'settings/security'), { telegramChatId: '-100' }))
+  })
+})
+
+// Meeting minutes (issue #6): the working copy is for its writers and approvers; a shared version for its readers.
+describe('minutes', () => {
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore()
+      await setDoc(doc(db, 'minutes/M1'), { editors: ['writer', 'chair'], state: 'review', items: [] })
+      await setDoc(doc(db, 'minutes/M1/versions/1'), { readers: ['writer', 'chair', 'rec'], v: 1, items: [] })
+    })
+  })
+  it('only writers and the chair read the working copy; nobody writes', async () => {
+    await assertSucceeds(getDoc(doc(env.authenticatedContext('writer').firestore(), 'minutes/M1')))
+    await assertSucceeds(getDoc(doc(env.authenticatedContext('chair').firestore(), 'minutes/M1')))
+    await assertFails(getDoc(doc(env.authenticatedContext('rec').firestore(), 'minutes/M1')))
+    await assertFails(setDoc(doc(env.authenticatedContext('writer').firestore(), 'minutes/M1'), { editors: ['writer'], state: 'shared' }))
+  })
+  it('a shared version is read by its recipients only, and locked', async () => {
+    await assertSucceeds(getDoc(doc(env.authenticatedContext('rec').firestore(), 'minutes/M1/versions/1')))
+    await assertFails(getDoc(doc(env.authenticatedContext('other', { admin: true }).firestore(), 'minutes/M1/versions/1')))
+    await assertFails(setDoc(doc(env.authenticatedContext('chair').firestore(), 'minutes/M1/versions/1'), { readers: ['chair'] }))
   })
 })
 
