@@ -42,7 +42,7 @@ const lineLimit = (e: KeyboardEvent) => { if (title.value.split('\n').length >= 
 // ---- Tabs (?tab=…), like Rooms & settings. A new list opens on its details; a saved one on its attendees.
 const tabs = computed(() => (meeting.value ? ['info', 'people', 'cats', 'design'] : ['info', 'people', 'cats', 'att', 'design']) as string[])
 const tab = computed(() => (tabs.value.includes(String(route.query.tab)) ? String(route.query.tab) : saved.value ? 'people' : 'info'))
-const pick = (k: string) => router.replace({ query: { ...route.query, tab: k } })
+const pick = (k: string) => { askDelete.value = false; if (msg.value?.kind === 'ok') msg.value = null; return router.replace({ query: { ...route.query, tab: k } }) }
 const show = ref<Show>(allShown()) // what prints on the cards besides the name and the QR
 const ink = ref('') // the cards' text colour, "" for the standard black and greys
 const TITLE_MAX = 150
@@ -643,11 +643,12 @@ async function downloadAll() {
         </div>
       </div>
 
-      <!-- Save and delete: on every tab. -->
-      <div class="card col savebar no-print">
+      <!-- Save and delete: always on the Attendees tab; on the others only while there is something to save (or a
+           message), since a title, date or design change must be saved too. Deleting the list is on Attendees only. -->
+      <div v-if="tab === 'people' || dirty || msg || askDelete" class="card col savebar no-print">
         <div class="bar">
           <span class="grow note">{{ dirty ? t('mt.cards.list.unsaved') : saved ? t('mt.cards.list.saved') : '' }}</span>
-          <button v-if="saved && !askDelete" type="button" class="btn btn-ghost" :disabled="!!busy" @click="askDelete = true">{{ t('mt.cards.list.delete') }}</button>
+          <button v-if="saved && !askDelete && tab === 'people'" type="button" class="btn btn-ghost" :disabled="!!busy" @click="askDelete = true">{{ t('mt.cards.list.delete') }}</button>
           <button type="button" class="btn btn-primary" :disabled="!!busy || !dirty" @click="save">{{ t('mt.cards.list.save') }}</button>
         </div>
         <div v-if="askDelete" class="confirm" role="alertdialog" aria-labelledby="del-q">
