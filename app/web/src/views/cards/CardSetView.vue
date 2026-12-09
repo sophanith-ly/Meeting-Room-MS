@@ -39,6 +39,10 @@ const time = ref('')
 const categories = ref<Cat[]>(DEFAULT_CATS.map((c) => ({ ...c })))
 // The title may break over up to 4 lines (Enter), as the organiser wants it on the card.
 const lineLimit = (e: KeyboardEvent) => { if (title.value.split('\n').length >= 4) e.preventDefault() }
+// ---- Tabs (?tab=…), like Rooms & settings. A new list opens on its details; a saved one on its attendees.
+const tabs = computed(() => (meeting.value ? ['info', 'people', 'design'] : ['info', 'people', 'att', 'design']) as string[])
+const tab = computed(() => (tabs.value.includes(String(route.query.tab)) ? String(route.query.tab) : saved.value ? 'people' : 'info'))
+const pick = (k: string) => router.replace({ query: { ...route.query, tab: k } })
 const show = ref<Show>(allShown()) // what prints on the cards besides the name and the QR
 const TITLE_MAX = 150
 const people = ref<SetPerson[]>([])
@@ -239,11 +243,13 @@ async function refreshFromMeeting() {
 }
 
 async function save() {
-  if (!title.value.trim()) { msg.value = { kind: 'bad', text: t('mt.cards.list.err.title-required') }; return false }
-  if (people.value.some((p) => !p.name.trim())) { msg.value = { kind: 'bad', text: t('mt.cards.list.err.name-required') }; return false }
-  if (!catsOk.value) { msg.value = { kind: 'bad', text: t('mt.cards.list.err.cat-name') }; catsOpen.value = true; return false }
-  if (endDate.value && (!date.value || endDate.value < date.value)) { msg.value = { kind: 'bad', text: t('mt.cards.list.err.end-bad') }; return false }
-  if (endDate.value && daysOf(date.value, endDate.value).length > MAX_DAYS) { msg.value = { kind: 'bad', text: t('mt.cards.list.err.too-long') }; return false }
+  // A problem opens the tab where it can be fixed.
+  const bad = (k: string, where: string) => { msg.value = { kind: 'bad', text: t('mt.cards.list.err.' + k) }; void pick(where); return false }
+  if (!title.value.trim()) return bad('title-required', 'info')
+  if (people.value.some((p) => !p.name.trim())) return bad('name-required', 'people')
+  if (!catsOk.value) { catsOpen.value = true; return bad('cat-name', 'info') }
+  if (endDate.value && (!date.value || endDate.value < date.value)) return bad('end-bad', 'info')
+  if (endDate.value && daysOf(date.value, endDate.value).length > MAX_DAYS) return bad('too-long', 'info')
   busy.value = 'save'
   msg.value = null
   try {
@@ -409,9 +415,13 @@ async function downloadAll() {
     <p v-else-if="state === 'none'" class="banner banner-err no-print">{{ t('mt.cards.list.noAccess') }}</p>
 
     <template v-else>
-      <!-- 1. The list -->
-      <section class="card col panel no-print">
-        <h2 class="h2">{{ t('mt.cards.list.h1') }}</h2>
+      <!-- Tabs, like Rooms & settings: details, attendees, attendance (a list on its own), design and print. -->
+      <div role="tablist" class="tabs no-print">
+        <button v-for="k in tabs" :key="k" type="button" role="tab" :aria-selected="tab === k" @click="pick(k)">{{ k === 'people' ? t('mt.cards.list.tabs.people', { n: n(people.length) }) : t('mt.cards.list.tabs.' + k) }}</button>
+      </div>
+
+      <section v-show="tab === 'info'" class="card col panel no-print">
+        <h2 class="h2">{{ t('mt.cards.list.tabs.info') }}</h2>
         <p v-if="meeting" class="note">{{ t('mt.cards.list.fromMeeting') }}</p>
         <div class="fields">
           <label class="field wide"><span class="lab">{{ t('mt.cards.list.title') }}<small class="count" :class="{ near: title.length > TITLE_MAX - 20 }">{{ n(title.length) }} / {{ n(TITLE_MAX) }}</small></span><textarea v-model="title" class="input title-in" rows="2" :maxlength="TITLE_MAX" @keydown.enter="lineLimit"></textarea><small class="note">{{ t('mt.cards.list.titleNote') }}</small></label>
@@ -445,8 +455,11 @@ async function downloadAll() {
           </div>
         </div>
 
+      </section>
+
+      <section v-show="tab === 'people'" class="card col panel no-print">
         <div class="bar">
-          <h3 class="h3 grow">{{ t('mt.cards.list.people', { n: n(people.length) }) }}</h3>
+          <h2 class="h2 grow">{{ t('mt.cards.list.people', { n: n(people.length) }) }}</h2>
           <button v-if="meeting" type="button" class="btn btn-ghost" :disabled="!!busy" @click="refreshFromMeeting">{{ t('mt.cards.list.refresh') }}</button>
           <button type="button" class="btn btn-ghost" @click="sortNow">{{ t('mt.cards.list.sort') }}</button>
           <button type="button" class="btn btn-ghost" @click="pasteOpen = !pasteOpen">{{ t('mt.cards.list.paste') }}</button>
@@ -501,6 +514,10 @@ async function downloadAll() {
             </template>
           </li>
         </ul>
+      </section>
+
+      <!-- Save and delete: on every tab. -->
+      <div class="card col savebar no-print">
         <div class="bar">
           <span class="grow note">{{ dirty ? t('mt.cards.list.unsaved') : saved ? t('mt.cards.list.saved') : '' }}</span>
           <button v-if="saved && !askDelete" type="button" class="btn btn-ghost" :disabled="!!busy" @click="askDelete = true">{{ t('mt.cards.list.delete') }}</button>
@@ -514,10 +531,10 @@ async function downloadAll() {
           </div>
         </div>
         <p v-if="msg" :class="msg.kind === 'bad' ? 'bad' : 'good'" role="status">{{ msg.text }}</p>
-      </section>
+      </div>
 
       <!-- Attendance: a list on its own is scanned with its own roster; a meeting's list uses the meeting's scanner. -->
-      <section v-if="!meeting" class="card col panel no-print">
+      <section v-if="!meeting" v-show="tab === 'att'" class="card col panel no-print">
         <h2 class="h2">{{ t('mt.cards.list.h3') }}</h2>
         <template v-if="scannable">
           <p class="note">{{ t('mt.cards.list.scanNote') }}</p>
@@ -534,9 +551,9 @@ async function downloadAll() {
         <p v-else class="note">{{ saved ? t('mt.cards.list.scanNeedsDate') : t('mt.cards.list.scanNeedsSave') }}</p>
       </section>
 
-      <!-- 2. Design and print -->
-      <section class="card col panel no-print">
-        <h2 class="h2">{{ t('mt.cards.list.h2') }}</h2>
+      <!-- Design and print -->
+      <section v-show="tab === 'design'" class="card col panel no-print">
+        <h2 class="h2">{{ t('mt.cards.list.tabs.design') }}</h2>
         <div class="pick-mode" role="group" :aria-label="t('mt.cards.h')">
           <button v-for="m in (['cards', 'labels'] as const)" :key="m" type="button" :class="{ on: mode === m }" :aria-pressed="mode === m" @click="mode = m">{{ t('mt.cards.modes.' + m) }}</button>
         </div>
@@ -586,7 +603,7 @@ async function downloadAll() {
         </div>
       </section>
 
-      <div class="sheets">
+      <div v-show="tab === 'design'" class="sheets">
         <div v-for="(page, i) in sheets" :key="kind + i" class="sheet" :class="mode" :style="sheetStyle">
           <template v-if="mode === 'cards'">
             <BadgeCard v-for="p in page" :key="p.key" :p="p" :band="band(p.category)" :qr="qrOf(p)" :size="size" :bg="bg" :title="title" :date="dateText" :time="timeText" :room="place" :show="show" />
@@ -646,6 +663,11 @@ async function downloadAll() {
 .pick-mode { display: inline-flex; gap: 4px; padding: 4px; border-radius: 12px; background: var(--surface-2, #EEF0F4); align-self: flex-start; }
 .pick-mode button { min-height: 44px; padding: 0 16px; border: 0; border-radius: 9px; background: transparent; font: inherit; font-weight: 600; cursor: pointer; }
 .pick-mode button.on { background: #FFFFFF; box-shadow: 0 1px 3px rgba(20, 24, 31, 0.15); }
+.tabs { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; background: #E9EDF0; border-radius: 12px; align-self: flex-start; max-width: 100%; }
+.tabs button { min-height: 44px; min-width: 44px; padding: 0 16px; border: 0; border-radius: 9px; background: transparent; color: #4B5563; font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; }
+.tabs button[aria-selected='true'] { background: #FFFFFF; color: var(--ink); font-weight: 600; box-shadow: 0 1px 2px rgba(20, 24, 31, 0.1); }
+@media (max-width: 640px) { .tabs { overflow-x: auto; flex-wrap: nowrap; } .tabs button { flex: none; } }
+.savebar { gap: 10px; position: sticky; bottom: 8px; z-index: 5; box-shadow: 0 4px 16px rgba(20, 24, 31, 0.12); }
 .tpl { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; padding: 12px; border: 1px solid var(--line, #E3E6EC); border-radius: 12px; }
 .sample { margin: 0; flex: none; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px; background: #F4F5F8; border-radius: 10px; }
 .sample > :first-child { box-shadow: 0 2px 8px rgba(20, 24, 31, 0.15); }
@@ -660,7 +682,7 @@ async function downloadAll() {
 .lq { width: 33mm; height: 33mm; }
 .ln { margin: 1mm 0 0; font-size: 8pt; font-weight: 600; text-align: center; line-height: 1.3; max-height: 2.6em; overflow: hidden; }
 @media print {
-  .sheets { display: block; overflow: visible; }
+  .sheets { display: block !important; overflow: visible; }
   .sheet { break-after: page; }
   .sheet:last-child { break-after: auto; }
 }
