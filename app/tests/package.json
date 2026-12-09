@@ -7,7 +7,8 @@
     "test:e2e": "vitest run e2e --no-file-parallelism --test-timeout=30000 --hook-timeout=60000",
     "rules": "cd .. && firebase emulators:exec --only firestore --project demo-nis \"npm --prefix tests test\"",
     "e2e": "cd .. && npm --prefix functions run build && firebase emulators:exec --only auth,firestore,functions --project demo-nis \"npm --prefix tests run test:e2e\"",
-    "unit": "vitest run unit"
+    "unit": "vitest run unit",
+    "seed": "node seed.mjs"
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^6.0.0",

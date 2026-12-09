@@ -19,6 +19,12 @@ npm --prefix web run dev                         # ក្នុង terminal ម�
 
 ពេល emulators ដំណើរការ លេខកូដចូលប្រព័ន្ធតាម Telegram ត្រូវសរសេរក្នុង log របស់ emulator (`[telegram dev]`) ជំនួសការផ្ញើ។
 
+Emulator ចាប់ផ្តើមពីទទេរាល់ពេល។ ដើម្បីបន្ថែម Admin សាកល្បង និងបន្ទប់ ៦ សូមរត់ពី `app/`៖
+
+```bash
+npm --prefix tests run seed                      # ចូលប្រព័ន្ធដោយលេខ 012 345 678
+```
+
 ## តេស្ត
 
 ```bash
