@@ -127,7 +127,7 @@ const counts = computed(() => {
 })
 const sortedInvites = computed(() => [...invites.value].sort((a, b) => ROLES.indexOf(a.role) - ROLES.indexOf(b.role) || a.name.localeCompare(b.name)))
 const RS_CLS: Record<string, string> = { yes: 'chip-ok', no: 'chip-bad', del: 'chip-info', wait: 'chip-off' }
-const inviteNote = (i: Invite) => (i.reply === 'no' ? i.reason : i.reply === 'del' ? t('mt.delegated', { name: i.delegateToName ?? '' }) : i.delegateOf ? t('mt.delegateOf', { name: i.delegateOfName ?? '' }) : '')
+const inviteNote = (i: Invite) => (i.cancelReason === 'staff-left' ? t('mt.left') : i.reply === 'no' ? i.reason : i.reply === 'del' ? t('mt.delegated', { name: i.delegateToName ?? '' }) : i.delegateOf ? t('mt.delegateOf', { name: i.delegateOfName ?? '' }) : '')
 const anySent = computed(() => invites.value.some((i) => i.sent))
 
 // ---- Organiser's draft: attendees, guests, details and agenda are saved together.
@@ -138,7 +138,8 @@ const agendaDirty = ref(false)
 function fromServer(): Draft {
   // Delegates are added by their sender, not by the organiser, so they are not part of the list the organiser edits.
   return {
-    invitees: invites.value.filter((i) => !i.delegateOf).map((i) => ({ uid: i.uid, role: i.role })),
+    // Cancelled invitations (someone who left NIS) are not offered again.
+    invitees: invites.value.filter((i) => !i.delegateOf && !i.cancelled).map((i) => ({ uid: i.uid, role: i.role })),
     guests: (details.value?.guests ?? []).map((g) => ({ ...g })),
     agenda: (details.value?.agenda ?? []).map((a) => ({ ...a, presenter: a.presenter ?? '' })),
     dress: details.value?.dress ?? '',
@@ -479,7 +480,7 @@ async function sendReply() {
             <span class="av" aria-hidden="true">{{ initials(i.name) }}</span>
             <span class="who"><span class="nm">{{ i.name }}</span><span class="sub">{{ rankName(i.rank) }} · {{ t('mt.roles.' + i.role) }}</span></span>
             <span v-if="inviteNote(i)" class="pnote">{{ inviteNote(i) }}</span>
-            <span v-if="i.sent" class="chip" :class="RS_CLS[i.reply]">{{ t('mt.rs.' + i.reply) }}</span>
+            <span v-if="i.sent && !i.cancelled" class="chip" :class="RS_CLS[i.reply]">{{ t('mt.rs.' + i.reply) }}</span>
           </div>
           <div v-for="(g, gi) in details?.guests ?? []" :key="'g' + gi" class="person">
             <span class="av guest" aria-hidden="true">{{ initials(g.name) }}</span>

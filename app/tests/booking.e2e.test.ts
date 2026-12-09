@@ -170,7 +170,7 @@ describe('staff who leave', () => {
     expect(await reason(head.offboard({ uid: 'leaver', bookingsTo: 'head2' }))).toBe('not-admin')
     expect(await reason(admin.offboard({ uid: 'admin' }))).toBe('self')
     expect(await reason(admin.offboard({ uid: 'leaver', bookingsTo: 'leaver' }))).toBe('same-person')
-    expect(await admin.offboard({ uid: 'leaver', bookingsTo: 'head2', ddgTo: 'ddg' })).toEqual({ moved: 1, cancelled: 0, acting: 1, departments: 1 })
+    expect(await admin.offboard({ uid: 'leaver', bookingsTo: 'head2', ddgTo: 'ddg' })).toEqual({ moved: 1, cancelled: 0, acting: 1, departments: 1, invites: 0 })
 
     const b = await getDoc(doc(head2.db, 'bookings', r.id as string))
     expect(b.data()).toMatchObject({ bookedBy: 'head2', bookedByName: 'ចាន់ធី', people: ['head2'], status: 'pending', movedFrom: 'leaver' })

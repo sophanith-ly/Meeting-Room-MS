@@ -20,6 +20,7 @@ export interface Invite {
   code?: string
   sent: boolean
   cancelled: boolean
+  cancelReason?: string
   title: string | null
   secret: boolean
   format: string
