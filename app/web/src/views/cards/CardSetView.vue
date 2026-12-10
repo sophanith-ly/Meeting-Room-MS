@@ -356,6 +356,14 @@ function onFile(e: Event) {
 const removeTemplate = () => tplRun(async () => { await dropTemplate(meetingTemplatePath(id.value, size.value)); tpl.value[size.value] = null })
 const own = computed(() => tpl.value[size.value])
 const bg = computed(() => own.value ?? def.value[size.value])
+// A light text colour needs a dark template: on the plain white card it would print as a blank card.
+const inkLight = computed(() => {
+  const m = /^#([0-9A-F]{2})([0-9A-F]{2})([0-9A-F]{2})$/i.exec(ink.value)
+  if (!m) return false
+  const [r, g, b] = m.slice(1).map((h) => parseInt(h, 16) / 255)
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.7
+})
+const inkWarn = computed(() => inkLight.value && !bg.value)
 const tplState = computed(() => (own.value ? 'using' : def.value[size.value] ? 'usingDefault' : 'none'))
 const sample = computed(() => chosen.value[0] ?? people.value.find((p) => p.name) ?? { key: '', name: 'ឈ្មោះអ្នកចូលរួម', position: 'មុខតំណែង', category: 'vip', code: '' })
 const sampleQr = computed(() => (sample.value.code ? qrOf(sample.value as SetPerson) : undefined))
@@ -588,9 +596,10 @@ async function downloadAll() {
           <fieldset class="show ink">
             <legend>{{ t('mt.cards.list.inkH') }}</legend>
             <button type="button" class="ink-pick std" :aria-pressed="!ink" @click="ink = ''">{{ t('mt.cards.list.inkStd') }}</button>
-            <button v-for="c in INKS" :key="c" type="button" class="ink-pick dot" :style="{ background: c }" :aria-pressed="ink === c" :aria-label="t('mt.cards.list.inkName.' + c.slice(1))" :title="t('mt.cards.list.inkName.' + c.slice(1))" @click="ink = c"></button>
+            <button v-for="c in INKS" :key="c" type="button" class="ink-pick dot" :style="{ background: c }" :disabled="c === '#FFFFFF' && !bg" :aria-pressed="ink === c" :aria-label="t('mt.cards.list.inkName.' + c.slice(1))" :title="t('mt.cards.list.inkName.' + c.slice(1))" @click="ink = c"></button>
             <label class="tick"><input :value="ink || '#000000'" type="color" class="swatch" :aria-label="t('mt.cards.list.inkOther')" @input="ink = ($event.target as HTMLInputElement).value.toUpperCase()" /> {{ t('mt.cards.list.inkOther') }}</label>
             <p class="note wide">{{ t('mt.cards.list.inkNote') }}</p>
+            <p v-if="inkWarn" class="bad wide" role="status">{{ t('mt.cards.list.inkWarn') }} <button type="button" class="btn btn-ghost sm" @click="ink = ''">{{ t('mt.cards.list.inkStd') }}</button></p>
           </fieldset>
           <div class="tpl">
             <figure class="sample">
@@ -682,7 +691,8 @@ async function downloadAll() {
 .ink-pick { min-height: 44px; min-width: 44px; border: 1px solid var(--line, #CBD2DC); border-radius: 10px; background: #FFFFFF; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; padding: 0 12px; }
 .ink-pick.dot { padding: 0; border-radius: 50%; width: 36px; min-width: 36px; height: 36px; min-height: 36px; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.15); }
 .ink-pick[aria-pressed='true'] { outline: 3px solid #1B2A8C; outline-offset: 2px; }
-.note.wide { flex-basis: 100%; }
+.note.wide, .bad.wide { flex-basis: 100%; }
+.ink-pick:disabled { opacity: 0.35; cursor: not-allowed; }
 .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
 .field { display: flex; flex-direction: column; gap: 4px; font-size: 14px; font-weight: 600; }
 .field.wide { grid-column: 1 / -1; }
@@ -746,7 +756,6 @@ async function downloadAll() {
 .count { font-weight: 500; color: var(--muted); }
 .count.near { color: #A65015; font-weight: 700; }
 .no { min-width: 22px; text-align: right; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
-.chips { display: flex; flex-wrap: wrap; gap: 4px; }
 .chip { padding: 2px 8px; border-radius: 6px; font-size: 12.5px; font-weight: 700; }
 .cat-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .cat-row .input { flex: 1 1 180px; min-height: 44px; }
