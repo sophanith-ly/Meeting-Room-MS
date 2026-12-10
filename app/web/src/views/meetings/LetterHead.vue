@@ -40,7 +40,7 @@ void QRCode.toDataURL(SITE, { width: 200, margin: 0, errorCorrectionLevel: 'M', 
 .l1 { font-size: calc(0.553 * var(--u)); }
 .l2 { font-size: calc(0.537 * var(--u)); margin-top: calc(0.19 * var(--u)); }
 .orn { display: block; width: calc(4.4 * var(--u)); margin-top: calc(0.3 * var(--u)); line-height: 0; }
-.orn :deep(svg) { display: block; width: 100%; height: auto; }
+.orn :deep(svg) { display: block; width: 100%; height: auto; transform: rotate(180deg); }
 .logo { position: absolute; top: calc(0.95 * var(--u)); left: calc(2.1 * var(--u)); width: calc(3.36 * var(--u)); height: calc(3.31 * var(--u)); object-fit: contain; }
 .name { position: absolute; top: calc(4.55 * var(--u)); left: calc(1.35 * var(--u)); width: calc(4.6 * var(--u)); text-align: center; font-size: calc(0.467 * var(--u)); }
 .ref { position: absolute; top: calc(5.3 * var(--u)); left: calc(1.07 * var(--u)); font-size: calc(0.473 * var(--u)); line-height: 1.6; white-space: nowrap; color: #2B3157; }
