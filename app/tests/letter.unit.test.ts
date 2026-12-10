@@ -42,13 +42,15 @@ describe('letter wording', () => {
   })
   it('leaves the signing date to write by hand, and the year parts too when they change within 7 days', () => {
     const D = '..........'
-    expect(handDate(at('2026-12-10', '09:00'))).toEqual({ lunar: `ថ្ងៃ${D} ខែ${D} ឆ្នាំមមី អដ្ឋស័ក ព.ស.២៥៧០`, solar: `រាជធានីភ្នំពេញ ថ្ងៃទី${D} ខែធ្នូ ឆ្នាំ២០២៦` })
-    expect(handDate(at('2026-12-26', '09:00')).solar).toBe(`រាជធានីភ្នំពេញ ថ្ងៃទី${D} ខែ${D} ឆ្នាំ${D}`)
-    expect(handDate(at('2027-02-25', '09:00')).solar).toBe(`រាជធានីភ្នំពេញ ថ្ងៃទី${D} ខែ${D} ឆ្នាំ២០២៧`)
+    const L = `ថ្ងៃ${'.'.repeat(30)} ខែ${'.'.repeat(20)}`
+    const S = `រាជធានីភ្នំពេញ ថ្ងៃទី${'.'.repeat(8)}ខែ`
+    expect(handDate(at('2026-12-10', '09:00'))).toEqual({ lunar: `${L} ឆ្នាំមមី អដ្ឋស័ក ព.ស.២៥៧០`, solar: `${S}ធ្នូ ឆ្នាំ២០២៦` })
+    expect(handDate(at('2026-12-26', '09:00')).solar).toBe(`${S}${D} ឆ្នាំ${D}`)
+    expect(handDate(at('2027-02-25', '09:00')).solar).toBe(`${S}${D} ឆ្នាំ២០២៧`)
     const ny = khmerNewYear(2027).date
     const nyDay = at(`2027-04-${String(ny.d).padStart(2, '0')}`, '00:00')
-    expect(handDate(nyDay - 10 * 86400e3).lunar).toBe(`ថ្ងៃ${D} ខែ${D} ឆ្នាំមមី អដ្ឋស័ក ព.ស.២៥៧០`)
-    expect(handDate(nyDay - 3 * 86400e3).lunar).toBe(`ថ្ងៃ${D} ខែ${D} ឆ្នាំ${D} ${D}ស័ក ព.ស.២៥៧០`)
+    expect(handDate(nyDay - 10 * 86400e3).lunar).toBe(`${L} ឆ្នាំមមី អដ្ឋស័ក ព.ស.២៥៧០`)
+    expect(handDate(nyDay - 3 * 86400e3).lunar).toBe(`${L} ឆ្នាំ${D} ${D}ស័ក ព.ស.២៥៧០`)
     const b = fromJdn(pisakhBochea(2027))
     const bochea = at(`${b.y}-${String(b.m).padStart(2, '0')}-${String(b.d).padStart(2, '0')}`, '09:00')
     expect(handDate(bochea - 3 * 86400e3).lunar).toMatch(/ព.ស. .{10}$/)

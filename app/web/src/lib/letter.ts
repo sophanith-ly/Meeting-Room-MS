@@ -87,8 +87,9 @@ export function handDate(ms: number, days = 7): { lunar: string; solar: string }
   const month = same(a.d.getUTCMonth(), z.d.getUTCMonth(), MONTHS[a.d.getUTCMonth()])
   const year = same(a.d.getUTCFullYear(), z.d.getUTCFullYear(), km(a.d.getUTCFullYear()))
   return {
-    lunar: `ថ្ងៃ${DOTS} ខែ${DOTS} ឆ្នាំ${animal} ${sak} ព.ស.${be}`,
-    solar: `រាជធានីភ្នំពេញ ថ្ងៃទី${DOTS} ខែ${month} ឆ្នាំ${year}`,
+    // Room to write: the lunar day (e.g. ព្រហស្បតិ៍ ១៥កើត) is the longest, then the lunar month, then the solar day.
+    lunar: `ថ្ងៃ${'.'.repeat(30)} ខែ${'.'.repeat(20)} ឆ្នាំ${animal} ${sak} ព.ស.${be}`,
+    solar: `រាជធានីភ្នំពេញ ថ្ងៃទី${'.'.repeat(8)}ខែ${month} ឆ្នាំ${year}`,
   }
 }
 /** "ម៉ោង ១០:៣០ ដល់ ១២:០០ ថ្ងៃព្រហស្បតិ៍ ទី០៣ ខែធ្នូ ឆ្នាំ២០២៦", or a range of days for a workshop. */
