@@ -13,17 +13,16 @@ const db = () => getFirestore()
 
 /** Rebuild rosters/{bookingId}: who may scan, and the codes of everyone invited. */
 export async function rebuildRoster(id: string) {
-  const [bs, inv, det] = await Promise.all([
+  const [bs, inv] = await Promise.all([
     db().doc(`bookings/${id}`).get(),
     db().collection('invites').where('bookingId', '==', id).get(),
-    db().doc(`bookingDetails/${id}`).get(),
   ])
   if (!bs.exists) return
-  const b = bs.data() as { bookedBy: string; onBehalfOf: string | null; status: string; slots: Slot[]; secret: boolean; title: string | null; roomName: string | null }
-  const { guests, codes } = await syncGuestCards(id, bs, det)
+  const b = bs.data() as { bookedBy: string; onBehalfOf: string | null; status: string; slots: Slot[]; secret?: boolean; title: string | null; roomName: string | null }
+  const { guests, codes } = await syncGuestCards(id)
   const r = rosterOf(b, inv.docs.map((d) => d.data() as InviteRow), guests, codes)
   await db().doc(`rosters/${id}`).set({
-    bookingId: id, status: b.status, slots: b.slots, secret: b.secret, title: b.title ?? null, roomName: b.roomName ?? null,
+    bookingId: id, status: b.status, slots: b.slots, secret: b.secret === true, title: b.title ?? null, roomName: b.roomName ?? null,
     ...r, updatedAt: FieldValue.serverTimestamp(),
   })
 }
@@ -34,37 +33,44 @@ const rand = (n: number) => randomBytes(n).toString('base64url')
  * Keep guestCards in step with the meeting (issue #1): one card per guest, with the facts a guest needs and their
  * attendance code; cards of removed guests, or of a meeting that closed, are emptied to "no longer valid".
  * Called by rebuildRoster, so it runs whenever the meeting is saved, moved, approved or cancelled.
+ * It runs in a transaction: saveMeeting and the bookings trigger often rebuild the same meeting at once, and two
+ * plain read-then-write passes would each see "no card yet" and give every guest two cards (issue #56).
  */
-async function syncGuestCards(id: string, bs: FirebaseFirestore.DocumentSnapshot, det: FirebaseFirestore.DocumentSnapshot) {
-  const b = bs.data() as { bookedBy: string; onBehalfOf: string | null; bookedByName?: string; status: string; slots: { start: number; end: number }[]; secret: boolean; title: string | null; roomId: string | null; roomName: string | null; format?: string }
-  const fixed = withIds((det.get('guests') ?? []) as GuestRow[], () => 'g' + rand(9))
-  if (fixed.changed) await det.ref.set({ guests: fixed.guests }, { merge: true })
-  const old = await db().collection('guestCards').where('bookingId', '==', id).get()
-  const cards = old.docs.map((d) => ({ token: d.id, guestId: String(d.get('guestId')), state: d.get('state') as CardRow['state'], code: (d.get('code') as string | undefined) ?? null }))
-  const plan = planCards(fixed.guests, cards, b.status, () => rand(18), () => rand(18))
-  const room = b.roomId ? await db().doc(`rooms/${b.roomId}`).get() : null
-  const organisers = [...new Set([b.bookedBy, b.onBehalfOf].filter((x): x is string => !!x))]
-  // A confidential meeting's card leaves out the title; documents and the agenda are never on a card.
-  const facts = {
-    secret: b.secret === true, title: b.secret ? null : (det.get('title') ?? b.title ?? null), slots: b.slots,
-    format: det.get('format') ?? b.format ?? 'room', roomName: b.roomName ?? null, roomFloor: room?.get('floor') ?? null, mapUrl: room?.get('mapUrl') || null,
-    platform: det.get('platform') ?? '', link: det.get('link') ?? '', address: det.get('address') ?? '', dress: det.get('dress') ?? '',
-    organiserName: b.bookedByName ?? null,
-  }
-  const batch = db().batch()
-  const codes = new Map<string, string>()
-  for (const u of plan.upserts) {
-    const ref = db().doc(`guestCards/${u.token}`)
-    if (u.state === 'void') {
-      batch.set(ref, { bookingId: id, guestId: u.guestId, organisers, state: 'void', updatedAt: Date.now() })
-      continue
+async function syncGuestCards(id: string) {
+  return db().runTransaction(async (tx) => {
+    const [bs, det, old] = await Promise.all([
+      tx.get(db().doc(`bookings/${id}`)),
+      tx.get(db().doc(`bookingDetails/${id}`)),
+      tx.get(db().collection('guestCards').where('bookingId', '==', id)),
+    ])
+    const b = (bs.data() ?? {}) as { bookedBy?: string; onBehalfOf?: string | null; bookedByName?: string; status?: string; slots?: { start: number; end: number }[]; secret?: boolean; title?: string | null; roomId?: string | null; roomName?: string | null; format?: string }
+    const room = b.roomId ? await tx.get(db().doc(`rooms/${b.roomId}`)) : null
+    const fixed = withIds((det.get('guests') ?? []) as GuestRow[], () => 'g' + rand(9))
+    const cards = old.docs.map((d) => ({ token: d.id, guestId: String(d.get('guestId')), state: d.get('state') as CardRow['state'], code: (d.get('code') as string | undefined) ?? null }))
+    const plan = planCards(fixed.guests, cards, b.status ?? 'cancelled', () => rand(18), () => rand(18))
+    const organisers = [...new Set([b.bookedBy, b.onBehalfOf].filter((x): x is string => !!x))]
+    // A confidential meeting's card leaves out the title; documents and the agenda are never on a card.
+    const secret = b.secret === true
+    const facts = {
+      secret, title: secret ? null : (det.get('title') ?? b.title ?? null), slots: b.slots ?? [],
+      format: det.get('format') ?? b.format ?? 'room', roomName: b.roomName ?? null, roomFloor: room?.get('floor') ?? null, mapUrl: room?.get('mapUrl') || null,
+      platform: det.get('platform') ?? '', link: det.get('link') ?? '', address: det.get('address') ?? '', dress: det.get('dress') ?? '',
+      organiserName: b.bookedByName ?? null,
     }
-    codes.set(u.guestId, u.code)
-    batch.set(ref, { bookingId: id, guestId: u.guestId, organisers, state: u.state, name: u.name, org: u.org, code: u.code, ...facts, updatedAt: Date.now() })
-  }
-  for (const t of plan.voids) batch.set(db().doc(`guestCards/${t}`), { bookingId: id, guestId: cards.find((c) => c.token === t)!.guestId, organisers, state: 'void', updatedAt: Date.now() })
-  await batch.commit()
-  return { guests: fixed.guests, codes }
+    if (fixed.changed && det.exists) tx.set(det.ref, { guests: fixed.guests }, { merge: true })
+    const codes = new Map<string, string>()
+    for (const u of plan.upserts) {
+      const ref = db().doc(`guestCards/${u.token}`)
+      if (u.state === 'void') {
+        tx.set(ref, { bookingId: id, guestId: u.guestId, organisers, state: 'void', updatedAt: Date.now() })
+        continue
+      }
+      codes.set(u.guestId, u.code)
+      tx.set(ref, { bookingId: id, guestId: u.guestId, organisers, state: u.state, name: u.name, org: u.org, code: u.code, ...facts, updatedAt: Date.now() })
+    }
+    for (const t of plan.voids) tx.set(db().doc(`guestCards/${t}`), { bookingId: id, guestId: cards.find((c) => c.token === t)!.guestId, organisers, state: 'void', updatedAt: Date.now() })
+    return { guests: fixed.guests, codes }
+  })
 }
 
 export const checkAttendance = onDocumentCreated('attendance/{id}', async (event) => {
