@@ -1,6 +1,6 @@
 // Official letter text in Khmer (spec M3 §2). The letter is always in Khmer, whatever language the app shows.
 // No Firebase imports here, so the wording is unit-tested.
-import { lunarKm } from './lunar'
+import { ANIMALS, lunarDate, lunarKm, SAKS } from './lunar'
 export interface Slot { start: number; end: number }
 export type QrKind = 'att' | 'map' | 'online' | 'docs' | 'verify'
 export const QR_KINDS: QrKind[] = ['att', 'map', 'online', 'docs', 'verify']
@@ -68,6 +68,28 @@ export const weekday = (ms: number) => DAYS[pp(ms).getUTCDay()]
 export function dateLong(ms: number, withDay = true) {
   const d = pp(ms)
   return `${withDay ? `ថ្ងៃ${weekday(ms)} ` : 'ថ្ងៃ'}ទី${km(two(d.getUTCDate()))} ខែ${MONTHS[d.getUTCMonth()]} ឆ្នាំ${km(d.getUTCFullYear())}`
+}
+const DOTS = '..........'
+/**
+ * The signing date left for the signer to write by hand: the day and lunar month always blank, the solar day too.
+ * The year parts and the solar month are printed from the day of printing, unless they change within the next
+ * `days` days (New Year changes the animal, ថ្ងៃឡើងស័ក the ស័ក, ១រោច ពិសាខ the ព.ស., the month end the solar month),
+ * since the letter may be signed after that day.
+ */
+export function handDate(ms: number, days = 7): { lunar: string; solar: string } {
+  const at = (t: number) => { const d = pp(t); return { d, l: lunarDate(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate(), d.getUTCHours(), d.getUTCMinutes()) } }
+  const a = at(ms)
+  const z = at(ms + days * 86400e3)
+  const same = (x: unknown, y: unknown, v: string) => (x === y ? v : DOTS)
+  const animal = same(a.l.animal, z.l.animal, ANIMALS[a.l.animal])
+  const sak = a.l.sak === z.l.sak ? SAKS[a.l.sak] : DOTS + 'ស័ក'
+  const be = a.l.be === z.l.be ? km(a.l.be) : ' ' + DOTS
+  const month = same(a.d.getUTCMonth(), z.d.getUTCMonth(), MONTHS[a.d.getUTCMonth()])
+  const year = same(a.d.getUTCFullYear(), z.d.getUTCFullYear(), km(a.d.getUTCFullYear()))
+  return {
+    lunar: `ថ្ងៃ${DOTS} ខែ${DOTS} ឆ្នាំ${animal} ${sak} ព.ស.${be}`,
+    solar: `រាជធានីភ្នំពេញ ថ្ងៃទី${DOTS} ខែ${month} ឆ្នាំ${year}`,
+  }
 }
 /** "ម៉ោង ១០:៣០ ដល់ ១២:០០ ថ្ងៃព្រហស្បតិ៍ ទី០៣ ខែធ្នូ ឆ្នាំ២០២៦", or a range of days for a workshop. */
 export function whenLine(slots: Slot[]) {

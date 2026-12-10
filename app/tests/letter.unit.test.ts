@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { closing, dateLine, dateLong, DEFAULT_DRESS, defaultBody, infoDefaults, infoRows, infoText, localPhone, startTime, whenLine } from '../web/src/lib/letter'
+import { fromJdn, khmerNewYear, pisakhBochea } from '../web/src/lib/lunar'
+import { closing, dateLine, handDate, dateLong, DEFAULT_DRESS, defaultBody, infoDefaults, infoRows, infoText, localPhone, startTime, whenLine } from '../web/src/lib/letter'
 
 const NL = String.fromCharCode(10)
 
@@ -38,6 +39,20 @@ describe('letter wording', () => {
     const f = { roomName: 'មេគង្គ', roomFloor: '', address: '', platform: '', link: '', dress: '', agenda: ['ក'] }
     expect(infoText({ phone: '012', show: { dress: false } }, f)).toEqual({ agenda: '១. ក', place: 'បន្ទប់ប្រជុំមេគង្គ វិទ្យាស្ថានជាតិស្ថិតិ', dress: '', phone: '012', online: '' })
     expect(infoText({ place: '', dress: 'ឈុត' }, f)).toMatchObject({ place: '', dress: 'ឈុត' })
+  })
+  it('leaves the signing date to write by hand, and the year parts too when they change within 7 days', () => {
+    const D = '..........'
+    expect(handDate(at('2026-12-10', '09:00'))).toEqual({ lunar: `ថ្ងៃ${D} ខែ${D} ឆ្នាំមមី អដ្ឋស័ក ព.ស.២៥៧០`, solar: `រាជធានីភ្នំពេញ ថ្ងៃទី${D} ខែធ្នូ ឆ្នាំ២០២៦` })
+    expect(handDate(at('2026-12-26', '09:00')).solar).toBe(`រាជធានីភ្នំពេញ ថ្ងៃទី${D} ខែ${D} ឆ្នាំ${D}`)
+    expect(handDate(at('2027-02-25', '09:00')).solar).toBe(`រាជធានីភ្នំពេញ ថ្ងៃទី${D} ខែ${D} ឆ្នាំ២០២៧`)
+    const ny = khmerNewYear(2027).date
+    const nyDay = at(`2027-04-${String(ny.d).padStart(2, '0')}`, '00:00')
+    expect(handDate(nyDay - 10 * 86400e3).lunar).toBe(`ថ្ងៃ${D} ខែ${D} ឆ្នាំមមី អដ្ឋស័ក ព.ស.២៥៧០`)
+    expect(handDate(nyDay - 3 * 86400e3).lunar).toBe(`ថ្ងៃ${D} ខែ${D} ឆ្នាំ${D} ${D}ស័ក ព.ស.២៥៧០`)
+    const b = fromJdn(pisakhBochea(2027))
+    const bochea = at(`${b.y}-${String(b.m).padStart(2, '0')}-${String(b.d).padStart(2, '0')}`, '09:00')
+    expect(handDate(bochea - 3 * 86400e3).lunar).toMatch(/ព.ស. .{10}$/)
+    expect(handDate(bochea - 10 * 86400e3).lunar).toMatch(/ព.ស.២៥៧០$/)
   })
   it('writes staff phones the local way', () => {
     expect(localPhone('+85512345678')).toBe('012 345 678')

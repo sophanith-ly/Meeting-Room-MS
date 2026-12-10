@@ -13,7 +13,7 @@ import { lunarKm } from '../../lib/lunar'
 import { call, dayLabel, dayOf, hmOf, type Booking, type CallError } from '../../lib/booking'
 import { db } from '../../lib/firebase'
 import { num } from '../../lib/holidays'
-import { dateLong, DEFAULT_TO, defaultBody, defaultSubject, hm, infoDefaults, infoRows, infoText, INFO_KINDS, localPhone, positionKm, QR_KINDS, COPY_TO, ALL_SHOWN, signerTitleOf, type Facts, type LetterDoc, type QrKind } from '../../lib/letter'
+import { dateLong, handDate, DEFAULT_TO, defaultBody, defaultSubject, hm, infoDefaults, infoRows, infoText, INFO_KINDS, localPhone, positionKm, QR_KINDS, COPY_TO, ALL_SHOWN, signerTitleOf, type Facts, type LetterDoc, type QrKind } from '../../lib/letter'
 import type { Details, Invite } from '../../lib/meeting'
 import { profile } from '../../lib/session'
 
@@ -166,9 +166,11 @@ const signerTitle = computed(() => {
 const signerName = computed(() => (signed.value ? letter.value!.signerName : staffById.value.get(shown.value.signerUid)?.name ?? ''))
 const sigText = computed(() => (signed.value ? `ចុះហត្ថលេខាតាមប្រព័ន្ធ · ${dateLong(letter.value!.signedAt!, false).replace('ថ្ងៃទី', '')} ${hm(letter.value!.signedAt!)}` : 'រង់ចាំហត្ថលេខា'))
 const signDateOn = computed(() => shown.value.show?.signDate !== false)
-const placeDate = computed(() => (signDateOn.value ? `រាជធានីភ្នំពេញ ${dateLong(letter.value?.signedAt ?? Date.now(), false)}` : 'រាជធានីភ្នំពេញ ថ្ងៃទី.......... ខែ.......... ឆ្នាំ..........'))
+// Written by hand: only the parts that cannot change before it is signed are printed (from the day it is signed or printed).
+const byHand = computed(() => handDate(letter.value?.signedAt ?? Date.now()))
+const placeDate = computed(() => (signDateOn.value ? `រាជធានីភ្នំពេញ ${dateLong(letter.value?.signedAt ?? Date.now(), false)}` : byHand.value.solar))
 // The Khmer lunar date of the day it is signed (today until then), issue #4.
-const lunarLine = computed(() => (signDateOn.value ? lunarKm(letter.value?.signedAt ?? Date.now()) : 'ថ្ងៃ.......... ខែ.......... ឆ្នាំ.......... ព.ស. ..........'))
+const lunarLine = computed(() => (signDateOn.value ? lunarKm(letter.value?.signedAt ?? Date.now()) : byHand.value.lunar))
 /** Each line typed is its own paragraph, so every one starts a tab in. */
 const paras = (s: string | undefined) => (s ?? '').split('\n').map((x) => x.trim()).filter(Boolean)
 // Paper with the NIS letterhead already printed: the logo and names are left blank, keeping their space.
