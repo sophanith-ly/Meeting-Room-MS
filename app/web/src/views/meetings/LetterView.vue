@@ -170,6 +170,8 @@ const placeDate = computed(() => `រាជធានីភ្នំពេញ ${d
 const lunarLine = computed(() => lunarKm(letter.value?.signedAt ?? Date.now()))
 /** Each line typed is its own paragraph, so every one starts a tab in. */
 const paras = (s: string | undefined) => (s ?? '').split('\n').map((x) => x.trim()).filter(Boolean)
+// Paper with the NIS letterhead already printed: the logo and names are left blank, keeping their space.
+const logoOn = computed(() => shown.value.show?.logo !== false)
 const citeOn = computed(() => !!shown.value.cite && shown.value.show?.cite !== false)
 const rows = computed(() => (facts.value ? infoRows(facts.value, shown.value.phone ?? '', shown.value.show ?? ALL_SHOWN) : []))
 
@@ -239,9 +241,9 @@ const print = () => window.print()
         <!-- Screen preview: the page chosen above. -->
         <article class="paper" :aria-label="t('mt.lt.h')">
           <div class="kingdom"><span class="moul">ព្រះរាជាណាចក្រកម្ពុជា</span><span class="moul sm">ជាតិ សាសនា ព្រះមហាក្សត្រ</span><span class="orn" aria-hidden="true">❧❧❧</span></div>
-          <div class="org"><img src="/nis-logo.jpg" alt="Logo វិទ្យាស្ថានជាតិស្ថិតិ" class="logo" /><span class="moul sm">ក្រសួងផែនការ</span><span class="moul sm">វិទ្យាស្ថានជាតិស្ថិតិ</span><span>{{ refLine }}</span></div>
+          <div class="org"><img src="/nis-logo.jpg" alt="Logo វិទ្យាស្ថានជាតិស្ថិតិ" class="logo" :class="{ blank: !logoOn }" /><span class="moul sm" :class="{ blank: !logoOn }">ក្រសួងផែនការ</span><span class="moul sm" :class="{ blank: !logoOn }">វិទ្យាស្ថានជាតិស្ថិតិ</span><span>{{ refLine }}</span></div>
           <div class="ttl moul">លិខិតអញ្ជើញ</div>
-          <p class="to"><strong>សូមគោរពជូន</strong> {{ page.to }}</p>
+          <p class="to"><strong>សូមអញ្ជើញ</strong> {{ page.to }}</p>
           <div class="subj"><strong>កម្មវត្ថុ៖</strong><span>{{ shown.subject }}</span></div>
           <div v-if="citeOn" class="subj"><strong>យោង៖</strong><span class="iv">{{ shown.cite }}</span></div>
           <p v-for="(x, xi) in paras(shown.body)" :key="'b' + xi" class="body">{{ x }}</p>
@@ -326,9 +328,9 @@ const print = () => window.print()
     <div class="print-all">
       <article v-for="p in pages" :key="p.key" class="paper">
         <div class="kingdom"><span class="moul">ព្រះរាជាណាចក្រកម្ពុជា</span><span class="moul sm">ជាតិ សាសនា ព្រះមហាក្សត្រ</span><span class="orn" aria-hidden="true">❧❧❧</span></div>
-        <div class="org"><img src="/nis-logo.jpg" alt="" class="logo" /><span class="moul sm">ក្រសួងផែនការ</span><span class="moul sm">វិទ្យាស្ថានជាតិស្ថិតិ</span><span>{{ refLine }}</span></div>
+        <div class="org"><img src="/nis-logo.jpg" alt="" class="logo" :class="{ blank: !logoOn }" /><span class="moul sm" :class="{ blank: !logoOn }">ក្រសួងផែនការ</span><span class="moul sm" :class="{ blank: !logoOn }">វិទ្យាស្ថានជាតិស្ថិតិ</span><span>{{ refLine }}</span></div>
         <div class="ttl moul">លិខិតអញ្ជើញ</div>
-        <p class="to"><strong>សូមគោរពជូន</strong> {{ p.to }}</p>
+        <p class="to"><strong>សូមអញ្ជើញ</strong> {{ p.to }}</p>
         <div class="subj"><strong>កម្មវត្ថុ៖</strong><span>{{ shown.subject }}</span></div>
           <div v-if="citeOn" class="subj"><strong>យោង៖</strong><span class="iv">{{ shown.cite }}</span></div>
         <p v-for="(x, xi) in paras(shown.body)" :key="'b' + xi" class="body">{{ x }}</p>
@@ -388,6 +390,7 @@ const print = () => window.print()
 .orn { font-size: 13px; letter-spacing: 4px; }
 .org { display: flex; flex-direction: column; align-items: center; align-self: flex-start; text-align: center; }
 .logo { width: 64px; height: 64px; object-fit: contain; }
+.blank { visibility: hidden; }
 .ttl { align-self: center; font-size: 17px; }
 .to, .body { margin: 0; text-align: justify; }
 /* The text of the letter starts each paragraph one tab in. */

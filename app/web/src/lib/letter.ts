@@ -5,9 +5,9 @@ export interface Slot { start: number; end: number }
 export type QrKind = 'att' | 'map' | 'online' | 'docs' | 'verify'
 export const QR_KINDS: QrKind[] = ['att', 'map', 'online', 'docs', 'verify']
 /** Rows the organiser can tick off (the date is always shown); the same list as functions/src/letter.ts. */
-export type ShowKind = 'cite' | 'place' | 'dress' | 'phone' | 'online' | 'agenda'
-export const SHOW_KINDS: ShowKind[] = ['cite', 'place', 'dress', 'phone', 'online', 'agenda']
-export const ALL_SHOWN: Record<ShowKind, boolean> = { cite: true, place: true, dress: true, phone: true, online: true, agenda: true }
+export type ShowKind = 'logo' | 'cite' | 'place' | 'dress' | 'phone' | 'online' | 'agenda'
+export const SHOW_KINDS: ShowKind[] = ['logo', 'cite', 'place', 'dress', 'phone', 'online', 'agenda']
+export const ALL_SHOWN: Record<ShowKind, boolean> = { logo: true, cite: true, place: true, dress: true, phone: true, online: true, agenda: true }
 export interface LetterDoc {
   bookingId: string
   mode: 'per' | 'one'
