@@ -1,7 +1,7 @@
 // The meeting results report as a Word file, the same layout as ReportPrint.vue. Built in the browser.
-import { AlignmentType, BorderStyle, Document, Footer, ImageRun, Packer, Paragraph, Tab, Table, TableCell, TableRow, TabStopType, TextRun, WidthType } from 'docx'
-import { handDate } from './letter'
-import { endLines, letterOf, lines, sigSlots, type ReportForm } from './report'
+import QRCode from 'qrcode'
+import { AlignmentType, BorderStyle, Document, Footer, ImageRun, Packer, Paragraph, Table, TableCell, TableRow, TextRun, WidthType } from 'docx'
+import { endLines, letterOf, lines, reportHandDate, sigSlots, type ReportForm } from './report'
 
 const BODY = 'Khmer OS Siemreap'
 const MOUL = 'Khmer OS Muol Light'
@@ -18,11 +18,14 @@ const FULL = 9354
 const none = { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' }
 const noBorders = { top: none, bottom: none, left: none, right: none, insideHorizontal: none, insideVertical: none }
 const BLUE = '1F2A6B'
+const SITE = 'https://www.nis.gov.kh/'
 const heading = (n: string, text: string) => para([run(`${n}) `, { bold: true }), run(text, { moul: true })], { after: 40 })
 
 export async function reportDocx(f: ReportForm, printedAt = Date.now()): Promise<Blob> {
+  const qr = await QRCode.toDataURL(SITE, { width: 200, margin: 0, errorCorrectionLevel: 'M', color: { dark: '#1F2A6B' } })
+    .then((u) => Uint8Array.from(atob(u.split(',')[1]), (c) => c.charCodeAt(0))).catch(() => null)
   const logo = await fetch('/nis-logo.jpg').then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null)
-  const d = handDate(printedAt)
+  const d = reportHandDate(printedAt)
   const sigBlock = (head: string, title: string, name: string) => [
     ...lines(head).map((l) => para(l, { align: 'c', after: 0 })),
     para(d.lunar, { align: 'c', after: 0 }),
@@ -70,11 +73,22 @@ export async function reportDocx(f: ReportForm, printedAt = Date.now()): Promise
     sections: [{
       properties: { titlePage: true, page: { size: { width: 11906, height: 16838 }, margin: { top: 567, bottom: 1134, left: 1418, right: 1134, footer: 340 } } },
       footers: {
-        first: new Footer({ children: [new Paragraph({
-          border: { top: { style: BorderStyle.THICK_THIN_SMALL_GAP, size: 12, color: BLUE, space: 4 } },
-          tabStops: [{ type: TabStopType.RIGHT, position: FULL }],
-          children: [run('ផ្លូវលេខ៣៦០ សង្កាត់បឹងកេងកង១ ខណ្ឌបឹងកេងកង រាជធានីភ្នំពេញ', { size: 16, color: BLUE }), new TextRun({ children: [new Tab(), 'https://www.nis.gov.kh/'], font: 'Times New Roman', size: 16, color: BLUE })],
-        }), new Paragraph({ children: [new TextRun({ text: 'St.360, Sangkat Boeung Keng Kang 1, Khan Boeung Keng Kang, Phnom Penh.', font: 'Times New Roman', size: 15, color: BLUE })] })] }),
+        // The invitation letter's foot (LetterHead.vue): a thick and a thin line, the address on the left, a QR to the
+        // website and the website on the right.
+        first: new Footer({ children: [
+          new Paragraph({ border: { bottom: { style: BorderStyle.THICK_THIN_SMALL_GAP, size: 12, color: BLUE, space: 1 } }, spacing: { after: 60 }, children: [] }),
+          new Table({
+            width: { size: FULL, type: WidthType.DXA }, columnWidths: [6300, 1100, FULL - 7400], borders: noBorders,
+            rows: [new TableRow({ children: [
+              new TableCell({ width: { size: 6300, type: WidthType.DXA }, children: [
+                para([run('ផ្លូវលេខ៣៦០ សង្កាត់បឹងកេងកង១ ខណ្ឌបឹងកេងកង រាជធានីភ្នំពេញ', { size: 16, color: BLUE })], { align: 'l', after: 0 }),
+                new Paragraph({ children: [new TextRun({ text: 'St.360, Sangkat Boeung Keng Kang 1, Khan Boeung Keng Kang, Phnom Penh.', font: 'Times New Roman', size: 15, color: BLUE })] }),
+              ] }),
+              new TableCell({ width: { size: 1100, type: WidthType.DXA }, children: [new Paragraph({ alignment: AlignmentType.RIGHT, children: qr ? [new ImageRun({ type: 'png', data: qr, transformation: { width: 48, height: 48 } })] : [] })] }),
+              new TableCell({ width: { size: FULL - 7400, type: WidthType.DXA }, children: [new Paragraph({ alignment: AlignmentType.RIGHT, children: [new TextRun({ text: SITE, font: 'Times New Roman', size: 16, color: BLUE })] })] }),
+            ] })],
+          }),
+        ] }),
         default: new Footer({ children: [] }),
       },
       children: kids,

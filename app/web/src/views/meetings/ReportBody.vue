@@ -1,12 +1,12 @@
 <script setup lang="ts">
 // The text of the meeting results report under the letterhead (ReportPrint.vue), shared by the preview and the print.
 import { computed } from 'vue'
-import { handDate, km } from '../../lib/letter'
-import { endLines, letterOf, lines, sigSlots, type ReportForm } from '../../lib/report'
+import { km } from '../../lib/letter'
+import { endLines, letterOf, lines, reportHandDate, sigSlots, type ReportForm } from '../../lib/report'
 
 const props = defineProps<{ f: ReportForm }>()
 const COLS = [1, 2] as const
-const date = handDate(Date.now())
+const date = reportHandDate(Date.now())
 const slots = computed(() => sigSlots(props.f.reviewers.length))
 const rows = computed(() => Math.max(1, ...slots.value.map((s) => s.row)))
 const at = (row: number, col: 1 | 2) => slots.value.find((s) => s.row === row && s.col === col)
