@@ -6,7 +6,7 @@ export const QR_KINDS = ['att', 'map', 'online', 'docs', 'verify'] as const
 export type Mode = (typeof MODES)[number]
 export type QrKind = (typeof QR_KINDS)[number]
 // Rows under the opening the organiser can tick off (the date is always shown).
-export const SHOW_KINDS = ['logo', 'cite', 'place', 'dress', 'phone', 'online', 'agenda'] as const
+export const SHOW_KINDS = ['logo', 'signDate', 'cite', 'place', 'dress', 'phone', 'online', 'agenda'] as const
 export type ShowKind = (typeof SHOW_KINDS)[number]
 
 const KM_DIGITS = '០១២៣៤៥៦៧៨៩'

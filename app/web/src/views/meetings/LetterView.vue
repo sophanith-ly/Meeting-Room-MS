@@ -165,12 +165,14 @@ const signerTitle = computed(() => {
 })
 const signerName = computed(() => (signed.value ? letter.value!.signerName : staffById.value.get(shown.value.signerUid)?.name ?? ''))
 const sigText = computed(() => (signed.value ? `ចុះហត្ថលេខាតាមប្រព័ន្ធ · ${dateLong(letter.value!.signedAt!, false).replace('ថ្ងៃទី', '')} ${hm(letter.value!.signedAt!)}` : 'រង់ចាំហត្ថលេខា'))
-const placeDate = computed(() => `រាជធានីភ្នំពេញ ${dateLong(letter.value?.signedAt ?? Date.now(), false)}`)
+const signDateOn = computed(() => shown.value.show?.signDate !== false)
+const placeDate = computed(() => (signDateOn.value ? `រាជធានីភ្នំពេញ ${dateLong(letter.value?.signedAt ?? Date.now(), false)}` : 'រាជធានីភ្នំពេញ ថ្ងៃទី.......... ខែ.......... ឆ្នាំ..........'))
 // The Khmer lunar date of the day it is signed (today until then), issue #4.
-const lunarLine = computed(() => lunarKm(letter.value?.signedAt ?? Date.now()))
+const lunarLine = computed(() => (signDateOn.value ? lunarKm(letter.value?.signedAt ?? Date.now()) : 'ថ្ងៃ.......... ខែ.......... ឆ្នាំ.......... ព.ស. ..........'))
 /** Each line typed is its own paragraph, so every one starts a tab in. */
 const paras = (s: string | undefined) => (s ?? '').split('\n').map((x) => x.trim()).filter(Boolean)
 // Paper with the NIS letterhead already printed: the logo and names are left blank, keeping their space.
+const ROW_KINDS = SHOW_KINDS.filter((k) => k !== 'logo' && k !== 'signDate')
 const logoOn = computed(() => shown.value.show?.logo !== false)
 const citeOn = computed(() => !!shown.value.cite && shown.value.show?.cite !== false)
 const rows = computed(() => (facts.value ? infoRows(facts.value, shown.value.phone ?? '', shown.value.show ?? ALL_SHOWN) : []))
@@ -239,11 +241,11 @@ const print = () => window.print()
         </div>
         <p v-if="page.key === 'sample'" class="note">{{ t('mt.lt.sample') }}</p>
         <!-- Screen preview: the page chosen above. -->
-        <article class="paper" :aria-label="t('mt.lt.h')">
-          <div class="kingdom"><span class="moul">ព្រះរាជាណាចក្រកម្ពុជា</span><span class="moul sm">ជាតិ សាសនា ព្រះមហាក្សត្រ</span><span class="orn" aria-hidden="true">❧❧❧</span></div>
+        <article class="paper" :class="{ lh: !logoOn }" :aria-label="t('mt.lt.h')">
+          <div v-if="logoOn" class="kingdom"><span class="moul">ព្រះរាជាណាចក្រកម្ពុជា</span><span class="moul sm">ជាតិ សាសនា ព្រះមហាក្សត្រ</span><span class="orn" aria-hidden="true">❧❧❧</span></div>
           <!-- The signing date sits on the right, level with the letter number. -->
           <div class="head">
-            <div class="org"><img src="/nis-logo.jpg" alt="Logo វិទ្យាស្ថានជាតិស្ថិតិ" class="logo" :class="{ blank: !logoOn }" /><span class="moul sm" :class="{ blank: !logoOn }">ក្រសួងផែនការ</span><span class="moul sm" :class="{ blank: !logoOn }">វិទ្យាស្ថានជាតិស្ថិតិ</span><span>{{ refLine }}</span></div>
+            <div v-if="logoOn" class="org"><img src="/nis-logo.jpg" alt="Logo វិទ្យាស្ថានជាតិស្ថិតិ" class="logo" /><span class="moul sm">ក្រសួងផែនការ</span><span class="moul sm">វិទ្យាស្ថានជាតិស្ថិតិ</span><span>{{ refLine }}</span></div>
             <div class="dates"><span>{{ lunarLine }}</span><span>{{ placeDate }}</span></div>
           </div>
           <div class="ttl moul">លិខិតអញ្ជើញ</div>
@@ -278,7 +280,11 @@ const print = () => window.print()
           <label v-if="form.mode === 'one'" class="field">{{ t('mt.lt.to') }}<input v-model="form.to" class="input" type="text" maxlength="300" /></label>
           <span class="lbl">{{ t('mt.lt.showOn') }}</span>
           <div class="ticks">
-            <label v-for="k in SHOW_KINDS" :key="k" class="check"><input v-model="form.show[k]" type="checkbox" /><span class="cl">{{ t('mt.lt.show.' + k) }}</span></label>
+            <label v-for="k in ROW_KINDS" :key="k" class="check"><input v-model="form.show[k]" type="checkbox" /><span class="cl">{{ t('mt.lt.show.' + k) }}</span></label>
+          </div>
+          <div class="ticks">
+            <label class="check"><input type="checkbox" :checked="!form.show.logo" @change="form.show.logo = !($event.target as HTMLInputElement).checked" /><span><span class="cl">{{ t('mt.lt.noHead') }}</span><span class="note">{{ t('mt.lt.noHeadHint') }}</span></span></label>
+            <label class="check"><input type="checkbox" :checked="!form.show.signDate" @change="form.show.signDate = !($event.target as HTMLInputElement).checked" /><span class="cl">{{ t('mt.lt.handDate') }}</span></label>
           </div>
           <span class="lbl">{{ t('mt.lt.qrOn') }}</span>
           <label v-for="k in QR_KINDS" :key="k" class="check" :class="{ off: !canQr(k) }">
@@ -328,11 +334,11 @@ const print = () => window.print()
     <!-- Print: every page, one per A4 sheet. Moved under <body> so the app's scrolling layout cannot cut it off. -->
     <Teleport to="body">
     <div class="print-all">
-      <article v-for="p in pages" :key="p.key" class="paper">
-        <div class="kingdom"><span class="moul">ព្រះរាជាណាចក្រកម្ពុជា</span><span class="moul sm">ជាតិ សាសនា ព្រះមហាក្សត្រ</span><span class="orn" aria-hidden="true">❧❧❧</span></div>
+      <article v-for="p in pages" :key="p.key" class="paper" :class="{ lh: !logoOn }">
+        <div v-if="logoOn" class="kingdom"><span class="moul">ព្រះរាជាណាចក្រកម្ពុជា</span><span class="moul sm">ជាតិ សាសនា ព្រះមហាក្សត្រ</span><span class="orn" aria-hidden="true">❧❧❧</span></div>
         <!-- The signing date sits on the right, level with the letter number. -->
         <div class="head">
-          <div class="org"><img src="/nis-logo.jpg" alt="" class="logo" :class="{ blank: !logoOn }" /><span class="moul sm" :class="{ blank: !logoOn }">ក្រសួងផែនការ</span><span class="moul sm" :class="{ blank: !logoOn }">វិទ្យាស្ថានជាតិស្ថិតិ</span><span>{{ refLine }}</span></div>
+          <div v-if="logoOn" class="org"><img src="/nis-logo.jpg" alt="" class="logo" /><span class="moul sm">ក្រសួងផែនការ</span><span class="moul sm">វិទ្យាស្ថានជាតិស្ថិតិ</span><span>{{ refLine }}</span></div>
           <div class="dates"><span>{{ lunarLine }}</span><span>{{ placeDate }}</span></div>
         </div>
         <div class="ttl moul">លិខិតអញ្ជើញ</div>
@@ -396,7 +402,11 @@ const print = () => window.print()
 .org { display: flex; flex-direction: column; align-items: center; text-align: center; }
 .dates { display: flex; flex-direction: column; align-items: center; text-align: center; }
 .logo { width: 64px; height: 64px; object-fit: contain; }
-.blank { visibility: hidden; }
+/* NIS letterhead paper: its printed heading takes the top 6.3 cm and its footer the last 2 cm. The signing date may
+   sit from 5.5 cm; the rest of the letter starts below 6.3 cm. */
+.paper.lh { padding-top: 5.5cm; padding-bottom: 2cm; }
+.paper.lh .head { justify-content: flex-end; min-height: 0.8cm; }
+.dates { line-height: 1.6; }
 .ttl { align-self: center; font-size: 17px; }
 .to, .body { margin: 0; text-align: justify; }
 /* The text of the letter starts each paragraph one tab in. */
