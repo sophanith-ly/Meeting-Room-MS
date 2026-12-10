@@ -5,7 +5,7 @@
 // one A4 page per person, or a single shared page. The letter itself is always in Khmer.
 import { collection, doc, onSnapshot, query, where } from 'firebase/firestore'
 import QRCode from 'qrcode'
-import { computed, onUnmounted, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onUnmounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { qrText } from '../../lib/attendance'
@@ -183,6 +183,8 @@ function refill() {
 }
 const rows = computed(() => (facts.value ? infoRows(facts.value.slots, isOrg.value ? form : infoText(shown.value, facts.value)) : []))
 
+watch([pages, rows, () => JSON.stringify(shown.value), signerTitle, logoOn], () => void fitPages(), { flush: 'post' })
+
 // ---- Actions.
 const busy = ref('')
 const msg = ref<{ ok: boolean; text: string } | null>(null)
@@ -218,7 +220,43 @@ const status = computed(() => {
     { ok: !!l?.sentAt, k: t('mt.lt.st.sent'), v: l?.sentAt ? t('mt.lt.st.sentV', { n: n(l.sentTo ?? 0), when: stamp(l.sentAt) }) : t('mt.lt.st.notSent') },
   ]
 })
-const print = () => window.print()
+/**
+ * A long letter whose signature would sit alone on its last sheet gets a little more space between lines (from the
+ * first sheet on), so the last lines of the text go over with it. The printed letters are laid out off screen at A4
+ * width, so this is measured there: each sheet holds 29.7 - 5.5 - 2 cm of text (the head and foot rows repeat).
+ */
+const TEXT_CM = 29.7 - 5.5 - 2
+const MAX_STRETCH = 1.4
+async function fitPages() {
+  await nextTick()
+  await document.fonts?.ready
+  for (const art of Array.from(document.querySelectorAll<HTMLElement>('.print-all .paper'))) {
+    const text = art.querySelector<HTMLElement>('.flowc')
+    const end = art.querySelector<HTMLElement>('.endblk')
+    if (!text || !end) continue
+    const H = (art.getBoundingClientRect().width / 21) * TEXT_CM
+    const gap = 12
+    const keep = 2 * parseFloat(getComputedStyle(text).fontSize) * 1.9 // about two lines of text on the last sheet
+    const measure = () => end.getBoundingClientRect().top - text.getBoundingClientRect().top - gap // where the text ends
+    const alone = (y: number) => (y % H) + gap + end.offsetHeight > H // the signature block will not fit after it
+    let f = 1
+    art.style.setProperty('--f', '1')
+    let y = measure()
+    if (!alone(y) || keep + gap + end.offsetHeight > H) continue
+    const target = Math.ceil(y / H) * H + keep
+    for (let i = 0; i < 5; i++) {
+      f = Math.min(MAX_STRETCH, f * (target / y))
+      art.style.setProperty('--f', String(f))
+      y = measure()
+      if (y >= target - 4 || f >= MAX_STRETCH) break
+    }
+    if (y < target - keep / 2 || alone(y)) art.style.setProperty('--f', '1') // could not do it within the limit
+  }
+}
+const print = async () => {
+  await fitPages()
+  window.print()
+}
 </script>
 
 <template>
@@ -445,7 +483,6 @@ const print = () => window.print()
 .sig { flex: 0 0 340px; display: flex; flex-direction: column; align-items: center; text-align: center; }
 .sigbox { margin: 10px 0; padding: 6px 12px; border: 1.5px dashed #8A939E; border-radius: 8px; font-size: 12.5px; color: #5B6470; }
 .sigbox.ok { border-color: #3E7B27; color: #2F5E1D; }
-.print-all { display: none; }
 @media screen and (max-width: 760px) {
   .paper { padding-left: 18px; padding-right: 18px; font-size: 13px; }
   .info { padding-left: 0; }
@@ -456,23 +493,26 @@ const print = () => window.print()
 </style>
 
 <style>
-/* Printing (and "Save as PDF"): only the letters, one A4 sheet each. */
+/* Printing (and "Save as PDF"): only the letters, A4 each. They are also laid out, unseen, off screen at A4 width,
+   so the page fit (fitPages) can be measured; the same rules apply to both. */
+.print-all { position: fixed; left: -10000px; top: 0; width: 210mm; visibility: hidden; pointer-events: none; }
+.print-all .paper { width: 210mm; max-width: none; min-height: 297mm; box-shadow: none; break-after: page; }
+/* A long letter carries on to more sheets: the repeated head and foot rows keep the letterhead paper's top and
+   bottom space on each; the signature, QRs and copy-to are not split. --f stretches the line spacing (fitPages). */
+.print-all .paper { display: block; padding-top: 0; padding-bottom: 0; }
+.print-all .flow { width: 100%; border-collapse: collapse; }
+.print-all .flow td { padding: 0; vertical-align: top; }
+.print-all .sp-t { height: 5.5cm; }
+.print-all .sp-b { height: 2cm; }
+.print-all .flowc { line-height: calc(1.9 * var(--f, 1)); }
+.print-all .flowc > * + * { margin-top: calc(12px * var(--f, 1)); }
+.print-all .ttl { text-align: center; }
+.print-all .endblk { break-inside: avoid; line-height: 1.9; }
+.print-all .endblk > * + * { margin-top: 12px; }
 @media print {
   @page { size: A4; margin: 0; }
   #app { display: none !important; }
-  .print-all { display: block !important; width: 210mm; }
-  .print-all .paper { width: 210mm; max-width: none; min-height: 297mm; box-shadow: none; break-after: page; }
-  /* A long letter carries on to more sheets: each keeps the top and bottom space (the letterhead paper's heading
-     and foot), and a row, the signature or the QRs are not split. */
-  .print-all .paper { display: block; padding-top: 0; padding-bottom: 0; }
-  .print-all .flow { width: 100%; border-collapse: collapse; }
-  .print-all .flow td { padding: 0; vertical-align: top; }
-  .print-all .sp-t { height: 5.5cm; }
-  .print-all .sp-b { height: 2cm; }
-  .print-all .flowc > * + * { margin-top: 12px; }
-  .print-all .ttl { text-align: center; }
-  .print-all .endblk { break-inside: avoid; }
-  .print-all .endblk > * + * { margin-top: 12px; }
+  .print-all { position: static; visibility: visible; }
   html, body { background: #FFFFFF !important; }
 }
 </style>
