@@ -241,7 +241,11 @@ const print = () => window.print()
         <!-- Screen preview: the page chosen above. -->
         <article class="paper" :aria-label="t('mt.lt.h')">
           <div class="kingdom"><span class="moul">ព្រះរាជាណាចក្រកម្ពុជា</span><span class="moul sm">ជាតិ សាសនា ព្រះមហាក្សត្រ</span><span class="orn" aria-hidden="true">❧❧❧</span></div>
-          <div class="org"><img src="/nis-logo.jpg" alt="Logo វិទ្យាស្ថានជាតិស្ថិតិ" class="logo" :class="{ blank: !logoOn }" /><span class="moul sm" :class="{ blank: !logoOn }">ក្រសួងផែនការ</span><span class="moul sm" :class="{ blank: !logoOn }">វិទ្យាស្ថានជាតិស្ថិតិ</span><span>{{ refLine }}</span></div>
+          <!-- The signing date sits on the right, level with the letter number. -->
+          <div class="head">
+            <div class="org"><img src="/nis-logo.jpg" alt="Logo វិទ្យាស្ថានជាតិស្ថិតិ" class="logo" :class="{ blank: !logoOn }" /><span class="moul sm" :class="{ blank: !logoOn }">ក្រសួងផែនការ</span><span class="moul sm" :class="{ blank: !logoOn }">វិទ្យាស្ថានជាតិស្ថិតិ</span><span>{{ refLine }}</span></div>
+            <div class="dates"><span>{{ lunarLine }}</span><span>{{ placeDate }}</span></div>
+          </div>
           <div class="ttl moul">លិខិតអញ្ជើញ</div>
           <p class="to"><strong>សូមអញ្ជើញ</strong> {{ page.to }}</p>
           <div class="subj"><strong>កម្មវត្ថុ៖</strong><span>{{ shown.subject }}</span></div>
@@ -252,8 +256,6 @@ const print = () => window.print()
           <p class="body iv">{{ shown.closing || closing(page.honour) }}</p>
           <div class="foot">
             <div class="sig">
-              <span class="lunar">{{ lunarLine }}</span>
-              <span>{{ placeDate }}</span>
               <span v-for="(x, xi) in signerTitle" :key="xi" class="moul sm">{{ x }}</span>
               <span class="sigbox" :class="{ ok: signed }">{{ sigText }}</span>
               <strong>{{ signerName }}</strong>
@@ -328,7 +330,11 @@ const print = () => window.print()
     <div class="print-all">
       <article v-for="p in pages" :key="p.key" class="paper">
         <div class="kingdom"><span class="moul">ព្រះរាជាណាចក្រកម្ពុជា</span><span class="moul sm">ជាតិ សាសនា ព្រះមហាក្សត្រ</span><span class="orn" aria-hidden="true">❧❧❧</span></div>
-        <div class="org"><img src="/nis-logo.jpg" alt="" class="logo" :class="{ blank: !logoOn }" /><span class="moul sm" :class="{ blank: !logoOn }">ក្រសួងផែនការ</span><span class="moul sm" :class="{ blank: !logoOn }">វិទ្យាស្ថានជាតិស្ថិតិ</span><span>{{ refLine }}</span></div>
+        <!-- The signing date sits on the right, level with the letter number. -->
+        <div class="head">
+          <div class="org"><img src="/nis-logo.jpg" alt="" class="logo" :class="{ blank: !logoOn }" /><span class="moul sm" :class="{ blank: !logoOn }">ក្រសួងផែនការ</span><span class="moul sm" :class="{ blank: !logoOn }">វិទ្យាស្ថានជាតិស្ថិតិ</span><span>{{ refLine }}</span></div>
+          <div class="dates"><span>{{ lunarLine }}</span><span>{{ placeDate }}</span></div>
+        </div>
         <div class="ttl moul">លិខិតអញ្ជើញ</div>
         <p class="to"><strong>សូមអញ្ជើញ</strong> {{ p.to }}</p>
         <div class="subj"><strong>កម្មវត្ថុ៖</strong><span>{{ shown.subject }}</span></div>
@@ -339,8 +345,6 @@ const print = () => window.print()
         <p class="body iv">{{ shown.closing || closing(p.honour) }}</p>
         <div class="foot">
           <div class="sig">
-            <span class="lunar">{{ lunarLine }}</span>
-            <span>{{ placeDate }}</span>
             <span v-for="(x, xi) in signerTitle" :key="xi" class="moul sm">{{ x }}</span>
             <span class="sigbox" :class="{ ok: signed }">{{ sigText }}</span>
             <strong>{{ signerName }}</strong>
@@ -388,7 +392,9 @@ const print = () => window.print()
 .moul.sm { font-size: 13px; }
 .kingdom { display: flex; flex-direction: column; align-items: center; }
 .orn { font-size: 13px; letter-spacing: 4px; }
-.org { display: flex; flex-direction: column; align-items: center; align-self: flex-start; text-align: center; }
+.head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 8px 16px; }
+.org { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.dates { display: flex; flex-direction: column; align-items: center; text-align: center; }
 .logo { width: 64px; height: 64px; object-fit: contain; }
 .blank { visibility: hidden; }
 .ttl { align-self: center; font-size: 17px; }
