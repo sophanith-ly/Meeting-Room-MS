@@ -7,8 +7,9 @@ const BODY = 'Khmer OS Siemreap'
 const MOUL = 'Khmer OS Muol Light'
 const run = (text: string, o: { bold?: boolean; moul?: boolean; size?: number; color?: string } = {}) =>
   new TextRun({ text, bold: o.bold, color: o.color, font: { name: o.moul ? MOUL : BODY, eastAsia: o.moul ? MOUL : BODY, cs: o.moul ? MOUL : BODY }, size: o.size ?? 22, sizeComplexScript: o.size ?? 22 })
-const para = (children: TextRun[] | string, o: { align?: 'c' | 'j' | 'l'; after?: number; indent?: number; first?: number } = {}) =>
+const para = (children: TextRun[] | string, o: { align?: 'c' | 'j' | 'l'; after?: number; indent?: number; first?: number; keep?: boolean } = {}) =>
   new Paragraph({
+    keepNext: o.keep,
     children: typeof children === 'string' ? [run(children)] : children,
     alignment: o.align === 'c' ? AlignmentType.CENTER : o.align === 'l' ? AlignmentType.LEFT : AlignmentType.JUSTIFIED,
     spacing: { after: o.after ?? 60, line: 360 },
@@ -26,19 +27,22 @@ export async function reportDocx(f: ReportForm, printedAt = Date.now()): Promise
     .then((u) => Uint8Array.from(atob(u.split(',')[1]), (c) => c.charCodeAt(0))).catch(() => null)
   const logo = await fetch('/nis-logo.jpg').then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null)
   const d = reportHandDate(printedAt)
-  const sigBlock = (head: string, title: string, name: string) => [
-    ...lines(head).map((l) => para(l, { align: 'c', after: 0 })),
-    para(d.lunar, { align: 'c', after: 0 }),
-    para(d.solar, { align: 'c', after: 0 }),
-    para([run(title, { moul: true, size: 20 })], { align: 'c', after: 900 }),
-    para([run(name, { moul: true, size: 20 })], { align: 'c', after: 240 }),
+  // `keep`: every line kept with the next, so this row stays on the sheet of the row after it.
+  const sigBlock = (head: string, title: string, name: string, keep: boolean) => [
+    ...lines(head).map((l) => para(l, { align: 'c', after: 0, keep: true })),
+    para(d.lunar, { align: 'c', after: 0, keep: true }),
+    para(d.solar, { align: 'c', after: 0, keep: true }),
+    para([run(title, { moul: true, size: 20 })], { align: 'c', after: 900, keep: true }),
+    para([run(name, { moul: true, size: 20 })], { align: 'c', after: 240, keep }),
   ]
   const slots = sigSlots(f.reviewers.length)
   const rows = Math.max(...slots.map((s) => s.row))
   const sigRows = Array.from({ length: rows }, (_, r) => new TableRow({
+    cantSplit: true,
     children: ([1, 2] as const).map((col) => {
       const s = slots.find((x) => x.row === r + 1 && x.col === col)
-      const kids = !s ? [para('')] : s.who === 'author' ? sigBlock('', f.authorTitle, f.author) : sigBlock(f.reviewers[s.who].head, f.reviewers[s.who].title, f.reviewers[s.who].name)
+      const keep = r < rows - 1
+      const kids = !s ? [para('', { keep })] : s.who === 'author' ? sigBlock('', f.authorTitle, f.author, keep) : sigBlock(f.reviewers[s.who].head, f.reviewers[s.who].title, f.reviewers[s.who].name, keep)
       return new TableCell({ width: { size: FULL / 2, type: WidthType.DXA }, children: kids })
     }),
   }))
@@ -64,8 +68,9 @@ export async function reportDocx(f: ReportForm, printedAt = Date.now()): Promise
     para('បន្ទាប់ពីការធ្វើបទបង្ហាញនីមួយៗ និងការពិភាក្សា កិច្ចប្រជុំទទួលបានលទ្ធផលដូចខាងក្រោម៖', { first: 720 }),
     ...list(f.results, () => '•'),
     ...lines(f.closing).map((l) => para(l, { first: 720 })),
-    ...endLines(f.to).map((l) => para(l, { first: 720 })),
-    para(''),
+    // The closing lines and the signatures stay on one sheet (keep with next, rows not split, each row kept with the next).
+    ...endLines(f.to).map((l) => para(l, { first: 720, keep: true })),
+    para('', { keep: true }),
     new Table({ width: { size: FULL, type: WidthType.DXA }, columnWidths: [FULL / 2, FULL / 2], borders: noBorders, rows: sigRows }),
   ]
   const doc = new Document({
