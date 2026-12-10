@@ -1,11 +1,13 @@
 <script setup lang="ts">
 // The meeting results report (របាយការណ៍លទ្ធផលកិច្ចប្រជុំ) on the NIS template, a second format beside the minutes
 // (MinutesPrint.vue). It starts from an approved minutes version and every part can be edited on this page before
-// printing or downloading Word. Edits stay on this device (localStorage), per meeting and version. Always in Khmer.
+// printing or downloading Word. Edits stay on this device (localStorage), per meeting and version, except for a
+// confidential meeting: its text is never written to the device, so its edits last only while the page is open.
+// Always in Khmer.
 import { doc, getDoc, onSnapshot } from 'firebase/firestore'
 import { computed, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRoute } from 'vue-router'
+import { onBeforeRouteLeave, useRoute } from 'vue-router'
 import { db } from '../../lib/firebase'
 import { km } from '../../lib/letter'
 import type { MinutesVersion } from '../../lib/minutes'
@@ -37,16 +39,33 @@ watch([id, v], ([bid, ver]) => {
     if (me !== opened) return
     stop = onSnapshot(doc(db, 'minutes', bid, 'versions', ver), (s) => {
       mv.value = s.exists() ? (s.data() as MinutesVersion) : null
-      if (mv.value && !form.value) form.value = load() ?? reportDefaults(mv.value, purpose)
+      // A copy kept before this rule (or before the meeting was made confidential) is removed from the device.
+      if (mv.value?.secret) forget()
+      if (mv.value && !form.value) { form.value = load() ?? reportDefaults(mv.value, purpose); edited = false }
     }, () => (mv.value = null))
   })
 }, { immediate: true })
 onUnmounted(() => { opened++; stop?.() })
 
+const secret = computed(() => !!mv.value?.secret)
+let edited = false // a confidential report changed since it was opened (lost on leaving)
+function forget() {
+  try { localStorage.removeItem(key.value) } catch { /* storage off */ }
+}
 function load(): ReportForm | null {
+  if (secret.value) return null
   try { const s = localStorage.getItem(key.value); return s ? (JSON.parse(s) as ReportForm) : null } catch { return null }
 }
-watch(form, (f) => { if (f) try { localStorage.setItem(key.value, JSON.stringify(f)) } catch { /* storage full or off */ } }, { deep: true })
+watch(form, (f, old) => {
+  if (!f) return
+  if (secret.value) { if (f === old) edited = true; return }
+  try { localStorage.setItem(key.value, JSON.stringify(f)) } catch { /* storage full or off */ }
+}, { deep: true })
+// A confidential report's edits are not kept: ask before leaving the page or closing the tab with them.
+onBeforeRouteLeave(() => !(secret.value && edited) || confirm(t('mt.rp.leaveAsk')))
+const onUnload = (e: BeforeUnloadEvent) => { if (secret.value && edited) e.preventDefault() }
+window.addEventListener('beforeunload', onUnload)
+onUnmounted(() => window.removeEventListener('beforeunload', onUnload))
 
 // Changing the recipient also changes it where it was written into the opening and the reviewers' lines: once the
 // field is left (not on each key, when a part of a name typed so far could match other words), whole name for whole name.
@@ -62,8 +81,9 @@ function renameTo() {
 }
 function reset() {
   if (!mv.value || !confirm(t('mt.rp.resetAsk'))) return
-  localStorage.removeItem(key.value)
+  forget()
   form.value = reportDefaults(mv.value, purpose)
+  edited = false
 }
 const addReviewer = () => form.value?.reviewers.push({ head: `បានពិនិត្យ និងបញ្ជូនមក${form.value.to}`, title: '', name: '' })
 const removeReviewer = (i: number) => form.value?.reviewers.splice(i, 1)
@@ -94,7 +114,7 @@ async function word() {
     <p v-if="mv === null" class="banner banner-err">{{ t('mt.mn.noAccess') }}</p>
 
     <section v-if="form" class="card edit no-print">
-      <p class="note">{{ t('mt.rp.hint') }}</p>
+      <p class="note">{{ t(secret ? 'mt.rp.hintSecret' : 'mt.rp.hint') }}</p>
       <div class="grid2">
         <label class="field">{{ t('mt.rp.to') }}<input v-model="form.to" class="input" @change="renameTo" /></label>
         <label class="field">{{ t('mt.rp.no') }}<input v-model="form.no" class="input" placeholder="......" /></label>
