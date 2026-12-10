@@ -27,7 +27,7 @@ export function signerTitle(u: { rank?: string }, deptName: string | null): stri
   return ['ជ.នាយកវិទ្យាស្ថានជាតិស្ថិតិ', pos].filter(Boolean)
 }
 
-export interface LetterInput { mode: Mode; qr: Record<QrKind, boolean>; signerUid: string; subject: string; to: string; body: string; ask: boolean }
+export interface LetterInput { mode: Mode; qr: Record<QrKind, boolean>; signerUid: string; subject: string; to: string; body: string; phone: string; ask: boolean }
 const str = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '')
 export function cleanLetter(raw: unknown): LetterInput {
   const r = (raw ?? {}) as Record<string, unknown>
@@ -38,7 +38,7 @@ export function cleanLetter(raw: unknown): LetterInput {
     // A personal attendance QR only makes sense on a letter that names one person.
     qr: { att: mode === 'per' && q.att === true, map: q.map === true, online: q.online === true, verify: q.verify === true },
     signerUid: /^[\w-]{1,128}$/.test(String(r.signerUid ?? '')) ? String(r.signerUid) : '',
-    subject: str(r.subject, 300), to: str(r.to, 300), body: str(r.body, 3000), ask: r.ask === true,
+    subject: str(r.subject, 300), to: str(r.to, 300), body: str(r.body, 3000), phone: str(r.phone, 40), ask: r.ask === true,
   }
 }
 export function letterErrors(l: LetterInput): string[] {

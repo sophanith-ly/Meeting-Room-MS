@@ -11,6 +11,7 @@ export interface LetterDoc {
   subject: string
   to: string
   body: string
+  phone?: string
   status: 'draft' | 'waiting' | 'signed'
   number: number | null
   ref: string | null
@@ -59,13 +60,25 @@ export function whenLine(slots: Slot[]) {
   return slots.length === 1 ? `${time} ${dateLong(a.start)}` : `${time} ចាប់ពី${dateLong(a.start)} ដល់${dateLong(z.start)}`
 }
 /** The place line, the online line and the dress line, leaving out what the meeting does not have. */
-export function infoRows(f: Pick<Facts, 'slots' | 'roomName' | 'roomFloor' | 'address' | 'platform' | 'link' | 'dress'>) {
-  const rows: { k: string; v: string }[] = [{ k: 'ពេលវេលា៖', v: whenLine(f.slots) }]
+/** A line left blank to be written by hand. */
+export const BLANK = '……………………………'
+/** "012 345 678" from "+85512345678" (or as typed, if it is not a Cambodian number). */
+export function localPhone(p: string | null | undefined): string {
+  const d = String(p ?? '').replace(/[^\d+]/g, '')
+  const m = /^(?:\+?855|0)(\d{8,9})$/.exec(d)
+  if (!m) return String(p ?? '').trim()
+  const n = '0' + m[1]
+  return `${n.slice(0, 3)} ${n.slice(3, 6)} ${n.slice(6)}`
+}
+/** The facts under the opening: date, place, then dress and the contact phone (blank lines when not given), then online. */
+export function infoRows(f: Pick<Facts, 'slots' | 'roomName' | 'roomFloor' | 'address' | 'platform' | 'link' | 'dress'>, phone = '') {
+  const rows: { k: string; v: string }[] = [{ k: 'កាលបរិច្ឆេទ៖', v: whenLine(f.slots) }]
   const place = f.roomName ? `បន្ទប់ប្រជុំ${f.roomName}${f.roomFloor ? ` ជាន់ទី${km(f.roomFloor)}` : ''} វិទ្យាស្ថានជាតិស្ថិតិ` : f.address
   if (place) rows.push({ k: 'ទីកន្លែង៖', v: place })
+  rows.push({ k: 'សម្លៀកបំពាក់៖', v: f.dress || BLANK })
+  rows.push({ k: 'ទូរស័ព្ទទំនាក់ទំនង៖', v: phone ? km(phone) : BLANK })
   const online = [f.platform, f.link].filter(Boolean).join(' · ')
   if (online) rows.push({ k: 'តាមអនឡាញ៖', v: online })
-  if (f.dress) rows.push({ k: 'សម្លៀកបំពាក់៖', v: f.dress })
   return rows
 }
 // Ranks as written on letters; the same list as functions/src/letter.ts, so the preview matches what is signed.

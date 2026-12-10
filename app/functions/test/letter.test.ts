@@ -30,5 +30,7 @@ describe('cleanLetter', () => {
     expect(l.qr).toEqual({ att: false, map: false, online: false, verify: true })
     expect(letterErrors(l)).toEqual(['to-missing'])
     expect(letterErrors(cleanLetter({ mode: 'per', signerUid: '../x', subject: '', body: 'B' }))).toEqual(['signer-missing', 'subject-missing'])
+    expect(cleanLetter({ phone: '  012 345 678  ' }).phone).toBe('012 345 678')
+    expect(cleanLetter({ phone: 5 }).phone).toBe('')
   })
 })

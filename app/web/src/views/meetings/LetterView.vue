@@ -13,7 +13,7 @@ import { lunarKm } from '../../lib/lunar'
 import { call, dayLabel, dayOf, hmOf, type Booking, type CallError } from '../../lib/booking'
 import { db } from '../../lib/firebase'
 import { num } from '../../lib/holidays'
-import { closing, dateLong, DEFAULT_TO, defaultBody, defaultSubject, hm, infoRows, positionKm, signerTitleOf, type Facts, type LetterDoc, type QrKind } from '../../lib/letter'
+import { closing, dateLong, DEFAULT_TO, defaultBody, defaultSubject, hm, infoRows, localPhone, positionKm, signerTitleOf, type Facts, type LetterDoc, type QrKind } from '../../lib/letter'
 import type { Details, Invite } from '../../lib/meeting'
 import { profile } from '../../lib/session'
 
@@ -27,7 +27,7 @@ const errText = (e: unknown) => {
   return te('mt.lt.err.' + k) ? t('mt.lt.err.' + k) : te('mt.err.' + k) ? t('mt.err.' + k) : t('mt.err.unknown')
 }
 
-interface Staff { id: string; name: string; title?: string; rank: string; dept?: string | null; active?: boolean; perms?: Record<string, boolean> }
+interface Staff { id: string; name: string; title?: string; rank: string; dept?: string | null; phone?: string; active?: boolean; perms?: Record<string, boolean> }
 const booking = ref<(Booking & { chairId?: string | null; chairName?: string | null; roomId?: string | null }) | null>(null)
 const details = ref<Details | null>(null)
 const letter = ref<LetterDoc | null | undefined>(undefined)
@@ -90,7 +90,7 @@ const signed = computed(() => letter.value?.status === 'signed')
 const facts = computed(() => (signed.value && letter.value?.facts ? letter.value.facts : liveFacts.value))
 
 // ---- The organiser's form.
-const form = reactive({ mode: 'per' as 'per' | 'one', qr: { att: true, map: false, online: false, verify: true } as Record<QrKind, boolean>, signerUid: '', subject: '', to: DEFAULT_TO, body: '' })
+const form = reactive({ mode: 'per' as 'per' | 'one', qr: { att: true, map: false, online: false, verify: true } as Record<QrKind, boolean>, signerUid: '', subject: '', to: DEFAULT_TO, body: '', phone: '' })
 let filled = false
 watch([letter, liveFacts, details], () => {
   if (filled || letter.value === undefined || !liveFacts.value) return
@@ -98,9 +98,16 @@ watch([letter, liveFacts, details], () => {
   const f = liveFacts.value
   const chair = [f.chairTitle, f.chairName].filter(Boolean).join(' ')
   Object.assign(form, l
-    ? { mode: l.mode, qr: { ...l.qr }, signerUid: l.signerUid, subject: l.subject, to: l.to || DEFAULT_TO, body: l.body }
-    : { subject: defaultSubject(f.title), body: defaultBody(f.title, chair, details.value?.purpose ?? ''), qr: { att: true, map: !!f.mapUrl, online: /^https?:\/\//.test(f.link), verify: true } })
+    ? { mode: l.mode, qr: { ...l.qr }, signerUid: l.signerUid, subject: l.subject, to: l.to || DEFAULT_TO, body: l.body, phone: l.phone ?? '' }
+    : { subject: defaultSubject(f.title), body: defaultBody(f.title, chair, details.value?.purpose ?? ''), phone: localPhone(staffById.value.get(me.value)?.phone), qr: { att: true, map: !!f.mapUrl, online: /^https?:\/\//.test(f.link), verify: true } })
   filled = true
+}, { immediate: true })
+// A new letter's contact phone is the organiser's own; the staff list may arrive after the form is filled.
+let phoneFilled = false
+watch([staffById, letter], () => {
+  if (phoneFilled || letter.value !== null || form.phone) return
+  const p = localPhone(staffById.value.get(me.value)?.phone)
+  if (p) { form.phone = p; phoneFilled = true }
 }, { immediate: true })
 const shown = computed(() => (isOrg.value ? form : letter.value ?? form))
 const canQr = (k: QrKind) => (k === 'att' ? shown.value.mode === 'per' : k === 'map' ? !!facts.value?.mapUrl : k === 'online' ? /^https?:\/\//.test(facts.value?.link ?? '') : true)
@@ -161,7 +168,7 @@ const sigText = computed(() => (signed.value ? `ចុះហត្ថលេខ�
 const placeDate = computed(() => `រាជធានីភ្នំពេញ ${dateLong(letter.value?.signedAt ?? Date.now(), false)}`)
 // The Khmer lunar date of the day it is signed (today until then), issue #4.
 const lunarLine = computed(() => lunarKm(letter.value?.signedAt ?? Date.now()))
-const rows = computed(() => (facts.value ? infoRows(facts.value) : []))
+const rows = computed(() => (facts.value ? infoRows(facts.value, shown.value.phone ?? '') : []))
 
 // ---- Actions.
 const busy = ref('')
@@ -272,6 +279,7 @@ const print = () => window.print()
           </label>
           <label class="field">{{ t('mt.lt.subject') }}<input v-model="form.subject" class="input" type="text" maxlength="300" /></label>
           <label class="field">{{ t('mt.lt.body') }}<textarea v-model="form.body" class="input" rows="5" maxlength="3000" /></label>
+          <label class="field">{{ t('mt.lt.phone') }}<input v-model="form.phone" class="input" type="tel" maxlength="40" placeholder="012 345 678" /></label>
           <p v-if="signed" class="note">{{ t('mt.lt.editSigned') }}</p>
           <div class="acts">
             <button type="button" class="btn btn-ghost" :disabled="!!busy" @click="save(false)">{{ t('mt.lt.save') }}</button>
