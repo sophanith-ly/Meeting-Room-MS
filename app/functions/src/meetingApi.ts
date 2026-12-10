@@ -255,7 +255,8 @@ export const syncInvites = onDocumentWritten({ document: 'bookings/{id}', secret
         n++
         continue
       }
-      const old = { start: d.get('start'), end: d.get('end'), roomName: d.get('roomName') ?? null }
+      // An invite without times (older or hand-made data) must not crash the trigger: Firestore refuses undefined (issue #56).
+      const old = { start: d.get('start') ?? null, end: d.get('end') ?? null, roomName: d.get('roomName') ?? null }
       const what = changesOf(old, now)
       if (!what.length) continue
       batch.update(d.ref, { ...now, startTs: Timestamp.fromMillis(now.start) })

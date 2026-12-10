@@ -71,9 +71,13 @@ beforeAll(async () => {
   // The meeting happened: move it into the past and record attendance (QR for the chair, by hand for the taker).
   await admin(async (db) => {
     await setDoc(doc(db, 'bookings', 'MN1'), { slots: [{ start: now - 2 * 3600e3, end: now - 600e3 }], start: Timestamp.fromMillis(now - 2 * 3600e3) }, { merge: true })
-    const day = new Date(now + 7 * 3600e3 - 2 * 3600e3).toISOString().slice(0, 10)
-    for (const [uid, method] of [['chair', 'qr'], ['taker', 'hand']]) await setDoc(doc(db, 'attendance', `MN1_${day}_${uid}`), { bookingId: 'MN1', day, uid, name: uid, method, invited: true, at: now - 7000e3, late: false, by: 'taker' })
-    await setDoc(doc(db, 'attendance', `MN1_${day}_head`), { bookingId: 'MN1', day, uid: 'head', name: 'ប្រធាន', method: 'walkin', invited: false, at: now - 7000e3, late: false, by: 'taker' })
+    // Scanned right at the start, and the day taken from that same moment in Phnom Penh time. A scan a few minutes
+    // later falls on the next day when the meeting starts just before midnight, and checkAttendance removes it as
+    // "wrong-day" (issue #56).
+    const at = now - 2 * 3600e3
+    const day = new Date(at + 7 * 3600e3).toISOString().slice(0, 10)
+    for (const [uid, method] of [['chair', 'qr'], ['taker', 'hand']]) await setDoc(doc(db, 'attendance', `MN1_${day}_${uid}`), { bookingId: 'MN1', day, uid, name: uid, method, invited: true, at, late: false, by: 'taker' })
+    await setDoc(doc(db, 'attendance', `MN1_${day}_head`), { bookingId: 'MN1', day, uid: 'head', name: 'ប្រធាន', method: 'walkin', invited: false, at, late: false, by: 'taker' })
   })
 })
 afterAll(async () => {
