@@ -14,6 +14,7 @@ import { call, dayLabel, dayOf, hmOf, type Booking, type CallError } from '../..
 import { db } from '../../lib/firebase'
 import { num } from '../../lib/holidays'
 import LetterHead from './LetterHead.vue'
+import { endFits, paginate, type Block } from '../../lib/letterFit'
 import { dateLong, handDate, DEFAULT_TO, defaultBody, defaultSubject, hm, infoDefaults, infoRows, infoText, INFO_KINDS, localPhone, positionKm, QR_KINDS, COPY_TO, ALL_SHOWN, orSample, SAMPLE_PAGE, signerTitleOf, type Facts, type LetterDoc, type LetterPage as Page, type QrKind } from '../../lib/letter'
 import type { Details, Invite } from '../../lib/meeting'
 import { profile } from '../../lib/session'
@@ -221,49 +222,76 @@ const status = computed(() => {
 })
 /**
  * A long letter whose signature would sit alone on its last sheet gets its line spacing changed (from the first sheet
- * on): first it tries a little less space, so the signature fits on the sheet with the end of the text (one sheet
- * fewer); if that would need too much, a little more space, so the last lines of the text go over with the signature.
- * The printed letters are laid out off screen at A4 width, so this is measured there: each sheet holds
- * 29.7 - 5.5 - 2 cm of text (the head and foot rows repeat).
+ * on): first a little less space, so the signature fits on the sheet with the end of the text (one sheet fewer);
+ * otherwise a little more, so the last lines of the text go over with the signature. When neither is enough (a tall
+ * end: signature, QRs and copy-to), the last paragraphs or rows start the next sheet themselves (a page break before
+ * them), so the signature never stands alone.
+ * The printed letters are laid out off screen at A4 width as one strip; paginate() replays where the printed sheets
+ * break it (each holds 29.7 - 5.5 - 2 cm of text: the head and foot rows repeat).
  */
 const TEXT_CM = 29.7 - 5.5 - 2
 const MIN_SPACING = 0.82 // line spacing 1.9 × 0.82 ≈ 1.56, still clear for Khmer marks above and below
 const MAX_SPACING = 1.4
+const STEP = 0.02
+let fitRun = 0
 async function fitPages() {
+  const run = ++fitRun
   await nextTick()
   await document.fonts?.ready
+  if (run !== fitRun) return // a newer edit started its own fit
   for (const art of Array.from(document.querySelectorAll<HTMLElement>('.print-all .paper'))) {
     const text = art.querySelector<HTMLElement>('.flowc')
     const end = art.querySelector<HTMLElement>('.endblk')
     if (!text || !end) continue
+    for (const el of Array.from(text.querySelectorAll('.carry'))) el.classList.remove('carry')
     const H = (art.getBoundingClientRect().width / 21) * TEXT_CM
-    const gap = 12
-    const line = parseFloat(getComputedStyle(text).fontSize) * 1.9
     const set = (f: number) => art.style.setProperty('--f', String(f))
-    const textEnd = () => end.getBoundingClientRect().top - text.getBoundingClientRect().top - gap
-    const alone = (y: number) => (y % H) + gap + end.offsetHeight > H // the signature block will not fit after the text
-    set(1)
-    const y0 = textEnd()
-    if (!alone(y0)) continue
-    // Move the end of the text to `target`, scaling the spacing step by step within [lo, hi].
-    const reach = (target: number, ok: (y: number) => boolean, lo: number, hi: number) => {
-      let f = 1
-      let y = y0
-      for (let i = 0; i < 6 && !ok(y); i++) {
-        f = Math.min(hi, Math.max(lo, f * (target / y)))
-        set(f)
-        y = textEnd()
-        if (f === lo || f === hi) break
-      }
-      return ok(y)
+    // The text's paragraphs and rows (the date, venue and dress block row by row), in order, before the signature.
+    const parts = () => (Array.from(text.children).flatMap((el) => (el.classList.contains('info') ? Array.from(el.children) : [el])) as HTMLElement[]).filter((el) => el !== end)
+    const measure = () => {
+      const top0 = text.getBoundingClientRect().top
+      let prev = 0
+      const blocks: Block[] = parts().map((el) => {
+        const r = el.getBoundingClientRect()
+        const b = { gap: r.top - top0 - prev, h: r.height, split: el.tagName === 'P' }
+        prev = r.bottom - top0
+        return b
+      })
+      // The signature is checked half a line short of the sheet: printing rounds lines a little differently from the
+      // screen, and a signature pushed over by a few pixels would stand alone.
+      const lh = parseFloat(getComputedStyle(text).lineHeight)
+      const p = paginate(blocks, lh, H)
+      const gap = end.getBoundingClientRect().top - top0 - prev
+      return { ...p, fits: endFits(p, gap, end.offsetHeight, H - lh / 2) }
     }
-    const sheets = Math.floor(y0 / H) // full sheets before the one where the text ends
-    const fitsBefore = (y: number) => y <= sheets * H + H - gap - end.offsetHeight - line / 2 && !alone(y)
-    if (reach(sheets * H + H - gap - end.offsetHeight - line, fitsBefore, MIN_SPACING, 1)) continue
-    const keep = 2 * line // about two lines of text on the signature's sheet
-    const goesOver = (y: number) => y >= Math.ceil(y0 / H) * H + keep - 4 && !alone(y)
-    if (keep + gap + end.offsetHeight <= H && reach(Math.ceil(y0 / H) * H + keep, goesOver, 1, MAX_SPACING)) continue
-    set(1) // neither within the limits: left as it was
+    set(1)
+    const s0 = measure()
+    if (s0.fits) continue
+    const line = parseFloat(getComputedStyle(text).lineHeight)
+    let done = false
+    // Less space: the signature on the sheet where the text ends now (or earlier).
+    for (let f = 1 - STEP; f >= MIN_SPACING - 1e-9 && !done; f -= STEP) {
+      set(f)
+      const s = measure()
+      done = s.sheet <= s0.sheet && s.fits
+    }
+    // More space: about two lines of the text go over to the next sheet with the signature.
+    for (let f = 1 + STEP; f <= MAX_SPACING + 1e-9 && !done; f += STEP) {
+      set(f)
+      const s = measure()
+      done = s.sheet === s0.sheet + 1 && s.at >= 2 * line - 4 && s.fits
+    }
+    if (done) continue
+    set(1)
+    // Neither within the limits: the paragraphs or rows just before the signature (at least two lines' worth) start a
+    // new sheet with it, if they fit there together and something of the letter stays on the sheet before.
+    const top = end.getBoundingClientRect().top
+    const before = parts()
+    for (let i = before.length - 1; i > 0; i--) {
+      const from = top - before[i].getBoundingClientRect().top
+      if (from + end.offsetHeight > H) break
+      if (from >= 2 * line - 4) { before[i].classList.add('carry'); break }
+    }
   }
 }
 const print = async () => {
@@ -510,6 +538,8 @@ const print = async () => {
    so the page fit (fitPages) can be measured; the same rules apply to both. */
 .print-all { position: fixed; left: -10000px; top: 0; width: 210mm; visibility: hidden; pointer-events: none; }
 .print-all .paper { width: 210mm; max-width: none; min-height: 297mm; box-shadow: none; break-after: page; }
+/* No break after the last letter: it would add an empty sheet when the last one is full. */
+.print-all .paper:last-child { break-after: auto; }
 /* A long letter carries on to more sheets: the repeated head and foot rows keep the letterhead paper's top and
    bottom space on each; the signature, QRs and copy-to are not split. --f stretches the line spacing (fitPages). */
 .print-all .paper { display: block; padding-top: 0; padding-bottom: 0; }
@@ -521,6 +551,8 @@ const print = async () => {
 .print-all .flowc > * + * { margin-top: calc(12px * var(--f, 1)); }
 .print-all .ttl { text-align: center; }
 .print-all .endblk { break-inside: avoid; line-height: 1.9; }
+/* Set by fitPages when the last lines of the text must go over with the signature. */
+.print-all .carry { break-before: page; }
 .print-all .endblk > * + * { margin-top: 12px; }
 @media print {
   @page { size: A4; margin: 0; }
