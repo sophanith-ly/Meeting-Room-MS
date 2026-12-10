@@ -285,7 +285,7 @@ const print = () => window.print()
           <p class="note">{{ t('mt.lt.modeNote.' + form.mode, { n: n(pages.length) }) }}</p>
           <label v-if="form.mode === 'one'" class="field">{{ t('mt.lt.to') }}<input v-model="form.to" class="input" type="text" maxlength="300" /></label>
           <div class="ticks">
-            <label class="check"><input type="checkbox" :checked="!form.show.logo" @change="form.show.logo = !($event.target as HTMLInputElement).checked" /><span><span class="cl">{{ t('mt.lt.noHead') }}</span><span class="note">{{ t('mt.lt.noHeadHint') }}</span></span></label>
+            <label class="check"><input v-model="form.show.logo" type="checkbox" /><span><span class="cl">{{ t('mt.lt.noHead') }}</span><span class="note">{{ t('mt.lt.noHeadHint') }}</span></span></label>
             <label class="check"><input type="checkbox" :checked="!form.show.signDate" @change="form.show.signDate = !($event.target as HTMLInputElement).checked" /><span class="cl">{{ t('mt.lt.handDate') }}</span></label>
           </div>
           <span class="lbl">{{ t('mt.lt.qrOn') }}</span>
