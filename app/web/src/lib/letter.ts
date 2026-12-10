@@ -1,7 +1,9 @@
 // Official letter text in Khmer (spec M3 §2). The letter is always in Khmer, whatever language the app shows.
 // No Firebase imports here, so the wording is unit-tested.
+import { lunarKm } from './lunar'
 export interface Slot { start: number; end: number }
-export type QrKind = 'att' | 'map' | 'online' | 'verify'
+export type QrKind = 'att' | 'map' | 'online' | 'docs' | 'verify'
+export const QR_KINDS: QrKind[] = ['att', 'map', 'online', 'docs', 'verify']
 export interface LetterDoc {
   bookingId: string
   mode: 'per' | 'one'
@@ -59,7 +61,29 @@ export function whenLine(slots: Slot[]) {
   const time = `ម៉ោង ${hm(a.start)} ដល់ ${hm(a.end)}`
   return slots.length === 1 ? `${time} ${dateLong(a.start)}` : `${time} ចាប់ពី${dateLong(a.start)} ដល់${dateLong(z.start)}`
 }
-/** The place line, the online line and the dress line, leaving out what the meeting does not have. */
+/** "ម៉ោង ៩:០០ ព្រឹក", "ម៉ោង ២:៣០ រសៀល", "ម៉ោង ៥:០០ ល្ងាច" (Phnom Penh time). */
+export function startTime(ms: number) {
+  const d = pp(ms)
+  const h = d.getUTCHours()
+  const part = h < 12 ? 'ព្រឹក' : h < 17 ? 'រសៀល' : 'ល្ងាច'
+  return `ម៉ោង ${km(`${h % 12 || 12}:${two(d.getUTCMinutes())}`)} ${part}`
+}
+/**
+ * The date row of a letter: the lunar date, the solar date it falls on, then the start time only.
+ * "ថ្ងៃព្រហស្បតិ៍ ៨កើត ខែមិគសិរ ឆ្នាំមមី អដ្ឋស័ក ព.ស.២៥៧០ ត្រូវនឹងថ្ងៃទី១៧ ខែធ្នូ ឆ្នាំ២០២៦ វេលាម៉ោង ៩:០០ ព្រឹក"
+ * A workshop over several days runs from the first day to the last.
+ */
+export function dateLine(slots: Slot[]) {
+  if (!slots.length) return ''
+  const a = slots[0]
+  const z = slots[slots.length - 1]
+  const first = `${lunarKm(a.start)} ត្រូវនឹង${dateLong(a.start, false)}`
+  const days = dayKey(a.start) === dayKey(z.start) ? first : `ចាប់ពី${first} ដល់${dateLong(z.start)}`
+  return `${days} វេលា${startTime(a.start)}`
+}
+const dayKey = (ms: number) => Math.floor((ms + 7 * 3600e3) / 86400e3)
+/** What to wear when the organiser left it empty. */
+export const DEFAULT_DRESS = 'ឈុតផ្លូវការ'
 /** A line left blank to be written by hand. */
 export const BLANK = '……………………………'
 /** "012 345 678" from "+85512345678" (or as typed, if it is not a Cambodian number). */
@@ -70,12 +94,12 @@ export function localPhone(p: string | null | undefined): string {
   const n = '0' + m[1]
   return `${n.slice(0, 3)} ${n.slice(3, 6)} ${n.slice(6)}`
 }
-/** The facts under the opening: date, place, then dress and the contact phone (blank lines when not given), then online. */
+/** The facts under the opening: date, place, dress (formal unless given), the contact phone (a blank line when not given), then online. */
 export function infoRows(f: Pick<Facts, 'slots' | 'roomName' | 'roomFloor' | 'address' | 'platform' | 'link' | 'dress'>, phone = '') {
-  const rows: { k: string; v: string }[] = [{ k: 'កាលបរិច្ឆេទ៖', v: whenLine(f.slots) }]
+  const rows: { k: string; v: string }[] = [{ k: 'កាលបរិច្ឆេទ៖', v: dateLine(f.slots) }]
   const place = f.roomName ? `បន្ទប់ប្រជុំ${f.roomName}${f.roomFloor ? ` ជាន់ទី${km(f.roomFloor)}` : ''} វិទ្យាស្ថានជាតិស្ថិតិ` : f.address
   if (place) rows.push({ k: 'ទីកន្លែង៖', v: place })
-  rows.push({ k: 'សម្លៀកបំពាក់៖', v: f.dress || BLANK })
+  rows.push({ k: 'សម្លៀកបំពាក់៖', v: f.dress || DEFAULT_DRESS })
   rows.push({ k: 'ទូរស័ព្ទទំនាក់ទំនង៖', v: phone ? km(phone) : BLANK })
   const online = [f.platform, f.link].filter(Boolean).join(' · ')
   if (online) rows.push({ k: 'តាមអនឡាញ៖', v: online })

@@ -13,7 +13,7 @@ import { lunarKm } from '../../lib/lunar'
 import { call, dayLabel, dayOf, hmOf, type Booking, type CallError } from '../../lib/booking'
 import { db } from '../../lib/firebase'
 import { num } from '../../lib/holidays'
-import { closing, dateLong, DEFAULT_TO, defaultBody, defaultSubject, hm, infoRows, localPhone, positionKm, signerTitleOf, type Facts, type LetterDoc, type QrKind } from '../../lib/letter'
+import { closing, dateLong, DEFAULT_TO, defaultBody, defaultSubject, hm, infoRows, localPhone, positionKm, QR_KINDS, signerTitleOf, type Facts, type LetterDoc, type QrKind } from '../../lib/letter'
 import type { Details, Invite } from '../../lib/meeting'
 import { profile } from '../../lib/session'
 
@@ -90,7 +90,7 @@ const signed = computed(() => letter.value?.status === 'signed')
 const facts = computed(() => (signed.value && letter.value?.facts ? letter.value.facts : liveFacts.value))
 
 // ---- The organiser's form.
-const form = reactive({ mode: 'per' as 'per' | 'one', qr: { att: true, map: false, online: false, verify: true } as Record<QrKind, boolean>, signerUid: '', subject: '', to: DEFAULT_TO, body: '', phone: '' })
+const form = reactive({ mode: 'per' as 'per' | 'one', qr: { att: true, map: false, online: false, docs: true, verify: true } as Record<QrKind, boolean>, signerUid: '', subject: '', to: DEFAULT_TO, body: '', phone: '' })
 let filled = false
 watch([letter, liveFacts, details], () => {
   if (filled || letter.value === undefined || !liveFacts.value) return
@@ -98,8 +98,8 @@ watch([letter, liveFacts, details], () => {
   const f = liveFacts.value
   const chair = [f.chairTitle, f.chairName].filter(Boolean).join(' ')
   Object.assign(form, l
-    ? { mode: l.mode, qr: { ...l.qr }, signerUid: l.signerUid, subject: l.subject, to: l.to || DEFAULT_TO, body: l.body, phone: l.phone ?? '' }
-    : { subject: defaultSubject(f.title), body: defaultBody(f.title, chair, details.value?.purpose ?? ''), phone: localPhone(staffById.value.get(me.value)?.phone), qr: { att: true, map: !!f.mapUrl, online: /^https?:\/\//.test(f.link), verify: true } })
+    ? { mode: l.mode, qr: { ...l.qr, docs: l.qr.docs ?? false }, signerUid: l.signerUid, subject: l.subject, to: l.to || DEFAULT_TO, body: l.body, phone: l.phone ?? '' }
+    : { subject: defaultSubject(f.title), body: defaultBody(f.title, chair, details.value?.purpose ?? ''), phone: localPhone(staffById.value.get(me.value)?.phone), qr: { att: true, map: !!f.mapUrl, online: /^https?:\/\//.test(f.link), docs: true, verify: true } })
   filled = true
 }, { immediate: true })
 // A new letter's contact phone is the organiser's own; the staff list may arrive after the form is filled.
@@ -133,7 +133,7 @@ const sel = ref('')
 const page = computed(() => pages.value.find((p) => p.key === sel.value) ?? pages.value[0])
 const extraLine = (p: Page) =>
   shown.value.mode === 'one' ? 'សូមបង្ហាញ QR ផ្ទាល់ខ្លួនក្នុងកម្មវិធី NIS ពេលមកដល់ ដើម្បីចុះវត្តមាន។'
-    : p.guest ? `សូមបង្ហាញលិខិតនេះ ដល់ប៉ុស្តិ៍សន្តិសុខ និងអ្នកចុះវត្តមាន ពេលមកដល់។${shown.value.qr.map && canQr('map') ? ' សូមស្កេន QR ផែនទី ដើម្បីមើលទីតាំង។' : ''}`
+    : p.guest ? `សូមបង្ហាញលិខិតនេះ ដល់ប៉ុស្តិ៍សន្តិសុខ និងអ្នកចុះវត្តមាន ពេលមកដល់។${shown.value.qr.map && canQr('map') ? ' សូមស្កេន QR ទីតាំងប្រារព្ធពិធី ដើម្បីមើលផែនទី។' : ''}`
       : shown.value.qr.att ? 'សូមស្កេន QR ផ្ទាល់ខ្លួនខាងក្រោម ឬក្នុងកម្មវិធី NIS ពេលមកដល់ ដើម្បីចុះវត្តមាន។' : 'សូមបង្ហាញ QR ផ្ទាល់ខ្លួនក្នុងកម្មវិធី NIS ពេលមកដល់ ដើម្បីចុះវត្តមាន។'
 
 // ---- QR images, made on the device.
@@ -145,14 +145,17 @@ const qrImg = (text: string) => {
   }
   return qrCache.get(text) ?? ''
 }
+const docsUrl = computed(() => `${location.origin}/meetings/${id.value}?tab=files`)
 const verifyUrl = computed(() => (letter.value?.verifyId ? `${location.origin}/v/${letter.value.verifyId}` : ''))
 function qrsFor(p: Page) {
   const q = shown.value.qr
   const f = facts.value
   const out: { label: string; cap: string; src: string }[] = []
   if (q.att && shown.value.mode === 'per' && p.code) out.push({ label: 'QR វត្តមាន', cap: p.short, src: qrImg(qrText(id.value, p.code)) })
-  if (q.map && f?.mapUrl) out.push({ label: 'QR ផែនទី', cap: f.roomName ?? '', src: qrImg(f.mapUrl) })
+  if (q.map && f?.mapUrl) out.push({ label: 'ទីតាំងប្រារព្ធពិធី', cap: '', src: qrImg(f.mapUrl) })
   if (q.online && f && /^https?:\/\//.test(f.link)) out.push({ label: 'QR អនឡាញ', cap: f.platform, src: qrImg(f.link) })
+  // Meeting documents open in the app after signing in, so guests (who have no account) do not get this QR.
+  if (q.docs && !p.guest) out.push({ label: 'ឯកសារកិច្ចប្រជុំ', cap: '', src: qrImg(docsUrl.value) })
   if (q.verify && verifyUrl.value) out.push({ label: 'QR ផ្ទៀងផ្ទាត់', cap: letter.value?.ref ?? '', src: qrImg(verifyUrl.value) })
   return out
 }
@@ -267,7 +270,7 @@ const print = () => window.print()
           <p class="note">{{ t('mt.lt.modeNote.' + form.mode, { n: n(pages.length) }) }}</p>
           <label v-if="form.mode === 'one'" class="field">{{ t('mt.lt.to') }}<input v-model="form.to" class="input" type="text" maxlength="300" /></label>
           <span class="lbl">{{ t('mt.lt.qrOn') }}</span>
-          <label v-for="k in (['att', 'map', 'online', 'verify'] as const)" :key="k" class="check" :class="{ off: !canQr(k) }">
+          <label v-for="k in QR_KINDS" :key="k" class="check" :class="{ off: !canQr(k) }">
             <input v-model="form.qr[k]" type="checkbox" :disabled="!canQr(k)" />
             <span><span class="cl">{{ t('mt.lt.qr.' + k) }}</span><span class="note">{{ canQr(k) ? t('mt.lt.qrHint.' + k) : qrOffHint(k) }}</span></span>
           </label>

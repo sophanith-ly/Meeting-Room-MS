@@ -27,7 +27,7 @@ describe('signers', () => {
 describe('cleanLetter', () => {
   it('a shared letter never carries a personal QR, and needs an addressee', () => {
     const l = cleanLetter({ mode: 'one', qr: { att: true, verify: true }, signerUid: 'dg1', subject: 'S', body: 'B' })
-    expect(l.qr).toEqual({ att: false, map: false, online: false, verify: true })
+    expect(l.qr).toEqual({ att: false, map: false, online: false, docs: false, verify: true })
     expect(letterErrors(l)).toEqual(['to-missing'])
     expect(letterErrors(cleanLetter({ mode: 'per', signerUid: '../x', subject: '', body: 'B' }))).toEqual(['signer-missing', 'subject-missing'])
     expect(cleanLetter({ phone: '  012 345 678  ' }).phone).toBe('012 345 678')

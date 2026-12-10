@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BLANK, closing, dateLong, defaultBody, infoRows, localPhone, whenLine } from '../web/src/lib/letter'
+import { BLANK, closing, dateLine, dateLong, DEFAULT_DRESS, defaultBody, infoRows, localPhone, startTime, whenLine } from '../web/src/lib/letter'
 
 const at = (d: string, hm: string) => Date.parse(`${d}T${hm}:00+07:00`)
 
@@ -19,7 +19,16 @@ describe('letter wording', () => {
   })
   it('puts dress and the contact phone under the place, blank lines when not given, online last', () => {
     const rows = infoRows({ slots: [{ start: at('2026-12-03', '10:30'), end: at('2026-12-03', '12:00') }], roomName: 'មេគង្គ', roomFloor: '', address: '', platform: 'Zoom', link: 'https://x', dress: '' }, '012 345 678')
-    expect(rows.map((r) => [r.k, r.v]).slice(2)).toEqual([['សម្លៀកបំពាក់៖', BLANK], ['ទូរស័ព្ទទំនាក់ទំនង៖', '០១២ ៣៤៥ ៦៧៨'], ['តាមអនឡាញ៖', 'Zoom · https://x']])
+    expect(rows.map((r) => [r.k, r.v]).slice(2)).toEqual([['សម្លៀកបំពាក់៖', DEFAULT_DRESS], ['ទូរស័ព្ទទំនាក់ទំនង៖', '០១២ ៣៤៥ ៦៧៨'], ['តាមអនឡាញ៖', 'Zoom · https://x']])
+  })
+  it('dates a letter in lunar first, then the solar day, then the start time only', () => {
+    const one = [{ start: at('2026-12-03', '08:30'), end: at('2026-12-03', '11:00') }]
+    expect(dateLine(one)).toBe('ថ្ងៃព្រហស្បតិ៍ ៩រោច ខែកត្ដិក ឆ្នាំមមី អដ្ឋស័ក ព.ស.២៥៧០ ត្រូវនឹងថ្ងៃទី០៣ ខែធ្នូ ឆ្នាំ២០២៦ វេលាម៉ោង ៨:៣០ ព្រឹក')
+    const three = [one[0], { start: at('2026-12-05', '08:30'), end: at('2026-12-05', '11:00') }]
+    expect(dateLine(three)).toMatch(/^ចាប់ពីថ្ងៃព្រហស្បតិ៍ ៩រោច ខែកត្ដិក .+ ត្រូវនឹងថ្ងៃទី០៣ ខែធ្នូ ឆ្នាំ២០២៦ ដល់ថ្ងៃសៅរ៍ ទី០៥ ខែធ្នូ ឆ្នាំ២០២៦ វេលាម៉ោង ៨:៣០ ព្រឹក$/)
+    expect(startTime(at('2026-12-03', '14:00'))).toBe('ម៉ោង ២:០០ រសៀល')
+    expect(startTime(at('2026-12-03', '12:15'))).toBe('ម៉ោង ១២:១៥ រសៀល')
+    expect(startTime(at('2026-12-03', '18:00'))).toBe('ម៉ោង ៦:០០ ល្ងាច')
   })
   it('writes staff phones the local way', () => {
     expect(localPhone('+85512345678')).toBe('012 345 678')

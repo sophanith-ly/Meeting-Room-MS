@@ -2,7 +2,7 @@
 // The letter format, seal and numbering still have to be confirmed by the NIS administration office (spec, open items);
 // the reference "លេខ៖ ០៤៣ វ.ជ.ស" follows the proposed template in design/canvas/build/docs.py.
 export const MODES = ['per', 'one'] as const // one letter per person (with their QR), or one shared letter
-export const QR_KINDS = ['att', 'map', 'online', 'verify'] as const
+export const QR_KINDS = ['att', 'map', 'online', 'docs', 'verify'] as const
 export type Mode = (typeof MODES)[number]
 export type QrKind = (typeof QR_KINDS)[number]
 
@@ -36,7 +36,7 @@ export function cleanLetter(raw: unknown): LetterInput {
   return {
     mode,
     // A personal attendance QR only makes sense on a letter that names one person.
-    qr: { att: mode === 'per' && q.att === true, map: q.map === true, online: q.online === true, verify: q.verify === true },
+    qr: { att: mode === 'per' && q.att === true, map: q.map === true, online: q.online === true, docs: q.docs === true, verify: q.verify === true },
     signerUid: /^[\w-]{1,128}$/.test(String(r.signerUid ?? '')) ? String(r.signerUid) : '',
     subject: str(r.subject, 300), to: str(r.to, 300), body: str(r.body, 3000), phone: str(r.phone, 40), ask: r.ask === true,
   }
