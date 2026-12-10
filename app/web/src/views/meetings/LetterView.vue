@@ -254,7 +254,7 @@ const print = () => window.print()
             <div class="dates"><span>{{ lunarLine }}</span><span>{{ placeDate }}</span></div>
           </div>
           <div class="ttl moul">លិខិតអញ្ជើញ</div>
-          <p class="to"><strong>សូមអញ្ជើញ</strong> <span class="nm">{{ page.to }}</span></p>
+          <p class="to subj"><strong>សូមអញ្ជើញ៖</strong><span class="nm">{{ page.to }}</span></p>
           <div class="subj"><strong>ដើម្បីចូលរួម៖</strong><span>{{ shown.subject }}</span></div>
           <div v-if="citeOn" class="subj"><strong>យោង៖</strong><span class="iv">{{ shown.cite }}</span></div>
           <p v-for="(x, xi) in paras(shown.body)" :key="'b' + xi" class="body">{{ x }}</p>
@@ -348,7 +348,7 @@ const print = () => window.print()
           <div class="dates"><span>{{ lunarLine }}</span><span>{{ placeDate }}</span></div>
         </div>
         <div class="ttl moul">លិខិតអញ្ជើញ</div>
-        <p class="to"><strong>សូមអញ្ជើញ</strong> <span class="nm">{{ p.to }}</span></p>
+        <p class="to subj"><strong>សូមអញ្ជើញ៖</strong><span class="nm">{{ p.to }}</span></p>
         <div class="subj"><strong>ដើម្បីចូលរួម៖</strong><span>{{ shown.subject }}</span></div>
           <div v-if="citeOn" class="subj"><strong>យោង៖</strong><span class="iv">{{ shown.cite }}</span></div>
         <p v-for="(x, xi) in paras(shown.body)" :key="'b' + xi" class="body">{{ x }}</p>
@@ -426,9 +426,11 @@ const print = () => window.print()
 .subj { display: flex; gap: 0; }
 .subj strong { flex: none; width: var(--lead); }
 .subj span { flex: 1; }
-.info { display: flex; flex-direction: column; padding-left: 28px; }
-.ir { display: flex; gap: 8px; }
-.ik { flex: none; width: 150px; font-weight: 600; }
+.info { display: flex; flex-direction: column; }
+.ir { display: flex; gap: 0; }
+/* Labels line up with "សូមអញ្ជើញ៖" and "ដើម្បីចូលរួម៖", their text with the subject text. */
+.ik { flex: none; width: var(--lead); font-weight: 700; }
+.ir .iv { flex: 1; }
 .iv { white-space: pre-line; }
 .ticks { display: flex; flex-wrap: wrap; gap: 4px 16px; }
 .foot { display: flex; justify-content: flex-end; margin-top: 8px; }
@@ -445,7 +447,6 @@ const print = () => window.print()
   .paper { padding: 28px 18px 32px; font-size: 13px; }
   .info { padding-left: 0; }
   .to, .body { text-align: left; }
-  .ik { width: 120px; }
   .foot { flex-direction: column-reverse; align-items: stretch; }
   .sig { flex: none; }
 }
