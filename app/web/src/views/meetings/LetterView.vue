@@ -399,7 +399,7 @@ const print = () => window.print()
 .d-warn { background: #A65015; }
 
 /* The letter: A4 at 96 dpi. */
-.paper { box-sizing: border-box; width: 100%; max-width: 794px; background: #FFFFFF; box-shadow: 0 2px 10px rgba(20, 24, 31, 0.12); padding: 56px 64px 64px; display: flex; flex-direction: column; gap: 12px; font-family: 'Siemreap', 'Khmer OS Siemreap', 'Kantumruy Pro', serif; font-size: 12pt; line-height: 1.9; color: #000000; }
+.paper { box-sizing: border-box; width: 100%; max-width: 794px; background: #FFFFFF; box-shadow: 0 2px 10px rgba(20, 24, 31, 0.12); padding: 56px 64px 64px; display: flex; flex-direction: column; gap: 12px; font-family: 'Battambang', 'Khmer OS Battambang', 'Kantumruy Pro', serif; font-size: 12pt; line-height: 1.9; color: #000000; }
 .moul { font-family: 'Moul', 'Kantumruy Pro', serif; font-weight: 400; font-size: 15px; line-height: 2.1; }
 .moul.sm { font-size: 13px; }
 /* The people named (the invitee, the chair) stand out in Moul. */
