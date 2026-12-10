@@ -2,7 +2,7 @@
 // reference number and a subject, then ១) agenda ២) purpose ៣) presentations ៤) results, the closing lines, and the
 // signatures of the author and of each person who reviews it and sends it up. Built from an approved minutes version;
 // everything stays editable on the page before printing. Pure, so it is unit-tested (tests/report.unit.test.ts).
-import { dateLong, km, startTime } from './letter'
+import { dateLong, handDate, km, startTime } from './letter'
 import type { MinutesVersion } from './minutes'
 
 export interface Reviewer { head: string; title: string; name: string }
@@ -70,3 +70,6 @@ export function sigSlots(reviewers: number): { who: 'author' | number; col: 1 | 
 
 /** "របាយការណ៍-<title>.docx", without characters file systems reject. */
 export const reportName = (title: string) => `របាយការណ៍-${title.replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60)}.docx`
+
+/** The signing date left to write by hand, with less room for the lunar month so the line fits a half-width column. */
+export const reportHandDate = (ms: number) => handDate(ms, 7, 10, 20)

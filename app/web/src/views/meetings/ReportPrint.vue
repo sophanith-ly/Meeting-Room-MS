@@ -111,7 +111,7 @@ async function word() {
       <button type="button" class="btn btn-ghost self" @click="addReviewer">+ {{ t('mt.rp.add') }}</button>
     </section>
 
-    <!-- The preview: the letterhead as on the invitation letter (LetterHead); its foot shows on the printed first sheet. -->
+    <!-- The preview: the letterhead and foot of the invitation letter (LetterHead). -->
     <article v-if="form" class="paper">
       <LetterHead :ref-line="refLine" />
       <ReportBody :f="form" />
@@ -149,9 +149,10 @@ async function word() {
 .h3 { margin: 6px 0 0; font-size: 15px; }
   .grid2, .sigs { grid-template-columns: 1fr; }
 /* The letter's paper: A4 at 96 dpi, the letter's font, the letterhead's top 6.3 cm and foot 2 cm. */
-.paper { box-sizing: border-box; position: relative; width: 100%; max-width: 794px; min-height: calc(min(100%, 794px) * 297 / 210); background: #FFFFFF; box-shadow: 0 2px 10px rgba(20, 24, 31, 0.12); padding: 6.3cm 64px 2cm; font-family: 'Battambang', 'Khmer OS Battambang', 'Kantumruy Pro', serif; font-size: 12pt; line-height: 1.9; color: #000000; }
-/* On screen the text runs on as one sheet, so the address foot (first sheet only) is left to the print. */
-.paper :deep(.lhd .foot) { display: none; }
+.paper { box-sizing: border-box; position: relative; width: 100%; max-width: 794px; min-height: calc(min(100%, 794px) * 297 / 210); background: #FFFFFF; box-shadow: 0 2px 10px rgba(20, 24, 31, 0.12); padding: 6.3cm 64px 3.2cm; font-family: 'Battambang', 'Khmer OS Battambang', 'Kantumruy Pro', serif; font-size: 12pt; line-height: 1.9; color: #000000; }
+/* On screen the text runs on as one sheet: the letter's foot (address, QR, website) sits at its bottom. In print it is
+   at the foot of the first sheet, as on the letter. */
+.paper :deep(.lhd .foot) { top: auto; bottom: calc(0.6 * var(--u)); }
 @media (max-width: 760px) {
   .paper { padding-left: 18px; padding-right: 18px; font-size: 13px; }
   .grid2 { grid-template-columns: 1fr; }

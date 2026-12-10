@@ -74,9 +74,10 @@ const DOTS = '..........'
  * The signing date left for the signer to write by hand: the day and lunar month always blank, the solar day too.
  * The year parts and the solar month are printed from the day of printing, unless they change within the next
  * `days` days (New Year changes the animal, ថ្ងៃឡើងស័ក the ស័ក, ១រោច ពិសាខ the ព.ស., the month end the solar month),
- * since the letter may be signed after that day.
+ * since the letter may be signed after that day. `dayDots` and `monthDots` are shorter where the column is narrow (the report's
+ * signatures), so the ព.ស. stays on the lunar line.
  */
-export function handDate(ms: number, days = 7): { lunar: string; solar: string } {
+export function handDate(ms: number, days = 7, monthDots = 20, dayDots = 30): { lunar: string; solar: string } {
   const at = (t: number) => { const d = pp(t); return { d, l: lunarDate(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate(), d.getUTCHours(), d.getUTCMinutes()) } }
   const a = at(ms)
   const z = at(ms + days * 86400e3)
@@ -88,7 +89,7 @@ export function handDate(ms: number, days = 7): { lunar: string; solar: string }
   const year = same(a.d.getUTCFullYear(), z.d.getUTCFullYear(), km(a.d.getUTCFullYear()))
   return {
     // Room to write: the lunar day (e.g. ព្រហស្បតិ៍ ១៥កើត) is the longest, then the lunar month, then the solar day.
-    lunar: `ថ្ងៃ${'.'.repeat(30)} ខែ${'.'.repeat(20)} ឆ្នាំ${animal} ${sak} ព.ស.${be}`,
+    lunar: `ថ្ងៃ${'.'.repeat(dayDots)} ខែ${'.'.repeat(monthDots)} ឆ្នាំ${animal} ${sak} ព.ស.${be}`,
     solar: `រាជធានីភ្នំពេញ ថ្ងៃទី${'.'.repeat(8)}ខែ${month} ឆ្នាំ${year}`,
   }
 }
