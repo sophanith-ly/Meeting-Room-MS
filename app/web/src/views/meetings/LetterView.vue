@@ -221,12 +221,15 @@ const status = computed(() => {
   ]
 })
 /**
- * A long letter whose signature would sit alone on its last sheet gets a little more space between lines (from the
- * first sheet on), so the last lines of the text go over with it. The printed letters are laid out off screen at A4
- * width, so this is measured there: each sheet holds 29.7 - 5.5 - 2 cm of text (the head and foot rows repeat).
+ * A long letter whose signature would sit alone on its last sheet gets its line spacing changed (from the first sheet
+ * on): first it tries a little less space, so the signature fits on the sheet with the end of the text (one sheet
+ * fewer); if that would need too much, a little more space, so the last lines of the text go over with the signature.
+ * The printed letters are laid out off screen at A4 width, so this is measured there: each sheet holds
+ * 29.7 - 5.5 - 2 cm of text (the head and foot rows repeat).
  */
 const TEXT_CM = 29.7 - 5.5 - 2
-const MAX_STRETCH = 1.4
+const MIN_SPACING = 0.82 // line spacing 1.9 × 0.82 ≈ 1.56, still clear for Khmer marks above and below
+const MAX_SPACING = 1.4
 async function fitPages() {
   await nextTick()
   await document.fonts?.ready
@@ -236,21 +239,32 @@ async function fitPages() {
     if (!text || !end) continue
     const H = (art.getBoundingClientRect().width / 21) * TEXT_CM
     const gap = 12
-    const keep = 2 * parseFloat(getComputedStyle(text).fontSize) * 1.9 // about two lines of text on the last sheet
-    const measure = () => end.getBoundingClientRect().top - text.getBoundingClientRect().top - gap // where the text ends
-    const alone = (y: number) => (y % H) + gap + end.offsetHeight > H // the signature block will not fit after it
-    let f = 1
-    art.style.setProperty('--f', '1')
-    let y = measure()
-    if (!alone(y) || keep + gap + end.offsetHeight > H) continue
-    const target = Math.ceil(y / H) * H + keep
-    for (let i = 0; i < 5; i++) {
-      f = Math.min(MAX_STRETCH, f * (target / y))
-      art.style.setProperty('--f', String(f))
-      y = measure()
-      if (y >= target - 4 || f >= MAX_STRETCH) break
+    const line = parseFloat(getComputedStyle(text).fontSize) * 1.9
+    const set = (f: number) => art.style.setProperty('--f', String(f))
+    const textEnd = () => end.getBoundingClientRect().top - text.getBoundingClientRect().top - gap
+    const alone = (y: number) => (y % H) + gap + end.offsetHeight > H // the signature block will not fit after the text
+    set(1)
+    const y0 = textEnd()
+    if (!alone(y0)) continue
+    // Move the end of the text to `target`, scaling the spacing step by step within [lo, hi].
+    const reach = (target: number, ok: (y: number) => boolean, lo: number, hi: number) => {
+      let f = 1
+      let y = y0
+      for (let i = 0; i < 6 && !ok(y); i++) {
+        f = Math.min(hi, Math.max(lo, f * (target / y)))
+        set(f)
+        y = textEnd()
+        if (f === lo || f === hi) break
+      }
+      return ok(y)
     }
-    if (y < target - keep / 2 || alone(y)) art.style.setProperty('--f', '1') // could not do it within the limit
+    const sheets = Math.floor(y0 / H) // full sheets before the one where the text ends
+    const fitsBefore = (y: number) => y <= sheets * H + H - gap - end.offsetHeight - line / 2 && !alone(y)
+    if (reach(sheets * H + H - gap - end.offsetHeight - line, fitsBefore, MIN_SPACING, 1)) continue
+    const keep = 2 * line // about two lines of text on the signature's sheet
+    const goesOver = (y: number) => y >= Math.ceil(y0 / H) * H + keep - 4 && !alone(y)
+    if (keep + gap + end.offsetHeight <= H && reach(Math.ceil(y0 / H) * H + keep, goesOver, 1, MAX_SPACING)) continue
+    set(1) // neither within the limits: left as it was
   }
 }
 const print = async () => {
