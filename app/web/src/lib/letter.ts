@@ -4,10 +4,10 @@ import { lunarKm } from './lunar'
 export interface Slot { start: number; end: number }
 export type QrKind = 'att' | 'map' | 'online' | 'docs' | 'verify'
 export const QR_KINDS: QrKind[] = ['att', 'map', 'online', 'docs', 'verify']
-/** Rows the organiser can tick off (the date is always shown); the same list as functions/src/letter.ts. */
-export type ShowKind = 'logo' | 'signDate' | 'cite' | 'place' | 'dress' | 'phone' | 'online' | 'agenda'
-export const SHOW_KINDS: ShowKind[] = ['logo', 'signDate', 'cite', 'place', 'dress', 'phone', 'online', 'agenda']
-export const ALL_SHOWN: Record<ShowKind, boolean> = { logo: true, signDate: true, cite: true, place: true, dress: true, phone: true, online: true, agenda: true }
+/** The two ticks left (the same list as functions/src/letter.ts): the letterhead, and the signing date (off = by hand). */
+export type ShowKind = 'logo' | 'signDate'
+export const SHOW_KINDS: ShowKind[] = ['logo', 'signDate']
+export const ALL_SHOWN: Record<ShowKind, boolean> = { logo: true, signDate: true }
 export interface LetterDoc {
   bookingId: string
   mode: 'per' | 'one'
@@ -23,7 +23,12 @@ export interface LetterDoc {
   closing?: string
   chair?: string
   copyTo?: string
-  show?: Partial<Record<ShowKind, boolean>>
+  place?: string
+  dress?: string
+  online?: string
+  agenda?: string
+  /** logo, signDate; older letters may also have row ticks (cite, place, …), read by infoText. */
+  show?: Partial<Record<string, boolean>>
   status: 'draft' | 'waiting' | 'signed'
   number: number | null
   ref: string | null
@@ -105,22 +110,40 @@ export function localPhone(p: string | null | undefined): string {
   const n = '0' + m[1]
   return `${n.slice(0, 3)} ${n.slice(3, 6)} ${n.slice(6)}`
 }
-/**
- * The facts under the opening: the agenda topics numbered, the date, venue, dress (formal unless given), the contact
- * phone (a blank line when not given), then online. Rows ticked off in show are left out; the date always stays.
- */
-export function infoRows(f: Pick<Facts, 'slots' | 'roomName' | 'roomFloor' | 'address' | 'platform' | 'link' | 'dress' | 'agenda'>, phone = '', show: Partial<Record<ShowKind, boolean>> = ALL_SHOWN) {
-  const on = (k: ShowKind) => show[k] !== false
-  const rows: { k: string; v: string }[] = []
+/** The rows under the opening, each a box on the form; an empty box leaves its row off (the date always stays). */
+export type InfoKind = 'agenda' | 'place' | 'dress' | 'phone' | 'online'
+export const INFO_KINDS: InfoKind[] = ['agenda', 'place', 'dress', 'phone', 'online']
+export type InfoText = Record<InfoKind, string>
+type InfoFacts = Pick<Facts, 'roomName' | 'roomFloor' | 'address' | 'platform' | 'link' | 'dress' | 'agenda'>
+/** What the boxes start with, from the meeting: the topics numbered, the venue, dress (formal unless given), online. */
+export function infoDefaults(f: InfoFacts, phone = ''): InfoText {
   const topics = (f.agenda ?? []).filter(Boolean)
-  if (topics.length && on('agenda')) rows.push({ k: 'របៀបវារៈ៖', v: topics.map((x, i) => `${km(i + 1)}. ${x}`).join('\n') })
-  rows.push({ k: 'កាលបរិច្ឆេទ៖', v: dateLine(f.slots) })
-  const place = f.roomName ? `បន្ទប់ប្រជុំ${f.roomName}${f.roomFloor ? ` ជាន់ទី${km(f.roomFloor)}` : ''} វិទ្យាស្ថានជាតិស្ថិតិ` : f.address
-  if (place && on('place')) rows.push({ k: 'ទីតាំងប្រារព្ធពិធី៖', v: place })
-  if (on('dress')) rows.push({ k: 'សម្លៀកបំពាក់៖', v: f.dress || DEFAULT_DRESS })
-  if (on('phone')) rows.push({ k: 'ទូរស័ព្ទទំនាក់ទំនង៖', v: phone ? km(phone) : BLANK })
-  const online = [f.platform, f.link].filter(Boolean).join(' · ')
-  if (online && on('online')) rows.push({ k: 'តាមអនឡាញ៖', v: online })
+  return {
+    agenda: topics.map((x, i) => `${km(i + 1)}. ${x}`).join('\n'),
+    place: f.roomName ? `បន្ទប់ប្រជុំ${f.roomName}${f.roomFloor ? ` ជាន់ទី${km(f.roomFloor)}` : ''} វិទ្យាស្ថានជាតិស្ថិតិ` : f.address,
+    dress: f.dress || DEFAULT_DRESS,
+    phone,
+    online: [f.platform, f.link].filter(Boolean).join(' · '),
+  }
+}
+/**
+ * The text of each row of a letter. Letters saved before the boxes existed have no text for the agenda, venue, dress
+ * and online: those come from the meeting, unless their old tick was off.
+ */
+export function infoText(l: Partial<Record<InfoKind, string>> & { show?: Partial<Record<string, boolean>> }, f: InfoFacts): InfoText {
+  const d = infoDefaults(f, l.phone ?? '')
+  return Object.fromEntries(INFO_KINDS.map((k) => [k, typeof l[k] === 'string' ? l[k] : l.show?.[k] === false ? '' : d[k]])) as InfoText
+}
+/** The rows: the agenda, the date, venue, dress, the contact phone in Khmer digits, then online. */
+export function infoRows(slots: Slot[], x: Partial<InfoText>) {
+  const rows: { k: string; v: string }[] = []
+  const v = (k: InfoKind) => (x[k] ?? '').trim()
+  if (v('agenda')) rows.push({ k: 'របៀបវារៈ៖', v: v('agenda') })
+  rows.push({ k: 'កាលបរិច្ឆេទ៖', v: dateLine(slots) })
+  if (v('place')) rows.push({ k: 'ទីតាំងប្រារព្ធពិធី៖', v: v('place') })
+  if (v('dress')) rows.push({ k: 'សម្លៀកបំពាក់៖', v: v('dress') })
+  if (v('phone')) rows.push({ k: 'ទូរស័ព្ទទំនាក់ទំនង៖', v: km(v('phone')) })
+  if (v('online')) rows.push({ k: 'តាមអនឡាញ៖', v: v('online') })
   return rows
 }
 // Ranks as written on letters; the same list as functions/src/letter.ts, so the preview matches what is signed.

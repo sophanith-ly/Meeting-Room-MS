@@ -13,7 +13,7 @@ import { lunarKm } from '../../lib/lunar'
 import { call, dayLabel, dayOf, hmOf, type Booking, type CallError } from '../../lib/booking'
 import { db } from '../../lib/firebase'
 import { num } from '../../lib/holidays'
-import { dateLong, DEFAULT_TO, defaultBody, defaultSubject, hm, infoRows, localPhone, positionKm, QR_KINDS, COPY_TO, ALL_SHOWN, SHOW_KINDS, signerTitleOf, type Facts, type LetterDoc, type QrKind } from '../../lib/letter'
+import { dateLong, DEFAULT_TO, defaultBody, defaultSubject, hm, infoDefaults, infoRows, infoText, INFO_KINDS, localPhone, positionKm, QR_KINDS, COPY_TO, ALL_SHOWN, signerTitleOf, type Facts, type LetterDoc, type QrKind } from '../../lib/letter'
 import type { Details, Invite } from '../../lib/meeting'
 import { profile } from '../../lib/session'
 
@@ -91,7 +91,7 @@ const signed = computed(() => letter.value?.status === 'signed')
 const facts = computed(() => (signed.value && letter.value?.facts ? letter.value.facts : liveFacts.value))
 
 // ---- The organiser's form.
-const form = reactive({ mode: 'per' as 'per' | 'one', qr: { att: true, map: false, online: false, docs: true, verify: true } as Record<QrKind, boolean>, signerUid: '', subject: '', to: DEFAULT_TO, body: '', phone: '', cite: '', note: '', closing: '', copyTo: COPY_TO, chair: '', show: { ...ALL_SHOWN } })
+const form = reactive({ mode: 'per' as 'per' | 'one', qr: { att: true, map: false, online: false, docs: true, verify: true } as Record<QrKind, boolean>, signerUid: '', subject: '', to: DEFAULT_TO, body: '', phone: '', cite: '', note: '', closing: '', copyTo: COPY_TO, chair: '', place: '', dress: '', online: '', agenda: '', show: { ...ALL_SHOWN } })
 let filled = false
 watch([letter, liveFacts, details], () => {
   if (filled || letter.value === undefined || !liveFacts.value) return
@@ -99,8 +99,8 @@ watch([letter, liveFacts, details], () => {
   const f = liveFacts.value
   const chair = [f.chairTitle, f.chairName].filter(Boolean).join(' ')
   Object.assign(form, l
-    ? { mode: l.mode, qr: { ...l.qr, docs: l.qr.docs ?? false }, signerUid: l.signerUid, subject: l.subject, to: l.to || DEFAULT_TO, body: l.body, phone: l.phone ?? '', cite: l.cite ?? '', note: l.note ?? '', closing: l.closing ?? '', chair: l.chair ?? '', copyTo: l.copyTo ?? '', show: { ...ALL_SHOWN, ...(l.show ?? {}) } }
-    : { subject: defaultSubject(f.title), body: defaultBody(f.title, '', details.value?.purpose ?? ''), chair, phone: localPhone(staffById.value.get(me.value)?.phone), qr: { att: true, map: !!f.mapUrl, online: /^https?:\/\//.test(f.link), docs: true, verify: true } })
+    ? { mode: l.mode, qr: { ...l.qr, docs: l.qr.docs ?? false }, signerUid: l.signerUid, subject: l.subject, to: l.to || DEFAULT_TO, body: l.body, note: l.note ?? '', closing: l.closing ?? '', chair: l.chair ?? '', copyTo: l.copyTo ?? '', ...infoText(l, f), cite: l.show?.cite === false ? '' : l.cite ?? '', show: { logo: l.show?.logo !== false, signDate: l.show?.signDate !== false } }
+    : { subject: defaultSubject(f.title), body: defaultBody(f.title, '', details.value?.purpose ?? ''), chair, ...infoDefaults(f, localPhone(staffById.value.get(me.value)?.phone)), qr: { att: true, map: !!f.mapUrl, online: /^https?:\/\//.test(f.link), docs: true, verify: true } })
   filled = true
 }, { immediate: true })
 // A new letter's contact phone is the organiser's own; the staff list may arrive after the form is filled.
@@ -172,10 +172,13 @@ const lunarLine = computed(() => (signDateOn.value ? lunarKm(letter.value?.signe
 /** Each line typed is its own paragraph, so every one starts a tab in. */
 const paras = (s: string | undefined) => (s ?? '').split('\n').map((x) => x.trim()).filter(Boolean)
 // Paper with the NIS letterhead already printed: the logo and names are left blank, keeping their space.
-const ROW_KINDS = SHOW_KINDS.filter((k) => k !== 'logo' && k !== 'signDate')
 const logoOn = computed(() => shown.value.show?.logo !== false)
-const citeOn = computed(() => !!shown.value.cite && shown.value.show?.cite !== false)
-const rows = computed(() => (facts.value ? infoRows(facts.value, shown.value.phone ?? '', shown.value.show ?? ALL_SHOWN) : []))
+const citeOn = computed(() => !!shown.value.cite && (shown.value.show as Partial<Record<string, boolean>> | undefined)?.cite !== false)
+/** Put the meeting's agenda, venue, dress and online back into their boxes (after the meeting changed). */
+function refill() {
+  if (liveFacts.value) Object.assign(form, { ...infoDefaults(liveFacts.value, form.phone) })
+}
+const rows = computed(() => (facts.value ? infoRows(facts.value.slots, isOrg.value ? form : infoText(shown.value, facts.value)) : []))
 
 // ---- Actions.
 const busy = ref('')
@@ -279,10 +282,6 @@ const print = () => window.print()
           </div>
           <p class="note">{{ t('mt.lt.modeNote.' + form.mode, { n: n(pages.length) }) }}</p>
           <label v-if="form.mode === 'one'" class="field">{{ t('mt.lt.to') }}<input v-model="form.to" class="input" type="text" maxlength="300" /></label>
-          <span class="lbl">{{ t('mt.lt.showOn') }}</span>
-          <div class="ticks">
-            <label v-for="k in ROW_KINDS" :key="k" class="check"><input v-model="form.show[k]" type="checkbox" /><span class="cl">{{ t('mt.lt.show.' + k) }}</span></label>
-          </div>
           <div class="ticks">
             <label class="check"><input type="checkbox" :checked="!form.show.logo" @change="form.show.logo = !($event.target as HTMLInputElement).checked" /><span><span class="cl">{{ t('mt.lt.noHead') }}</span><span class="note">{{ t('mt.lt.noHeadHint') }}</span></span></label>
             <label class="check"><input type="checkbox" :checked="!form.show.signDate" @change="form.show.signDate = !($event.target as HTMLInputElement).checked" /><span class="cl">{{ t('mt.lt.handDate') }}</span></label>
@@ -302,10 +301,13 @@ const print = () => window.print()
           <label class="field">{{ t('mt.lt.chair') }}<input v-model="form.chair" class="input" type="text" maxlength="300" :placeholder="t('mt.lt.chairPh')" /></label>
           <label class="field">{{ t('mt.lt.cite') }}<textarea v-model="form.cite" class="input" rows="2" maxlength="1000" :placeholder="t('mt.lt.citePh')" /></label>
           <label class="field">{{ t('mt.lt.body') }}<textarea v-model="form.body" class="input" rows="5" maxlength="3000" /></label>
+          <span class="lbl">{{ t('mt.lt.showOn') }}</span>
+          <p class="note">{{ t('mt.lt.rowsNote') }}</p>
+          <label v-for="k in INFO_KINDS" :key="k" class="field">{{ t('mt.lt.show.' + k) }}<textarea v-if="k === 'agenda'" v-model="form.agenda" class="input" rows="3" maxlength="1500" /><input v-else v-model="form[k]" class="input" :type="k === 'phone' ? 'tel' : 'text'" :maxlength="k === 'phone' ? 40 : k === 'online' ? 500 : 300" :placeholder="k === 'phone' ? '012 345 678' : ''" /></label>
+          <button type="button" class="btn btn-ghost self" @click="refill">{{ t('mt.lt.refill') }}</button>
           <label class="field">{{ t('mt.lt.note') }}<textarea v-model="form.note" class="input" rows="3" maxlength="600" :placeholder="t('mt.lt.notePh')" /></label>
           <label class="field">{{ t('mt.lt.closing') }}<textarea v-model="form.closing" class="input" rows="2" maxlength="300" :placeholder="t('mt.lt.closingPh')" /></label>
           <label class="field">{{ t('mt.lt.copyTo') }}<textarea v-model="form.copyTo" class="input" rows="3" maxlength="600" /></label>
-          <label class="field">{{ t('mt.lt.phone') }}<input v-model="form.phone" class="input" type="tel" maxlength="40" placeholder="012 345 678" /></label>
           <p v-if="signed" class="note">{{ t('mt.lt.editSigned') }}</p>
           <div class="acts">
             <button type="button" class="btn btn-ghost" :disabled="!!busy" @click="save(false)">{{ t('mt.lt.save') }}</button>
@@ -412,6 +414,7 @@ const print = () => window.print()
 .paper.lh { padding-top: 5.5cm; padding-bottom: 2cm; }
 .paper.lh .head { justify-content: flex-end; min-height: 0.8cm; }
 .dates { line-height: 1.6; }
+.self { align-self: flex-start; }
 .ttl { align-self: center; font-size: 17px; }
 .to, .body { margin: 0; text-align: justify; }
 /* The text of the letter starts each paragraph one tab in. */
