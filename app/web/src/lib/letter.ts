@@ -191,3 +191,9 @@ export function defaultBody(title: string, chair: string, purpose: string) {
 export const closing = (honour: string) => `សូម${honour || 'លោក លោកស្រី'} ទទួលនូវការគោរពដ៏ខ្ពង់ខ្ពស់អំពីខ្ញុំ។`
 /** The note at the bottom left of a new letter: who gets a copy. The organiser edits it, or empties it to leave it off. */
 export const COPY_TO = 'ចម្លងជូន៖\n- ដូចខាងលើ\n- ឯកសារ-កាលប្បវត្តិ'
+
+/** One page of the letter: a recipient, the shared letter, or a blank sample. */
+export interface LetterPage { key: string; short: string; to: string; honour: string; code: string | null; guest: boolean }
+export const SAMPLE_PAGE: LetterPage = { key: 'sample', short: '…', to: '……………………………………', honour: '', code: null, guest: false }
+/** With nobody to write to yet (no invitees, no guests) the preview shows the sample, so there is always a page. */
+export const orSample = (pages: LetterPage[]): LetterPage[] => (pages.length ? pages : [SAMPLE_PAGE])

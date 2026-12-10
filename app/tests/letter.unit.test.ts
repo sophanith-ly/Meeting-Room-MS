@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { fromJdn, khmerNewYear, pisakhBochea } from '../web/src/lib/lunar'
-import { closing, dateLine, handDate, dateLong, DEFAULT_DRESS, defaultBody, infoDefaults, infoRows, infoText, localPhone, startTime, whenLine } from '../web/src/lib/letter'
+import { closing, dateLine, handDate, dateLong, DEFAULT_DRESS, defaultBody, infoDefaults, infoRows, infoText, localPhone, orSample, SAMPLE_PAGE, startTime, whenLine } from '../web/src/lib/letter'
 
 const NL = String.fromCharCode(10)
 
@@ -66,5 +66,11 @@ describe('letter wording', () => {
   it('builds the opening and closing', () => {
     expect(defaultBody('កិច្ចប្រជុំប្រចាំសប្តាហ៍', 'ឯកឧត្តម វិចិត្រ', 'ពិនិត្យតួលេខ។')).toBe('វិទ្យាស្ថានជាតិស្ថិតិ នឹងរៀបចំកិច្ចប្រជុំប្រចាំសប្តាហ៍ ក្រោមអធិបតីភាព ឯកឧត្តម វិចិត្រ ដើម្បីពិនិត្យតួលេខ។')
     expect(closing('ឯកឧត្តម')).toBe('សូមឯកឧត្តម ទទួលនូវការគោរពដ៏ខ្ពង់ខ្ពស់អំពីខ្ញុំ។')
+  })
+  it('always has a page to show: with nobody invited yet, the sample letter', () => {
+    expect(orSample([])).toEqual([SAMPLE_PAGE])
+    expect(SAMPLE_PAGE).toMatchObject({ key: 'sample', to: '……………………………………', code: null })
+    const one = { key: 'u1', short: 'ក', to: 'លោក ក', honour: 'លោក', code: 'C1', guest: false }
+    expect(orSample([one])).toEqual([one])
   })
 })

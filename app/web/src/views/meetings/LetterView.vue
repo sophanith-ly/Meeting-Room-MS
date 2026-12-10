@@ -14,7 +14,7 @@ import { call, dayLabel, dayOf, hmOf, type Booking, type CallError } from '../..
 import { db } from '../../lib/firebase'
 import { num } from '../../lib/holidays'
 import LetterHead from './LetterHead.vue'
-import { dateLong, handDate, DEFAULT_TO, defaultBody, defaultSubject, hm, infoDefaults, infoRows, infoText, INFO_KINDS, localPhone, positionKm, QR_KINDS, COPY_TO, ALL_SHOWN, signerTitleOf, type Facts, type LetterDoc, type QrKind } from '../../lib/letter'
+import { dateLong, handDate, DEFAULT_TO, defaultBody, defaultSubject, hm, infoDefaults, infoRows, infoText, INFO_KINDS, localPhone, positionKm, QR_KINDS, COPY_TO, ALL_SHOWN, orSample, SAMPLE_PAGE, signerTitleOf, type Facts, type LetterDoc, type LetterPage as Page, type QrKind } from '../../lib/letter'
 import type { Details, Invite } from '../../lib/meeting'
 import { profile } from '../../lib/session'
 
@@ -116,7 +116,6 @@ const canQr = (k: QrKind) => (k === 'att' ? shown.value.mode === 'per' : k === '
 const qrOffHint = (k: QrKind) => t('mt.lt.qrHint.' + (k === 'att' ? 'attOff' : k === 'map' ? 'mapOff' : 'onlineOff'))
 
 // ---- Recipients: everyone invited (and guests) for the organiser; yourself for an invitee; a sample for the signer.
-interface Page { key: string; short: string; to: string; honour: string; code: string | null; guest: boolean }
 const pages = computed<Page[]>(() => {
   if (shown.value.mode === 'one') return [{ key: 'one', short: t('mt.lt.modes.one'), to: shown.value.to, honour: 'ឯកឧត្តម លោកជំទាវ លោក លោកស្រី', code: null, guest: false }]
   const staffPage = (i: Invite): Page => {
@@ -126,10 +125,10 @@ const pages = computed<Page[]>(() => {
   if (isOrg.value) {
     const people = invites.value.filter((i) => !i.cancelled && i.reply !== 'del').map(staffPage)
     const guests = (details.value?.guests ?? []).map((g, gi) => ({ key: 'g' + gi, short: `${g.name} (${t('mt.lt.guest')})`, to: [g.name, g.org].filter(Boolean).join(', '), honour: '', code: null, guest: true }))
-    return [...people, ...guests]
+    return orSample([...people, ...guests])
   }
   if (mine.value && mine.value.reply !== 'del' && !mine.value.cancelled) return [staffPage(mine.value)]
-  return [{ key: 'sample', short: '…', to: '……………………………………', honour: '', code: null, guest: false }]
+  return [SAMPLE_PAGE]
 })
 const sel = ref('')
 const page = computed(() => pages.value.find((p) => p.key === sel.value) ?? pages.value[0])
@@ -297,7 +296,7 @@ const print = async () => {
             <button v-for="p in pages" :key="p.key" type="button" class="pill" :aria-pressed="page.key === p.key" @click="sel = p.key">{{ p.short }}</button>
           </div>
         </div>
-        <p v-if="page.key === 'sample'" class="note">{{ t('mt.lt.sample') }}</p>
+        <p v-if="page.key === 'sample'" class="note">{{ t(isOrg ? 'mt.lt.noOne' : 'mt.lt.sample') }}</p>
         <!-- Screen preview: the page chosen above. -->
         <article class="paper" :aria-label="t('mt.lt.h')">
           <LetterHead v-if="logoOn" :ref-line="refLine" />
@@ -334,7 +333,7 @@ const print = async () => {
           <div class="seg" role="group" :aria-label="t('mt.lt.mode')">
             <button v-for="m in (['per', 'one'] as const)" :key="m" type="button" :aria-pressed="form.mode === m" @click="form.mode = m">{{ t('mt.lt.modes.' + m) }}</button>
           </div>
-          <p class="note">{{ t('mt.lt.modeNote.' + form.mode, { n: n(pages.length) }) }}</p>
+          <p class="note">{{ t('mt.lt.modeNote.' + form.mode, { n: n(page.key === 'sample' ? 0 : pages.length) }) }}</p>
           <label v-if="form.mode === 'one'" class="field">{{ t('mt.lt.to') }}<textarea v-model="form.to" class="input" rows="4" maxlength="3000" :placeholder="t('mt.lt.toPh')" /></label>
           <div class="ticks">
             <label class="check"><input v-model="form.show.logo" type="checkbox" /><span><span class="cl">{{ t('mt.lt.noHead') }}</span><span class="note">{{ t('mt.lt.noHeadHint') }}</span></span></label>
