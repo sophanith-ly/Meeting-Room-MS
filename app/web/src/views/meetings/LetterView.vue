@@ -9,10 +9,11 @@ import { computed, onUnmounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { qrText } from '../../lib/attendance'
+import { lunarKm } from '../../lib/lunar'
 import { call, dayLabel, dayOf, hmOf, type Booking, type CallError } from '../../lib/booking'
 import { db } from '../../lib/firebase'
 import { num } from '../../lib/holidays'
-import { closing, dateLong, DEFAULT_TO, defaultBody, defaultSubject, hm, infoRows, positionKm, signerTitleOf, weekday, type Facts, type LetterDoc, type QrKind } from '../../lib/letter'
+import { closing, dateLong, DEFAULT_TO, defaultBody, defaultSubject, hm, infoRows, positionKm, signerTitleOf, type Facts, type LetterDoc, type QrKind } from '../../lib/letter'
 import type { Details, Invite } from '../../lib/meeting'
 import { profile } from '../../lib/session'
 
@@ -158,7 +159,8 @@ const signerTitle = computed(() => {
 const signerName = computed(() => (signed.value ? letter.value!.signerName : staffById.value.get(shown.value.signerUid)?.name ?? ''))
 const sigText = computed(() => (signed.value ? `ចុះហត្ថលេខាតាមប្រព័ន្ធ · ${dateLong(letter.value!.signedAt!, false).replace('ថ្ងៃទី', '')} ${hm(letter.value!.signedAt!)}` : 'រង់ចាំហត្ថលេខា'))
 const placeDate = computed(() => `រាជធានីភ្នំពេញ ${dateLong(letter.value?.signedAt ?? Date.now(), false)}`)
-const lunarLine = computed(() => `ថ្ងៃ${weekday(letter.value?.signedAt ?? Date.now())} .......... ខែ.......... ឆ្នាំ.......... ព.ស. ..........`)
+// The Khmer lunar date of the day it is signed (today until then), issue #4.
+const lunarLine = computed(() => lunarKm(letter.value?.signedAt ?? Date.now()))
 const rows = computed(() => (facts.value ? infoRows(facts.value) : []))
 
 // ---- Actions.
@@ -374,7 +376,6 @@ const print = () => window.print()
 .qf img { width: 96px; height: 96px; image-rendering: pixelated; }
 .qf span { color: #3B434D; }
 .sig { flex: 0 0 340px; display: flex; flex-direction: column; align-items: center; text-align: center; }
-.lunar { background: #FFF6D6; padding: 0 4px; }
 .sigbox { margin: 10px 0; padding: 6px 12px; border: 1.5px dashed #8A939E; border-radius: 8px; font-size: 12.5px; color: #5B6470; }
 .sigbox.ok { border-color: #3E7B27; color: #2F5E1D; }
 .print-all { display: none; }
@@ -395,6 +396,5 @@ const print = () => window.print()
   #app { display: none !important; }
   .print-all { display: block !important; width: 210mm; }
   .print-all .paper { width: 210mm; max-width: none; min-height: 297mm; box-shadow: none; break-after: page; }
-  .print-all .lunar { background: none; }
 }
 </style>
