@@ -21,6 +21,7 @@ export interface LetterDoc {
   cite?: string
   note?: string
   closing?: string
+  chair?: string
   copyTo?: string
   show?: Partial<Record<ShowKind, boolean>>
   status: 'draft' | 'waiting' | 'signed'
@@ -135,7 +136,8 @@ export const positionKm = (rank: string, deptName: string) =>
 export const signerTitleOf = (rank: string, deptName: string) =>
   rank === 'dg' ? ['នាយកវិទ្យាស្ថានជាតិស្ថិតិ'] : ['ជ.នាយកវិទ្យាស្ថានជាតិស្ថិតិ', [rankKm(rank), rank === 'ddg' ? '' : deptName].filter(Boolean).join(' ')].filter(Boolean)
 export const DEFAULT_TO = 'ឯកឧត្តម លោកជំទាវ លោក លោកស្រី ប្រធាន និងអនុប្រធាននាយកដ្ឋាន'
-export const defaultSubject = (title: string) => `សូមអញ្ជើញចូលរួម${title}`
+/** What the letter invites to (after "ដើម្បីចូលរួម៖"): the meeting title. */
+export const defaultSubject = (title: string) => title
 export function defaultBody(title: string, chair: string, purpose: string) {
   return `វិទ្យាស្ថានជាតិស្ថិតិ នឹងរៀបចំ${title}${chair ? ` ក្រោមអធិបតីភាព ${chair}` : ''}${purpose ? ` ដើម្បី${purpose.replace(/[។.]+$/, '')}` : ''}។`
 }

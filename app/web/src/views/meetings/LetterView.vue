@@ -13,7 +13,7 @@ import { lunarKm } from '../../lib/lunar'
 import { call, dayLabel, dayOf, hmOf, type Booking, type CallError } from '../../lib/booking'
 import { db } from '../../lib/firebase'
 import { num } from '../../lib/holidays'
-import { closing, dateLong, DEFAULT_TO, defaultBody, defaultSubject, hm, infoRows, localPhone, positionKm, QR_KINDS, COPY_TO, ALL_SHOWN, SHOW_KINDS, signerTitleOf, type Facts, type LetterDoc, type QrKind } from '../../lib/letter'
+import { dateLong, DEFAULT_TO, defaultBody, defaultSubject, hm, infoRows, localPhone, positionKm, QR_KINDS, COPY_TO, ALL_SHOWN, SHOW_KINDS, signerTitleOf, type Facts, type LetterDoc, type QrKind } from '../../lib/letter'
 import type { Details, Invite } from '../../lib/meeting'
 import { profile } from '../../lib/session'
 
@@ -91,7 +91,7 @@ const signed = computed(() => letter.value?.status === 'signed')
 const facts = computed(() => (signed.value && letter.value?.facts ? letter.value.facts : liveFacts.value))
 
 // ---- The organiser's form.
-const form = reactive({ mode: 'per' as 'per' | 'one', qr: { att: true, map: false, online: false, docs: true, verify: true } as Record<QrKind, boolean>, signerUid: '', subject: '', to: DEFAULT_TO, body: '', phone: '', cite: '', note: '', closing: '', copyTo: COPY_TO, show: { ...ALL_SHOWN } })
+const form = reactive({ mode: 'per' as 'per' | 'one', qr: { att: true, map: false, online: false, docs: true, verify: true } as Record<QrKind, boolean>, signerUid: '', subject: '', to: DEFAULT_TO, body: '', phone: '', cite: '', note: '', closing: '', copyTo: COPY_TO, chair: '', show: { ...ALL_SHOWN } })
 let filled = false
 watch([letter, liveFacts, details], () => {
   if (filled || letter.value === undefined || !liveFacts.value) return
@@ -99,8 +99,8 @@ watch([letter, liveFacts, details], () => {
   const f = liveFacts.value
   const chair = [f.chairTitle, f.chairName].filter(Boolean).join(' ')
   Object.assign(form, l
-    ? { mode: l.mode, qr: { ...l.qr, docs: l.qr.docs ?? false }, signerUid: l.signerUid, subject: l.subject, to: l.to || DEFAULT_TO, body: l.body, phone: l.phone ?? '', cite: l.cite ?? '', note: l.note ?? '', closing: l.closing ?? '', copyTo: l.copyTo ?? '', show: { ...ALL_SHOWN, ...(l.show ?? {}) } }
-    : { subject: defaultSubject(f.title), body: defaultBody(f.title, chair, details.value?.purpose ?? ''), phone: localPhone(staffById.value.get(me.value)?.phone), qr: { att: true, map: !!f.mapUrl, online: /^https?:\/\//.test(f.link), docs: true, verify: true } })
+    ? { mode: l.mode, qr: { ...l.qr, docs: l.qr.docs ?? false }, signerUid: l.signerUid, subject: l.subject, to: l.to || DEFAULT_TO, body: l.body, phone: l.phone ?? '', cite: l.cite ?? '', note: l.note ?? '', closing: l.closing ?? '', chair: l.chair ?? '', copyTo: l.copyTo ?? '', show: { ...ALL_SHOWN, ...(l.show ?? {}) } }
+    : { subject: defaultSubject(f.title), body: defaultBody(f.title, '', details.value?.purpose ?? ''), chair, phone: localPhone(staffById.value.get(me.value)?.phone), qr: { att: true, map: !!f.mapUrl, online: /^https?:\/\//.test(f.link), docs: true, verify: true } })
   filled = true
 }, { immediate: true })
 // A new letter's contact phone is the organiser's own; the staff list may arrive after the form is filled.
@@ -250,12 +250,13 @@ const print = () => window.print()
           </div>
           <div class="ttl moul">លិខិតអញ្ជើញ</div>
           <p class="to"><strong>សូមអញ្ជើញ</strong> {{ page.to }}</p>
-          <div class="subj"><strong>កម្មវត្ថុ៖</strong><span>{{ shown.subject }}</span></div>
+          <div class="subj"><strong>ដើម្បីចូលរួម៖</strong><span>{{ shown.subject }}</span></div>
+          <div v-if="shown.chair" class="subj"><strong>ក្រោមអធិបតីភាព៖</strong><span>{{ shown.chair }}</span></div>
           <div v-if="citeOn" class="subj"><strong>យោង៖</strong><span class="iv">{{ shown.cite }}</span></div>
           <p v-for="(x, xi) in paras(shown.body)" :key="'b' + xi" class="body">{{ x }}</p>
           <div class="info"><div v-for="r in rows" :key="r.k" class="ir"><span class="ik">{{ r.k }}</span><span class="iv">{{ r.v }}</span></div></div>
           <p v-for="(x, xi) in paras(shown.note)" :key="'n' + xi" class="body">{{ x }}</p>
-          <p class="body iv">{{ shown.closing || closing(page.honour) }}</p>
+          <p v-if="shown.closing" class="body iv">{{ shown.closing }}</p>
           <div class="foot">
             <div class="sig">
               <span v-for="(x, xi) in signerTitle" :key="xi" class="moul sm">{{ x }}</span>
@@ -298,6 +299,7 @@ const print = () => window.print()
             </select>
           </label>
           <label class="field">{{ t('mt.lt.subject') }}<input v-model="form.subject" class="input" type="text" maxlength="300" /></label>
+          <label class="field">{{ t('mt.lt.chair') }}<input v-model="form.chair" class="input" type="text" maxlength="300" :placeholder="t('mt.lt.chairPh')" /></label>
           <label class="field">{{ t('mt.lt.cite') }}<textarea v-model="form.cite" class="input" rows="2" maxlength="1000" :placeholder="t('mt.lt.citePh')" /></label>
           <label class="field">{{ t('mt.lt.body') }}<textarea v-model="form.body" class="input" rows="5" maxlength="3000" /></label>
           <label class="field">{{ t('mt.lt.note') }}<textarea v-model="form.note" class="input" rows="3" maxlength="600" :placeholder="t('mt.lt.notePh')" /></label>
@@ -343,12 +345,13 @@ const print = () => window.print()
         </div>
         <div class="ttl moul">លិខិតអញ្ជើញ</div>
         <p class="to"><strong>សូមអញ្ជើញ</strong> {{ p.to }}</p>
-        <div class="subj"><strong>កម្មវត្ថុ៖</strong><span>{{ shown.subject }}</span></div>
+        <div class="subj"><strong>ដើម្បីចូលរួម៖</strong><span>{{ shown.subject }}</span></div>
+          <div v-if="shown.chair" class="subj"><strong>ក្រោមអធិបតីភាព៖</strong><span>{{ shown.chair }}</span></div>
           <div v-if="citeOn" class="subj"><strong>យោង៖</strong><span class="iv">{{ shown.cite }}</span></div>
         <p v-for="(x, xi) in paras(shown.body)" :key="'b' + xi" class="body">{{ x }}</p>
         <div class="info"><div v-for="r in rows" :key="r.k" class="ir"><span class="ik">{{ r.k }}</span><span class="iv">{{ r.v }}</span></div></div>
         <p v-for="(x, xi) in paras(shown.note)" :key="'n' + xi" class="body">{{ x }}</p>
-        <p class="body iv">{{ shown.closing || closing(p.honour) }}</p>
+        <p v-if="shown.closing" class="body iv">{{ shown.closing }}</p>
         <div class="foot">
           <div class="sig">
             <span v-for="(x, xi) in signerTitle" :key="xi" class="moul sm">{{ x }}</span>
@@ -411,7 +414,7 @@ const print = () => window.print()
 .to, .body { margin: 0; text-align: justify; }
 /* The text of the letter starts each paragraph one tab in. */
 /* The text starts where the subject and reference text start (after their labels). */
-.paper { --lead: 6.2em; }
+.paper { --lead: 8.6em; }
 .body { text-indent: var(--lead); }
 .subj { display: flex; gap: 0; }
 .subj strong { flex: none; width: var(--lead); }

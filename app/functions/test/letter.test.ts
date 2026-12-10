@@ -35,6 +35,8 @@ describe('cleanLetter', () => {
     expect(cleanLetter({ cite: ' លិខិតលេខ ០១២ ' }).cite).toBe('លិខិតលេខ ០១២')
     expect(cleanLetter({ cite: 'ក\nខ', note: ' ចំណាំ ' })).toMatchObject({ cite: 'ក\nខ', note: 'ចំណាំ' })
     expect(cleanLetter({ closing: ' សូម…\nខ្ញុំ។ ', copyTo: 'ចម្លងជូន៖\n- ឯកសារ' })).toMatchObject({ closing: 'សូម…\nខ្ញុំ។', copyTo: 'ចម្លងជូន៖\n- ឯកសារ' })
+    expect(cleanLetter({ chair: ' ឯកឧត្តម វិចិត្រ ' }).chair).toBe('ឯកឧត្តម វិចិត្រ')
+    expect(cleanLetter({}).chair).toBe('')
     expect(cleanLetter({}).show).toEqual({ logo: true, signDate: true, cite: true, place: true, dress: true, phone: true, online: true, agenda: true })
     expect(cleanLetter({ show: { dress: false, agenda: 0 } }).show).toMatchObject({ dress: false, agenda: true })
   })
