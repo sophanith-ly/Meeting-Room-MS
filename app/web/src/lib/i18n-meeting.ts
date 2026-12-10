@@ -28,6 +28,8 @@ export const mtKm = {
   rp: {
     open: 'របាយការណ៍លទ្ធផល', h: 'របាយការណ៍លទ្ធផលកិច្ចប្រជុំ', reset: 'ចាប់ផ្តើមពីកំណត់ហេតុវិញ', resetAsk: 'លុបការកែប្រែទាំងអស់លើរបាយការណ៍នេះ ហើយយកពីកំណត់ហេតុវិញ?',
     hint: 'យកពីកំណត់ហេតុដែលបានអនុម័ត។ កែបានគ្រប់ផ្នែក៖ មួយបន្ទាត់ជាមួយចំណុច។ ការកែរក្សាទុកលើឧបករណ៍នេះប៉ុណ្ណោះ។',
+    hintSecret: 'យកពីកំណត់ហេតុដែលបានអនុម័ត។ កែបានគ្រប់ផ្នែក៖ មួយបន្ទាត់ជាមួយចំណុច។ កិច្ចប្រជុំនេះសម្ងាត់ ដូច្នេះការកែមិនរក្សាទុកលើឧបករណ៍ទេ៖ សូមបោះពុម្ព ឬទាញយក Word មុនចាកចេញពីទំព័រ។',
+    leaveAsk: 'ការកែលើរបាយការណ៍សម្ងាត់នេះមិនរក្សាទុកទេ ហើយនឹងបាត់។ ចាកចេញ?',
     to: 'សូមគោរពជូន', no: 'លេខលិខិត', subject: 'កម្មវត្ថុ', intro: 'សេចក្តីផ្តើម', agenda: 'របៀបវារៈ', purpose: 'គោលបំណង', talks: 'ការធ្វើបទបង្ហាញ', results: 'លទ្ធផលនៃកិច្ចប្រជុំ', closing: 'ម៉ោងបញ្ចប់',
     sigs: 'ហត្ថលេខា', authorTitle: 'តួនាទីអ្នកធ្វើរបាយការណ៍', author: 'ឈ្មោះអ្នកធ្វើរបាយការណ៍', reviewer: 'អ្នកពិនិត្យទី {n}', head: 'ឃ្លាខាងលើ', title: 'មុខតំណែង', name: 'ឈ្មោះ', add: 'បន្ថែមអ្នកពិនិត្យ', remove: 'ដកចេញ',
   },
@@ -197,6 +199,8 @@ export const mtEn: typeof mtKm = {
   rp: {
     open: 'Results report', h: 'Meeting results report', reset: 'Start again from the minutes', resetAsk: 'Discard every edit to this report and take it from the minutes again?',
     hint: 'Taken from the approved minutes. Every part can be edited: one line per point. Edits are kept on this device only.',
+    hintSecret: 'Taken from the approved minutes. Every part can be edited: one line per point. This meeting is confidential, so edits are not kept on this device: print or download Word before leaving the page.',
+    leaveAsk: 'Edits to this confidential report are not kept and will be lost. Leave?',
     to: 'Addressed to', no: 'Reference number', subject: 'Subject', intro: 'Opening', agenda: 'Agenda', purpose: 'Purpose', talks: 'Presentations', results: 'Results of the meeting', closing: 'Closing time',
     sigs: 'Signatures', authorTitle: 'Author title', author: 'Author name', reviewer: 'Reviewer {n}', head: 'Lines above', title: 'Position', name: 'Name', add: 'Add a reviewer', remove: 'Remove',
   },
