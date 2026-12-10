@@ -13,7 +13,7 @@ import { lunarKm } from '../../lib/lunar'
 import { call, dayLabel, dayOf, hmOf, type Booking, type CallError } from '../../lib/booking'
 import { db } from '../../lib/firebase'
 import { num } from '../../lib/holidays'
-import { closing, dateLong, DEFAULT_TO, defaultBody, defaultSubject, hm, infoRows, localPhone, positionKm, QR_KINDS, ALL_SHOWN, SHOW_KINDS, signerTitleOf, type Facts, type LetterDoc, type QrKind } from '../../lib/letter'
+import { closing, dateLong, DEFAULT_TO, defaultBody, defaultSubject, hm, infoRows, localPhone, positionKm, QR_KINDS, COPY_TO, ALL_SHOWN, SHOW_KINDS, signerTitleOf, type Facts, type LetterDoc, type QrKind } from '../../lib/letter'
 import type { Details, Invite } from '../../lib/meeting'
 import { profile } from '../../lib/session'
 
@@ -91,7 +91,7 @@ const signed = computed(() => letter.value?.status === 'signed')
 const facts = computed(() => (signed.value && letter.value?.facts ? letter.value.facts : liveFacts.value))
 
 // ---- The organiser's form.
-const form = reactive({ mode: 'per' as 'per' | 'one', qr: { att: true, map: false, online: false, docs: true, verify: true } as Record<QrKind, boolean>, signerUid: '', subject: '', to: DEFAULT_TO, body: '', phone: '', cite: '', note: '', show: { ...ALL_SHOWN } })
+const form = reactive({ mode: 'per' as 'per' | 'one', qr: { att: true, map: false, online: false, docs: true, verify: true } as Record<QrKind, boolean>, signerUid: '', subject: '', to: DEFAULT_TO, body: '', phone: '', cite: '', note: '', closing: '', copyTo: COPY_TO, show: { ...ALL_SHOWN } })
 let filled = false
 watch([letter, liveFacts, details], () => {
   if (filled || letter.value === undefined || !liveFacts.value) return
@@ -99,7 +99,7 @@ watch([letter, liveFacts, details], () => {
   const f = liveFacts.value
   const chair = [f.chairTitle, f.chairName].filter(Boolean).join(' ')
   Object.assign(form, l
-    ? { mode: l.mode, qr: { ...l.qr, docs: l.qr.docs ?? false }, signerUid: l.signerUid, subject: l.subject, to: l.to || DEFAULT_TO, body: l.body, phone: l.phone ?? '', cite: l.cite ?? '', note: l.note ?? '', show: { ...ALL_SHOWN, ...(l.show ?? {}) } }
+    ? { mode: l.mode, qr: { ...l.qr, docs: l.qr.docs ?? false }, signerUid: l.signerUid, subject: l.subject, to: l.to || DEFAULT_TO, body: l.body, phone: l.phone ?? '', cite: l.cite ?? '', note: l.note ?? '', closing: l.closing ?? '', copyTo: l.copyTo ?? '', show: { ...ALL_SHOWN, ...(l.show ?? {}) } }
     : { subject: defaultSubject(f.title), body: defaultBody(f.title, chair, details.value?.purpose ?? ''), phone: localPhone(staffById.value.get(me.value)?.phone), qr: { att: true, map: !!f.mapUrl, online: /^https?:\/\//.test(f.link), docs: true, verify: true } })
   filled = true
 }, { immediate: true })
@@ -247,9 +247,8 @@ const print = () => window.print()
           <p v-for="(x, xi) in paras(shown.body)" :key="'b' + xi" class="body">{{ x }}</p>
           <div class="info"><div v-for="r in rows" :key="r.k" class="ir"><span class="ik">{{ r.k }}</span><span class="iv">{{ r.v }}</span></div></div>
           <p v-for="(x, xi) in paras(shown.note)" :key="'n' + xi" class="body">{{ x }}</p>
-          <p class="body">{{ closing(page.honour) }}</p>
+          <p class="body iv">{{ shown.closing || closing(page.honour) }}</p>
           <div class="foot">
-            <div class="qrs"><figure v-for="q in qrsFor(page)" :key="q.label" class="qf"><img v-if="q.src" :src="q.src" :alt="q.label" width="96" height="96" /><figcaption>{{ q.label }}<br /><span>{{ q.cap }}</span></figcaption></figure></div>
             <div class="sig">
               <span class="lunar">{{ lunarLine }}</span>
               <span>{{ placeDate }}</span>
@@ -258,6 +257,9 @@ const print = () => window.print()
               <strong>{{ signerName }}</strong>
             </div>
           </div>
+          <!-- Every QR under the signature, on the left; then the copy-to note at the very bottom left. -->
+          <div v-if="qrsFor(page).length" class="qrs"><figure v-for="q in qrsFor(page)" :key="q.label" class="qf"><img v-if="q.src" :src="q.src" :alt="q.label" width="96" height="96" /><figcaption>{{ q.label }}<br /><span>{{ q.cap }}</span></figcaption></figure></div>
+          <div v-if="shown.copyTo" class="cc iv">{{ shown.copyTo }}</div>
         </article>
       </div>
 
@@ -289,6 +291,8 @@ const print = () => window.print()
           <label class="field">{{ t('mt.lt.cite') }}<textarea v-model="form.cite" class="input" rows="2" maxlength="1000" :placeholder="t('mt.lt.citePh')" /></label>
           <label class="field">{{ t('mt.lt.body') }}<textarea v-model="form.body" class="input" rows="5" maxlength="3000" /></label>
           <label class="field">{{ t('mt.lt.note') }}<textarea v-model="form.note" class="input" rows="3" maxlength="600" :placeholder="t('mt.lt.notePh')" /></label>
+          <label class="field">{{ t('mt.lt.closing') }}<textarea v-model="form.closing" class="input" rows="2" maxlength="300" :placeholder="t('mt.lt.closingPh')" /></label>
+          <label class="field">{{ t('mt.lt.copyTo') }}<textarea v-model="form.copyTo" class="input" rows="3" maxlength="600" /></label>
           <label class="field">{{ t('mt.lt.phone') }}<input v-model="form.phone" class="input" type="tel" maxlength="40" placeholder="012 345 678" /></label>
           <p v-if="signed" class="note">{{ t('mt.lt.editSigned') }}</p>
           <div class="acts">
@@ -330,9 +334,8 @@ const print = () => window.print()
         <p v-for="(x, xi) in paras(shown.body)" :key="'b' + xi" class="body">{{ x }}</p>
         <div class="info"><div v-for="r in rows" :key="r.k" class="ir"><span class="ik">{{ r.k }}</span><span class="iv">{{ r.v }}</span></div></div>
         <p v-for="(x, xi) in paras(shown.note)" :key="'n' + xi" class="body">{{ x }}</p>
-        <p class="body">{{ closing(p.honour) }}</p>
+        <p class="body iv">{{ shown.closing || closing(p.honour) }}</p>
         <div class="foot">
-          <div class="qrs"><figure v-for="q in qrsFor(p)" :key="q.label" class="qf"><img v-if="q.src" :src="q.src" alt="" width="96" height="96" /><figcaption>{{ q.label }}<br /><span>{{ q.cap }}</span></figcaption></figure></div>
           <div class="sig">
             <span class="lunar">{{ lunarLine }}</span>
             <span>{{ placeDate }}</span>
@@ -341,6 +344,9 @@ const print = () => window.print()
             <strong>{{ signerName }}</strong>
           </div>
         </div>
+        <!-- Every QR under the signature, on the left; then the copy-to note at the very bottom left. -->
+        <div v-if="qrsFor(p).length" class="qrs"><figure v-for="q in qrsFor(p)" :key="q.label" class="qf"><img v-if="q.src" :src="q.src" alt="" width="96" height="96" /><figcaption>{{ q.label }}<br /><span>{{ q.cap }}</span></figcaption></figure></div>
+        <div v-if="shown.copyTo" class="cc iv">{{ shown.copyTo }}</div>
       </article>
     </div>
     </Teleport>
@@ -385,15 +391,19 @@ const print = () => window.print()
 .ttl { align-self: center; font-size: 17px; }
 .to, .body { margin: 0; text-align: justify; }
 /* The text of the letter starts each paragraph one tab in. */
-.body { text-indent: 2.5em; }
-.subj { display: flex; gap: 8px; }
+/* The text starts where the subject and reference text start (after their labels). */
+.paper { --lead: 6.2em; }
+.body { text-indent: var(--lead); }
+.subj { display: flex; gap: 0; }
+.subj strong { flex: none; width: var(--lead); }
 .subj span { flex: 1; }
 .info { display: flex; flex-direction: column; padding-left: 28px; }
 .ir { display: flex; gap: 8px; }
 .ik { flex: none; width: 150px; font-weight: 600; }
 .iv { white-space: pre-line; }
 .ticks { display: flex; flex-wrap: wrap; gap: 4px 16px; }
-.foot { display: flex; justify-content: space-between; gap: 16px; margin-top: 8px; }
+.foot { display: flex; justify-content: flex-end; margin-top: 8px; }
+.cc { margin-top: auto; padding-top: 16px; font-size: 12.5px; line-height: 1.7; }
 .qrs { display: flex; flex-wrap: wrap; gap: 10px; align-content: flex-start; }
 .qf { margin: 0; display: flex; flex-direction: column; align-items: center; width: 104px; font-size: 11px; line-height: 1.5; text-align: center; }
 .qf img { width: 96px; height: 96px; image-rendering: pixelated; }

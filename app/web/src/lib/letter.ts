@@ -20,6 +20,8 @@ export interface LetterDoc {
   phone?: string
   cite?: string
   note?: string
+  closing?: string
+  copyTo?: string
   show?: Partial<Record<ShowKind, boolean>>
   status: 'draft' | 'waiting' | 'signed'
   number: number | null
@@ -139,3 +141,5 @@ export function defaultBody(title: string, chair: string, purpose: string) {
 }
 /** How the letter closes: "សូមលោក ទទួលនូវការគោរពដ៏ខ្ពង់ខ្ពស់អំពីខ្ញុំ។" */
 export const closing = (honour: string) => `សូម${honour || 'លោក លោកស្រី'} ទទួលនូវការគោរពដ៏ខ្ពង់ខ្ពស់អំពីខ្ញុំ។`
+/** The note at the bottom left of a new letter: who gets a copy. The organiser edits it, or empties it to leave it off. */
+export const COPY_TO = 'ចម្លងជូន៖\n- ដូចខាងលើ\n- ឯកសារ-កាលប្បវត្តិ'
