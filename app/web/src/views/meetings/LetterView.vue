@@ -13,7 +13,7 @@ import { lunarKm } from '../../lib/lunar'
 import { call, dayLabel, dayOf, hmOf, type Booking, type CallError } from '../../lib/booking'
 import { db } from '../../lib/firebase'
 import { num } from '../../lib/holidays'
-import { closing, dateLong, DEFAULT_TO, defaultBody, defaultSubject, hm, infoRows, localPhone, positionKm, QR_KINDS, signerTitleOf, type Facts, type LetterDoc, type QrKind } from '../../lib/letter'
+import { closing, dateLong, DEFAULT_TO, defaultBody, defaultSubject, hm, infoRows, localPhone, positionKm, QR_KINDS, ALL_SHOWN, SHOW_KINDS, signerTitleOf, type Facts, type LetterDoc, type QrKind } from '../../lib/letter'
 import type { Details, Invite } from '../../lib/meeting'
 import { profile } from '../../lib/session'
 
@@ -84,13 +84,14 @@ const liveFacts = computed<Facts | null>(() => {
   return {
     title: d?.title ?? b.title ?? '', slots: b.slots, roomName: b.roomName ?? null, roomFloor: room.value?.floor ?? null, mapUrl: room.value?.mapUrl || null,
     platform: d?.platform ?? '', link: d?.link ?? '', address: d?.address ?? '', dress: d?.dress ?? '', chairName: b.chairName ?? null, chairTitle: chair?.title ?? null,
+    agenda: (d?.agenda ?? []).map((a) => a.topic.trim()).filter(Boolean),
   }
 })
 const signed = computed(() => letter.value?.status === 'signed')
 const facts = computed(() => (signed.value && letter.value?.facts ? letter.value.facts : liveFacts.value))
 
 // ---- The organiser's form.
-const form = reactive({ mode: 'per' as 'per' | 'one', qr: { att: true, map: false, online: false, docs: true, verify: true } as Record<QrKind, boolean>, signerUid: '', subject: '', to: DEFAULT_TO, body: '', phone: '' })
+const form = reactive({ mode: 'per' as 'per' | 'one', qr: { att: true, map: false, online: false, docs: true, verify: true } as Record<QrKind, boolean>, signerUid: '', subject: '', to: DEFAULT_TO, body: '', phone: '', cite: '', show: { ...ALL_SHOWN } })
 let filled = false
 watch([letter, liveFacts, details], () => {
   if (filled || letter.value === undefined || !liveFacts.value) return
@@ -98,7 +99,7 @@ watch([letter, liveFacts, details], () => {
   const f = liveFacts.value
   const chair = [f.chairTitle, f.chairName].filter(Boolean).join(' ')
   Object.assign(form, l
-    ? { mode: l.mode, qr: { ...l.qr, docs: l.qr.docs ?? false }, signerUid: l.signerUid, subject: l.subject, to: l.to || DEFAULT_TO, body: l.body, phone: l.phone ?? '' }
+    ? { mode: l.mode, qr: { ...l.qr, docs: l.qr.docs ?? false }, signerUid: l.signerUid, subject: l.subject, to: l.to || DEFAULT_TO, body: l.body, phone: l.phone ?? '', cite: l.cite ?? '', show: { ...ALL_SHOWN, ...(l.show ?? {}) } }
     : { subject: defaultSubject(f.title), body: defaultBody(f.title, chair, details.value?.purpose ?? ''), phone: localPhone(staffById.value.get(me.value)?.phone), qr: { att: true, map: !!f.mapUrl, online: /^https?:\/\//.test(f.link), docs: true, verify: true } })
   filled = true
 }, { immediate: true })
@@ -171,7 +172,8 @@ const sigText = computed(() => (signed.value ? `ចុះហត្ថលេខ�
 const placeDate = computed(() => `រាជធានីភ្នំពេញ ${dateLong(letter.value?.signedAt ?? Date.now(), false)}`)
 // The Khmer lunar date of the day it is signed (today until then), issue #4.
 const lunarLine = computed(() => lunarKm(letter.value?.signedAt ?? Date.now()))
-const rows = computed(() => (facts.value ? infoRows(facts.value, shown.value.phone ?? '') : []))
+const citeOn = computed(() => !!shown.value.cite && shown.value.show?.cite !== false)
+const rows = computed(() => (facts.value ? infoRows(facts.value, shown.value.phone ?? '', shown.value.show ?? ALL_SHOWN) : []))
 
 // ---- Actions.
 const busy = ref('')
@@ -188,7 +190,7 @@ async function run(name: string, fn: () => Promise<string>) {
   }
 }
 const save = (ask: boolean) => run(ask ? 'ask' : 'save', async () => {
-  const r = await call<{ revoked: string | null }>('saveLetter', { id: id.value, ...form, qr: { ...form.qr }, ask })
+  const r = await call<{ revoked: string | null }>('saveLetter', { id: id.value, ...form, qr: { ...form.qr }, show: { ...form.show }, ask })
   const who = staffById.value.get(form.signerUid)?.name ?? ''
   return [r.revoked ? t('mt.lt.revoked', { ref: r.revoked }) : '', ask ? t('mt.lt.asked', { name: who }) : t('mt.lt.saved')].filter(Boolean).join(' ')
 })
@@ -243,8 +245,9 @@ const print = () => window.print()
           <div class="ttl moul">លិខិតអញ្ជើញ</div>
           <p class="to"><strong>សូមគោរពជូន</strong> {{ page.to }}</p>
           <div class="subj"><strong>កម្មវត្ថុ៖</strong><span>{{ shown.subject }}</span></div>
+          <div v-if="citeOn" class="subj"><strong>យោង៖</strong><span>{{ shown.cite }}</span></div>
           <p class="body">{{ shown.body }}</p>
-          <div class="info"><div v-for="r in rows" :key="r.k" class="ir"><span class="ik">{{ r.k }}</span><span>{{ r.v }}</span></div></div>
+          <div class="info"><div v-for="r in rows" :key="r.k" class="ir"><span class="ik">{{ r.k }}</span><span class="iv">{{ r.v }}</span></div></div>
           <p class="body">{{ extraLine(page) }}</p>
           <p class="body">{{ closing(page.honour) }}</p>
           <div class="foot">
@@ -269,6 +272,10 @@ const print = () => window.print()
           </div>
           <p class="note">{{ t('mt.lt.modeNote.' + form.mode, { n: n(pages.length) }) }}</p>
           <label v-if="form.mode === 'one'" class="field">{{ t('mt.lt.to') }}<input v-model="form.to" class="input" type="text" maxlength="300" /></label>
+          <span class="lbl">{{ t('mt.lt.showOn') }}</span>
+          <div class="ticks">
+            <label v-for="k in SHOW_KINDS" :key="k" class="check"><input v-model="form.show[k]" type="checkbox" /><span class="cl">{{ t('mt.lt.show.' + k) }}</span></label>
+          </div>
           <span class="lbl">{{ t('mt.lt.qrOn') }}</span>
           <label v-for="k in QR_KINDS" :key="k" class="check" :class="{ off: !canQr(k) }">
             <input v-model="form.qr[k]" type="checkbox" :disabled="!canQr(k)" />
@@ -281,6 +288,7 @@ const print = () => window.print()
             </select>
           </label>
           <label class="field">{{ t('mt.lt.subject') }}<input v-model="form.subject" class="input" type="text" maxlength="300" /></label>
+          <label class="field">{{ t('mt.lt.cite') }}<input v-model="form.cite" class="input" type="text" maxlength="500" :placeholder="t('mt.lt.citePh')" /></label>
           <label class="field">{{ t('mt.lt.body') }}<textarea v-model="form.body" class="input" rows="5" maxlength="3000" /></label>
           <label class="field">{{ t('mt.lt.phone') }}<input v-model="form.phone" class="input" type="tel" maxlength="40" placeholder="012 345 678" /></label>
           <p v-if="signed" class="note">{{ t('mt.lt.editSigned') }}</p>
@@ -319,8 +327,9 @@ const print = () => window.print()
         <div class="ttl moul">លិខិតអញ្ជើញ</div>
         <p class="to"><strong>សូមគោរពជូន</strong> {{ p.to }}</p>
         <div class="subj"><strong>កម្មវត្ថុ៖</strong><span>{{ shown.subject }}</span></div>
+          <div v-if="citeOn" class="subj"><strong>យោង៖</strong><span>{{ shown.cite }}</span></div>
         <p class="body">{{ shown.body }}</p>
-        <div class="info"><div v-for="r in rows" :key="r.k" class="ir"><span class="ik">{{ r.k }}</span><span>{{ r.v }}</span></div></div>
+        <div class="info"><div v-for="r in rows" :key="r.k" class="ir"><span class="ik">{{ r.k }}</span><span class="iv">{{ r.v }}</span></div></div>
         <p class="body">{{ extraLine(p) }}</p>
         <p class="body">{{ closing(p.honour) }}</p>
         <div class="foot">
@@ -380,7 +389,9 @@ const print = () => window.print()
 .subj span { flex: 1; }
 .info { display: flex; flex-direction: column; padding-left: 28px; }
 .ir { display: flex; gap: 8px; }
-.ik { flex: none; width: 110px; font-weight: 600; }
+.ik { flex: none; width: 150px; font-weight: 600; }
+.iv { white-space: pre-line; }
+.ticks { display: flex; flex-wrap: wrap; gap: 4px 16px; }
 .foot { display: flex; justify-content: space-between; gap: 16px; margin-top: 8px; }
 .qrs { display: flex; flex-wrap: wrap; gap: 10px; align-content: flex-start; }
 .qf { margin: 0; display: flex; flex-direction: column; align-items: center; width: 104px; font-size: 11px; line-height: 1.5; text-align: center; }
@@ -394,7 +405,7 @@ const print = () => window.print()
   .paper { padding: 28px 18px 32px; font-size: 13px; }
   .info { padding-left: 0; }
   .to, .body { text-align: left; }
-  .ik { width: 92px; }
+  .ik { width: 120px; }
   .foot { flex-direction: column-reverse; align-items: stretch; }
   .sig { flex: none; }
 }

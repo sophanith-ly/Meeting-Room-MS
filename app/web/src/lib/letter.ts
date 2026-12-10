@@ -4,6 +4,10 @@ import { lunarKm } from './lunar'
 export interface Slot { start: number; end: number }
 export type QrKind = 'att' | 'map' | 'online' | 'docs' | 'verify'
 export const QR_KINDS: QrKind[] = ['att', 'map', 'online', 'docs', 'verify']
+/** Rows the organiser can tick off (the date is always shown); the same list as functions/src/letter.ts. */
+export type ShowKind = 'cite' | 'place' | 'dress' | 'phone' | 'online' | 'agenda'
+export const SHOW_KINDS: ShowKind[] = ['cite', 'place', 'dress', 'phone', 'online', 'agenda']
+export const ALL_SHOWN: Record<ShowKind, boolean> = { cite: true, place: true, dress: true, phone: true, online: true, agenda: true }
 export interface LetterDoc {
   bookingId: string
   mode: 'per' | 'one'
@@ -14,6 +18,8 @@ export interface LetterDoc {
   to: string
   body: string
   phone?: string
+  cite?: string
+  show?: Partial<Record<ShowKind, boolean>>
   status: 'draft' | 'waiting' | 'signed'
   number: number | null
   ref: string | null
@@ -38,6 +44,7 @@ export interface Facts {
   dress: string
   chairName: string | null
   chairTitle: string | null
+  agenda?: string[]
 }
 
 const KM = '០១២៣៤៥៦៧៨៩'
@@ -94,15 +101,21 @@ export function localPhone(p: string | null | undefined): string {
   const n = '0' + m[1]
   return `${n.slice(0, 3)} ${n.slice(3, 6)} ${n.slice(6)}`
 }
-/** The facts under the opening: date, place, dress (formal unless given), the contact phone (a blank line when not given), then online. */
-export function infoRows(f: Pick<Facts, 'slots' | 'roomName' | 'roomFloor' | 'address' | 'platform' | 'link' | 'dress'>, phone = '') {
+/**
+ * The facts under the opening: date, venue, dress (formal unless given), the contact phone (a blank line when not given),
+ * online, then the agenda topics numbered. Rows ticked off in show are left out; the date always stays.
+ */
+export function infoRows(f: Pick<Facts, 'slots' | 'roomName' | 'roomFloor' | 'address' | 'platform' | 'link' | 'dress' | 'agenda'>, phone = '', show: Partial<Record<ShowKind, boolean>> = ALL_SHOWN) {
+  const on = (k: ShowKind) => show[k] !== false
   const rows: { k: string; v: string }[] = [{ k: 'កាលបរិច្ឆេទ៖', v: dateLine(f.slots) }]
   const place = f.roomName ? `បន្ទប់ប្រជុំ${f.roomName}${f.roomFloor ? ` ជាន់ទី${km(f.roomFloor)}` : ''} វិទ្យាស្ថានជាតិស្ថិតិ` : f.address
-  if (place) rows.push({ k: 'ទីកន្លែង៖', v: place })
-  rows.push({ k: 'សម្លៀកបំពាក់៖', v: f.dress || DEFAULT_DRESS })
-  rows.push({ k: 'ទូរស័ព្ទទំនាក់ទំនង៖', v: phone ? km(phone) : BLANK })
+  if (place && on('place')) rows.push({ k: 'ទីតាំងប្រារព្ធពិធី៖', v: place })
+  if (on('dress')) rows.push({ k: 'សម្លៀកបំពាក់៖', v: f.dress || DEFAULT_DRESS })
+  if (on('phone')) rows.push({ k: 'ទូរស័ព្ទទំនាក់ទំនង៖', v: phone ? km(phone) : BLANK })
   const online = [f.platform, f.link].filter(Boolean).join(' · ')
-  if (online) rows.push({ k: 'តាមអនឡាញ៖', v: online })
+  if (online && on('online')) rows.push({ k: 'តាមអនឡាញ៖', v: online })
+  const topics = (f.agenda ?? []).filter(Boolean)
+  if (topics.length && on('agenda')) rows.push({ k: 'របៀបវារៈ៖', v: topics.map((x, i) => `${km(i + 1)}. ${x}`).join('\n') })
   return rows
 }
 // Ranks as written on letters; the same list as functions/src/letter.ts, so the preview matches what is signed.

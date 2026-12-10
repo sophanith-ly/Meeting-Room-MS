@@ -63,7 +63,7 @@ export const saveLetter = onCall(async (req) => {
     const status = l.ask ? 'waiting' : 'draft'
     tx.set(ref, {
       bookingId: id, mode: l.mode, qr: l.qr, signerUid: l.signerUid, signerName: String(signer.get('name') ?? ''),
-      subject: l.subject, to: l.to, body: l.body, phone: l.phone, status, readers: [...new Set([...organisers(b), l.signerUid])],
+      subject: l.subject, to: l.to, body: l.body, phone: l.phone, cite: l.cite, show: l.show, status, readers: [...new Set([...organisers(b), l.signerUid])],
       number: null, ref: null, verifyId: null, signedAt: null, facts: null, outdated: false, sentAt: null,
       ...(wasSigned ? { revokedRefs: FieldValue.arrayUnion(old.get('ref')) } : {}),
       updatedAt: FieldValue.serverTimestamp(), updatedBy: me.uid,
@@ -106,6 +106,7 @@ export const signLetter = onCall(async (req) => {
       title: det.get('title') ?? b.title ?? '', slots: b.slots, roomName: b.roomName ?? null, roomFloor: room?.get('floor') ?? null,
       mapUrl: room?.get('mapUrl') || null, platform: det.get('platform') ?? '', link: det.get('link') ?? '', address: det.get('address') ?? '',
       dress: det.get('dress') ?? '', chairName: b.chairName ?? null, chairTitle: chair?.get('title') ?? null,
+      agenda: ((det.get('agenda') ?? []) as { topic?: unknown }[]).map((a) => String(a?.topic ?? '').trim()).filter(Boolean),
     }
     tx.set(db().doc(`verify/${verifyId}`), { ref, number, year, signedAt: now, signerName: String(user.get('name') ?? ''), signerTitle: title, revoked: false })
     tx.update(lref, { status: 'signed', number, year, ref, verifyId, signedAt: now, signerName: String(user.get('name') ?? ''), signerTitle: title, facts, outdated: false })

@@ -32,5 +32,8 @@ describe('cleanLetter', () => {
     expect(letterErrors(cleanLetter({ mode: 'per', signerUid: '../x', subject: '', body: 'B' }))).toEqual(['signer-missing', 'subject-missing'])
     expect(cleanLetter({ phone: '  012 345 678  ' }).phone).toBe('012 345 678')
     expect(cleanLetter({ phone: 5 }).phone).toBe('')
+    expect(cleanLetter({ cite: ' លិខិតលេខ ០១២ ' }).cite).toBe('លិខិតលេខ ០១២')
+    expect(cleanLetter({}).show).toEqual({ cite: true, place: true, dress: true, phone: true, online: true, agenda: true })
+    expect(cleanLetter({ show: { dress: false, agenda: 0 } }).show).toMatchObject({ dress: false, agenda: true })
   })
 })

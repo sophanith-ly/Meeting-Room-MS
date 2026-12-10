@@ -13,7 +13,7 @@ describe('letter wording', () => {
   })
   it('leaves out what the meeting does not have', () => {
     const rows = infoRows({ slots: [{ start: at('2026-12-03', '10:30'), end: at('2026-12-03', '12:00') }], roomName: 'មេគង្គ', roomFloor: '1', address: '', platform: '', link: '', dress: 'ឯកសណ្ឋានផ្លូវការ' })
-    expect(rows.map((r) => r.k)).toEqual(['កាលបរិច្ឆេទ៖', 'ទីកន្លែង៖', 'សម្លៀកបំពាក់៖', 'ទូរស័ព្ទទំនាក់ទំនង៖'])
+    expect(rows.map((r) => r.k)).toEqual(['កាលបរិច្ឆេទ៖', 'ទីតាំងប្រារព្ធពិធី៖', 'សម្លៀកបំពាក់៖', 'ទូរស័ព្ទទំនាក់ទំនង៖'])
     expect(rows[1].v).toBe('បន្ទប់ប្រជុំមេគង្គ ជាន់ទី១ វិទ្យាស្ថានជាតិស្ថិតិ')
     expect(rows[3].v).toBe(BLANK)
   })
@@ -29,6 +29,15 @@ describe('letter wording', () => {
     expect(startTime(at('2026-12-03', '14:00'))).toBe('ម៉ោង ២:០០ រសៀល')
     expect(startTime(at('2026-12-03', '12:15'))).toBe('ម៉ោង ១២:១៥ រសៀល')
     expect(startTime(at('2026-12-03', '18:00'))).toBe('ម៉ោង ៦:០០ ល្ងាច')
+  })
+  it('numbers the agenda and leaves out rows ticked off (never the date)', () => {
+    const f = { slots: [{ start: at('2026-12-03', '08:30'), end: at('2026-12-03', '11:00') }], roomName: 'មេគង្គ', roomFloor: '', address: '', platform: '', link: '', dress: '', agenda: ['ពិនិត្យតួលេខ', 'ផែនការឆ្នាំក្រោយ'] }
+    const all = infoRows(f, '012 345 678')
+    expect(all.map((r) => r.k)).toEqual(['កាលបរិច្ឆេទ៖', 'ទីតាំងប្រារព្ធពិធី៖', 'សម្លៀកបំពាក់៖', 'ទូរស័ព្ទទំនាក់ទំនង៖', 'របៀបវារៈ៖'])
+    expect(all[4].v).toBe('១. ពិនិត្យតួលេខ\n២. ផែនការឆ្នាំក្រោយ')
+    const some = infoRows(f, '012 345 678', { place: false, dress: false, agenda: false })
+    expect(some.map((r) => r.k)).toEqual(['កាលបរិច្ឆេទ៖', 'ទូរស័ព្ទទំនាក់ទំនង៖'])
+    expect(infoRows({ ...f, agenda: [] }).map((r) => r.k)).not.toContain('របៀបវារៈ៖')
   })
   it('writes staff phones the local way', () => {
     expect(localPhone('+85512345678')).toBe('012 345 678')
