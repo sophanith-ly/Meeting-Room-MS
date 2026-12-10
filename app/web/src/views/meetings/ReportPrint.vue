@@ -7,9 +7,11 @@ import { computed, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { db } from '../../lib/firebase'
-import { handDate, km } from '../../lib/letter'
+import { km } from '../../lib/letter'
 import type { MinutesVersion } from '../../lib/minutes'
-import { endLines, letterOf, lines, reportDefaults, reportName, sigSlots, type ReportForm } from '../../lib/report'
+import { reportDefaults, reportName, type ReportForm } from '../../lib/report'
+import LetterHead from './LetterHead.vue'
+import ReportBody from './ReportBody.vue'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -54,11 +56,7 @@ function reset() {
 const addReviewer = () => form.value?.reviewers.push({ head: `បានពិនិត្យ និងបញ្ជូនមក${form.value.to}`, title: '', name: '' })
 const removeReviewer = (i: number) => form.value?.reviewers.splice(i, 1)
 
-const COLS = [1, 2] as const
-const date = handDate(Date.now())
-const slots = computed(() => sigSlots(form.value?.reviewers.length ?? 0))
-const rows = computed(() => Math.max(1, ...slots.value.map((s) => s.row)))
-const at = (row: number, col: 1 | 2) => slots.value.find((s) => s.row === row && s.col === col)
+const refLine = computed(() => `លេខ៖ ${form.value?.no.trim() || '.'.repeat(25)} រ.ជ.ស`)
 const print = () => window.print()
 async function word() {
   if (!form.value) return
@@ -113,47 +111,24 @@ async function word() {
       <button type="button" class="btn btn-ghost self" @click="addReviewer">+ {{ t('mt.rp.add') }}</button>
     </section>
 
+    <!-- The preview: the letterhead as on the invitation letter (LetterHead); its foot shows on the printed first sheet. -->
     <article v-if="form" class="paper">
-      <div class="head">
-        <div class="org"><img src="/nis-logo.jpg" alt="Logo វិទ្យាស្ថានជាតិស្ថិតិ" class="logo" /><span class="moul sm">វិទ្យាស្ថានជាតិស្ថិតិ</span></div>
-        <div class="kingdom"><span class="moul">ព្រះរាជាណាចក្រកម្ពុជា</span><span class="moul sm">ជាតិ សាសនា ព្រះមហាក្សត្រ</span><span class="orn" aria-hidden="true">❧❧❧</span></div>
-      </div>
-      <p class="no">លេខ៖ {{ form.no.trim() || '..........................' }} រ.ជ.ស</p>
-      <p class="moul to">សូមគោរពជូន<br />{{ form.to }}</p>
-      <p class="para"><span class="moul sm">កម្មវត្ថុ៖</span> {{ form.subject }}</p>
-      <p v-for="(l, i) in lines(form.intro)" :key="'i' + i" class="para ind">{{ l }}</p>
-
-      <h3 class="sec"><span>១)</span> <span class="moul sm">របៀបវារៈ</span></h3>
-      <p v-for="(l, i) in lines(form.agenda)" :key="'a' + i" class="para li">{{ letterOf(i) }} {{ l }}</p>
-      <h3 class="sec"><span>២)</span> <span class="moul sm">គោលបំណង</span></h3>
-      <p v-for="(l, i) in lines(form.purpose)" :key="'p' + i" class="para li">{{ letterOf(i) }} {{ l }}</p>
-      <h3 class="sec"><span>៣)</span> <span class="moul sm">ការធ្វើបទបង្ហាញ</span></h3>
-      <p v-for="(l, i) in lines(form.talks)" :key="'t' + i" class="para ind">{{ km(i + 1) }}) {{ l }}</p>
-      <h3 class="sec"><span>៤)</span> <span class="moul sm">លទ្ធផលនៃកិច្ចប្រជុំ</span></h3>
-      <p class="para ind">បន្ទាប់ពីការធ្វើបទបង្ហាញនីមួយៗ និងការពិភាក្សា កិច្ចប្រជុំទទួលបានលទ្ធផលដូចខាងក្រោម៖</p>
-      <ul class="bul"><li v-for="(l, i) in lines(form.results)" :key="'r' + i">{{ l }}</li></ul>
-      <p v-for="(l, i) in lines(form.closing)" :key="'c' + i" class="para ind">{{ l }}</p>
-      <p v-for="(l, i) in endLines(form.to)" :key="'e' + i" class="para ind">{{ l }}</p>
-
-      <div class="sigs" :style="{ gridTemplateRows: `repeat(${rows}, auto)` }">
-        <template v-for="row in rows" :key="row">
-          <div v-for="col in COLS" :key="col" class="sig" :style="{ gridRow: row, gridColumn: col }">
-            <template v-if="at(row, col)">
-              <template v-if="at(row, col)!.who === 'author'">
-                <span>{{ date.lunar }}</span><span>{{ date.solar }}</span>
-                <span class="moul sm">{{ form.authorTitle }}</span><span class="line" /><span class="moul sm">{{ form.author }}</span>
-              </template>
-              <template v-else>
-                <span v-for="(l, k) in lines(form.reviewers[at(row, col)!.who as number].head)" :key="k">{{ l }}</span>
-                <span>{{ date.lunar }}</span><span>{{ date.solar }}</span>
-                <span class="moul sm">{{ form.reviewers[at(row, col)!.who as number].title }}</span><span class="line" />
-                <span class="moul sm">{{ form.reviewers[at(row, col)!.who as number].name }}</span>
-              </template>
-            </template>
-          </div>
-        </template>
-      </div>
+      <LetterHead :ref-line="refLine" />
+      <ReportBody :f="form" />
     </article>
+
+    <!-- Print: A4 sheets, the letterhead on the first; head and foot rows keep the margins on every sheet. -->
+    <Teleport to="body">
+      <div v-if="form" class="rp-print">
+        <article class="sheet">
+          <LetterHead :ref-line="refLine" />
+          <table class="flow"><thead><tr><td class="sp-t" /></tr></thead><tfoot><tr><td class="sp-b" /></tr></tfoot><tbody><tr><td>
+            <div class="first" />
+            <ReportBody :f="form" />
+          </td></tr></tbody></table>
+        </article>
+      </div>
+    </Teleport>
   </div>
 </template>
 
@@ -172,38 +147,30 @@ async function word() {
 .self { align-self: flex-start; }
 .note { margin: 0; color: var(--muted, #5B6470); font-size: 13px; }
 .h3 { margin: 6px 0 0; font-size: 15px; }
-.paper { box-sizing: border-box; width: 100%; max-width: 794px; background: #FFFFFF; box-shadow: 0 2px 10px rgba(20, 24, 31, 0.12); padding: 48px 64px 64px; display: flex; flex-direction: column; gap: 6px; font-size: 14.5px; line-height: 1.9; color: #000000; }
-.moul { font-family: 'Moul', 'Kantumruy Pro', serif; font-weight: 400; font-size: 15px; line-height: 2.1; }
-.moul.sm { font-size: 13px; }
-.head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
-.org { display: flex; flex-direction: column; align-items: center; text-align: center; padding-top: 24px; }
-.logo { width: 84px; height: 84px; object-fit: contain; }
-.kingdom { display: flex; flex-direction: column; align-items: center; flex: 1; padding-left: 40px; }
-.orn { font-size: 13px; letter-spacing: 4px; }
-.no { margin: 0; }
-.to { margin: 8px 0; text-align: center; }
-.para { margin: 0; text-align: justify; white-space: pre-wrap; }
-.ind { text-indent: 40px; }
-.li { padding-left: 40px; text-indent: -20px; }
-.sec { margin: 8px 0 0; font-size: 14.5px; font-weight: 700; }
-.bul { margin: 0; padding-left: 40px; text-align: justify; }
-.sigs { display: grid; grid-template-columns: 1fr 1fr; column-gap: 24px; row-gap: 12px; margin-top: 18px; }
-.sig { display: flex; flex-direction: column; align-items: center; text-align: center; font-size: 13.5px; line-height: 1.8; break-inside: avoid; }
-.line { display: block; height: 60px; }
-@media (max-width: 760px) {
-  .paper { padding: 28px 18px 32px; font-size: 13px; }
   .grid2, .sigs { grid-template-columns: 1fr; }
-  .sig { grid-column: 1 !important; grid-row: auto !important; }
-  .kingdom { padding-left: 0; }
-  .para { text-align: left; }
+/* The letter's paper: A4 at 96 dpi, the letter's font, the letterhead's top 6.3 cm and foot 2 cm. */
+.paper { box-sizing: border-box; position: relative; width: 100%; max-width: 794px; min-height: calc(min(100%, 794px) * 297 / 210); background: #FFFFFF; box-shadow: 0 2px 10px rgba(20, 24, 31, 0.12); padding: 6.3cm 64px 2cm; font-family: 'Battambang', 'Khmer OS Battambang', 'Kantumruy Pro', serif; font-size: 12pt; line-height: 1.9; color: #000000; }
+/* On screen the text runs on as one sheet, so the address foot (first sheet only) is left to the print. */
+.paper :deep(.lhd .foot) { display: none; }
+@media (max-width: 760px) {
+  .paper { padding-left: 18px; padding-right: 18px; font-size: 13px; }
+  .grid2 { grid-template-columns: 1fr; }
 }
 </style>
 
 <style>
+/* Printing (and "Save as PDF"): the report only, on A4 sheets with no page margin, as the invitation letter prints.
+   The first sheet starts under the letterhead (6.3 cm); every sheet keeps 2 cm at the top and the bottom. */
+.rp-print { display: none; }
 @media print {
-  @page { size: A4; margin: 14mm 0; }
-  .no-print, nav.side, nav.tabbar { display: none !important; }
-  .shell, .main { display: block !important; padding: 0 !important; margin: 0 !important; zoom: 1 !important; }
-  .paper { box-shadow: none !important; max-width: none !important; width: 210mm !important; padding: 0 18mm !important; }
+  @page { size: A4; margin: 0; }
+  #app { display: none !important; }
+  html, body { background: #FFFFFF !important; }
+  .rp-print { display: block; }
+  .rp-print .sheet { position: relative; box-sizing: border-box; width: 210mm; min-height: 297mm; padding: 0 2cm 0 2.5cm; font-family: 'Battambang', 'Khmer OS Battambang', 'Kantumruy Pro', serif; font-size: 12pt; line-height: 1.9; color: #000000; }
+  .rp-print .flow { width: 100%; border-collapse: collapse; }
+  .rp-print .flow td { padding: 0; vertical-align: top; }
+  .rp-print .sp-t, .rp-print .sp-b { height: 2cm; }
+  .rp-print .first { height: 4.3cm; }
 }
 </style>
