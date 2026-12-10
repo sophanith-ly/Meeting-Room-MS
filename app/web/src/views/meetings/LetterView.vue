@@ -5,14 +5,16 @@
 // one A4 page per person, or a single shared page. The letter itself is always in Khmer.
 import { collection, doc, onSnapshot, query, where } from 'firebase/firestore'
 import QRCode from 'qrcode'
-import { computed, onUnmounted, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onUnmounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { qrText } from '../../lib/attendance'
+import { lunarKm } from '../../lib/lunar'
 import { call, dayLabel, dayOf, hmOf, type Booking, type CallError } from '../../lib/booking'
 import { db } from '../../lib/firebase'
 import { num } from '../../lib/holidays'
-import { closing, dateLong, DEFAULT_TO, defaultBody, defaultSubject, hm, infoRows, positionKm, orSample, SAMPLE_PAGE, signerTitleOf, weekday, type Facts, type LetterDoc, type LetterPage as Page, type QrKind } from '../../lib/letter'
+import LetterHead from './LetterHead.vue'
+import { dateLong, handDate, DEFAULT_TO, defaultBody, defaultSubject, hm, infoDefaults, infoRows, infoText, INFO_KINDS, localPhone, positionKm, QR_KINDS, COPY_TO, ALL_SHOWN, orSample, SAMPLE_PAGE, signerTitleOf, type Facts, type LetterDoc, type LetterPage as Page, type QrKind } from '../../lib/letter'
 import type { Details, Invite } from '../../lib/meeting'
 import { profile } from '../../lib/session'
 
@@ -26,7 +28,7 @@ const errText = (e: unknown) => {
   return te('mt.lt.err.' + k) ? t('mt.lt.err.' + k) : te('mt.err.' + k) ? t('mt.err.' + k) : t('mt.err.unknown')
 }
 
-interface Staff { id: string; name: string; title?: string; rank: string; dept?: string | null; active?: boolean; perms?: Record<string, boolean> }
+interface Staff { id: string; name: string; title?: string; rank: string; dept?: string | null; phone?: string; active?: boolean; perms?: Record<string, boolean> }
 const booking = ref<(Booking & { chairId?: string | null; chairName?: string | null; roomId?: string | null }) | null>(null)
 const details = ref<Details | null>(null)
 const letter = ref<LetterDoc | null | undefined>(undefined)
@@ -83,13 +85,14 @@ const liveFacts = computed<Facts | null>(() => {
   return {
     title: d?.title ?? b.title ?? '', slots: b.slots, roomName: b.roomName ?? null, roomFloor: room.value?.floor ?? null, mapUrl: room.value?.mapUrl || null,
     platform: d?.platform ?? '', link: d?.link ?? '', address: d?.address ?? '', dress: d?.dress ?? '', chairName: b.chairName ?? null, chairTitle: chair?.title ?? null,
+    agenda: (d?.agenda ?? []).map((a) => a.topic.trim()).filter(Boolean),
   }
 })
 const signed = computed(() => letter.value?.status === 'signed')
 const facts = computed(() => (signed.value && letter.value?.facts ? letter.value.facts : liveFacts.value))
 
 // ---- The organiser's form.
-const form = reactive({ mode: 'per' as 'per' | 'one', qr: { att: true, map: false, online: false, verify: true } as Record<QrKind, boolean>, signerUid: '', subject: '', to: DEFAULT_TO, body: '' })
+const form = reactive({ mode: 'per' as 'per' | 'one', qr: { att: true, map: false, online: false, docs: true, verify: true } as Record<QrKind, boolean>, signerUid: '', subject: '', to: DEFAULT_TO, body: '', phone: '', cite: '', note: '', closing: '', copyTo: COPY_TO, chair: '', place: '', dress: '', online: '', agenda: '', show: { ...ALL_SHOWN } })
 let filled = false
 watch([letter, liveFacts, details], () => {
   if (filled || letter.value === undefined || !liveFacts.value) return
@@ -97,9 +100,16 @@ watch([letter, liveFacts, details], () => {
   const f = liveFacts.value
   const chair = [f.chairTitle, f.chairName].filter(Boolean).join(' ')
   Object.assign(form, l
-    ? { mode: l.mode, qr: { ...l.qr }, signerUid: l.signerUid, subject: l.subject, to: l.to || DEFAULT_TO, body: l.body }
-    : { subject: defaultSubject(f.title), body: defaultBody(f.title, chair, details.value?.purpose ?? ''), qr: { att: true, map: !!f.mapUrl, online: /^https?:\/\//.test(f.link), verify: true } })
+    ? { mode: l.mode, qr: { ...l.qr, docs: l.qr.docs ?? false }, signerUid: l.signerUid, subject: l.subject, to: l.to || DEFAULT_TO, body: l.body, note: l.note ?? '', closing: l.closing ?? '', chair: l.chair ?? '', copyTo: l.copyTo ?? '', ...infoText(l, f), cite: l.show?.cite === false ? '' : l.cite ?? '', show: { logo: l.show?.logo !== false, signDate: l.show?.signDate !== false } }
+    : { subject: defaultSubject(f.title), body: defaultBody(f.title, '', details.value?.purpose ?? ''), chair, ...infoDefaults(f, localPhone(staffById.value.get(me.value)?.phone)), qr: { att: true, map: !!f.mapUrl, online: /^https?:\/\//.test(f.link), docs: true, verify: true } })
   filled = true
+}, { immediate: true })
+// A new letter's contact phone is the organiser's own; the staff list may arrive after the form is filled.
+let phoneFilled = false
+watch([staffById, letter], () => {
+  if (phoneFilled || letter.value !== null || form.phone) return
+  const p = localPhone(staffById.value.get(me.value)?.phone)
+  if (p) { form.phone = p; phoneFilled = true }
 }, { immediate: true })
 const shown = computed(() => (isOrg.value ? form : letter.value ?? form))
 const canQr = (k: QrKind) => (k === 'att' ? shown.value.mode === 'per' : k === 'map' ? !!facts.value?.mapUrl : k === 'online' ? /^https?:\/\//.test(facts.value?.link ?? '') : true)
@@ -122,10 +132,6 @@ const pages = computed<Page[]>(() => {
 })
 const sel = ref('')
 const page = computed(() => pages.value.find((p) => p.key === sel.value) ?? pages.value[0])
-const extraLine = (p: Page) =>
-  shown.value.mode === 'one' ? 'សូមបង្ហាញ QR ផ្ទាល់ខ្លួនក្នុងកម្មវិធី NIS ពេលមកដល់ ដើម្បីចុះវត្តមាន។'
-    : p.guest ? `សូមបង្ហាញលិខិតនេះ ដល់ប៉ុស្តិ៍សន្តិសុខ និងអ្នកចុះវត្តមាន ពេលមកដល់។${shown.value.qr.map && canQr('map') ? ' សូមស្កេន QR ផែនទី ដើម្បីមើលទីតាំង។' : ''}`
-      : shown.value.qr.att ? 'សូមស្កេន QR ផ្ទាល់ខ្លួនខាងក្រោម ឬក្នុងកម្មវិធី NIS ពេលមកដល់ ដើម្បីចុះវត្តមាន។' : 'សូមបង្ហាញ QR ផ្ទាល់ខ្លួនក្នុងកម្មវិធី NIS ពេលមកដល់ ដើម្បីចុះវត្តមាន។'
 
 // ---- QR images, made on the device.
 const qrCache = reactive(new Map<string, string>())
@@ -136,18 +142,21 @@ const qrImg = (text: string) => {
   }
   return qrCache.get(text) ?? ''
 }
+const docsUrl = computed(() => `${location.origin}/meetings/${id.value}?tab=files`)
 const verifyUrl = computed(() => (letter.value?.verifyId ? `${location.origin}/v/${letter.value.verifyId}` : ''))
 function qrsFor(p: Page) {
   const q = shown.value.qr
   const f = facts.value
   const out: { label: string; cap: string; src: string }[] = []
   if (q.att && shown.value.mode === 'per' && p.code) out.push({ label: 'QR វត្តមាន', cap: p.short, src: qrImg(qrText(id.value, p.code)) })
-  if (q.map && f?.mapUrl) out.push({ label: 'QR ផែនទី', cap: f.roomName ?? '', src: qrImg(f.mapUrl) })
+  if (q.map && f?.mapUrl) out.push({ label: 'ទីតាំងប្រារព្ធពិធី', cap: '', src: qrImg(f.mapUrl) })
   if (q.online && f && /^https?:\/\//.test(f.link)) out.push({ label: 'QR អនឡាញ', cap: f.platform, src: qrImg(f.link) })
+  // Meeting documents open in the app after signing in, so guests (who have no account) do not get this QR.
+  if (q.docs && !p.guest) out.push({ label: 'ឯកសារកិច្ចប្រជុំ', cap: '', src: qrImg(docsUrl.value) })
   if (q.verify && verifyUrl.value) out.push({ label: 'QR ផ្ទៀងផ្ទាត់', cap: letter.value?.ref ?? '', src: qrImg(verifyUrl.value) })
   return out
 }
-const refLine = computed(() => letter.value?.ref ?? 'លេខ៖ .......... វ.ជ.ស')
+const refLine = computed(() => letter.value?.ref ?? `លេខ៖${'.'.repeat(25)}វ.ជ.ស`)
 const signerTitle = computed(() => {
   if (signed.value && letter.value?.signerTitle) return letter.value.signerTitle
   const s = staffById.value.get(shown.value.signerUid)
@@ -156,9 +165,24 @@ const signerTitle = computed(() => {
 })
 const signerName = computed(() => (signed.value ? letter.value!.signerName : staffById.value.get(shown.value.signerUid)?.name ?? ''))
 const sigText = computed(() => (signed.value ? `ចុះហត្ថលេខាតាមប្រព័ន្ធ · ${dateLong(letter.value!.signedAt!, false).replace('ថ្ងៃទី', '')} ${hm(letter.value!.signedAt!)}` : 'រង់ចាំហត្ថលេខា'))
-const placeDate = computed(() => `រាជធានីភ្នំពេញ ${dateLong(letter.value?.signedAt ?? Date.now(), false)}`)
-const lunarLine = computed(() => `ថ្ងៃ${weekday(letter.value?.signedAt ?? Date.now())} .......... ខែ.......... ឆ្នាំ.......... ព.ស. ..........`)
-const rows = computed(() => (facts.value ? infoRows(facts.value) : []))
+const signDateOn = computed(() => shown.value.show?.signDate !== false)
+// Written by hand: only the parts that cannot change before it is signed are printed (from the day it is signed or printed).
+const byHand = computed(() => handDate(letter.value?.signedAt ?? Date.now()))
+const placeDate = computed(() => (signDateOn.value ? `រាជធានីភ្នំពេញ ${dateLong(letter.value?.signedAt ?? Date.now(), false)}` : byHand.value.solar))
+// The Khmer lunar date of the day it is signed (today until then), issue #4.
+const lunarLine = computed(() => (signDateOn.value ? lunarKm(letter.value?.signedAt ?? Date.now()) : byHand.value.lunar))
+/** Each line typed is its own paragraph, so every one starts a tab in. */
+const paras = (s: string | undefined) => (s ?? '').split('\n').map((x) => x.trim()).filter(Boolean)
+// Paper with the NIS letterhead already printed: the logo and names are left blank, keeping their space.
+const logoOn = computed(() => shown.value.show?.logo !== false)
+const citeOn = computed(() => !!shown.value.cite && (shown.value.show as Partial<Record<string, boolean>> | undefined)?.cite !== false)
+/** Put the meeting's agenda, venue, dress and online back into their boxes (after the meeting changed). */
+function refill() {
+  if (liveFacts.value) Object.assign(form, { ...infoDefaults(liveFacts.value, form.phone) })
+}
+const rows = computed(() => (facts.value ? infoRows(facts.value.slots, isOrg.value ? form : infoText(shown.value, facts.value)) : []))
+
+watch([pages, rows, () => JSON.stringify(shown.value), signerTitle, logoOn], () => void fitPages(), { flush: 'post' })
 
 // ---- Actions.
 const busy = ref('')
@@ -175,7 +199,7 @@ async function run(name: string, fn: () => Promise<string>) {
   }
 }
 const save = (ask: boolean) => run(ask ? 'ask' : 'save', async () => {
-  const r = await call<{ revoked: string | null }>('saveLetter', { id: id.value, ...form, qr: { ...form.qr }, ask })
+  const r = await call<{ revoked: string | null }>('saveLetter', { id: id.value, ...form, qr: { ...form.qr }, show: { ...form.show }, ask })
   const who = staffById.value.get(form.signerUid)?.name ?? ''
   return [r.revoked ? t('mt.lt.revoked', { ref: r.revoked }) : '', ask ? t('mt.lt.asked', { name: who }) : t('mt.lt.saved')].filter(Boolean).join(' ')
 })
@@ -195,7 +219,57 @@ const status = computed(() => {
     { ok: !!l?.sentAt, k: t('mt.lt.st.sent'), v: l?.sentAt ? t('mt.lt.st.sentV', { n: n(l.sentTo ?? 0), when: stamp(l.sentAt) }) : t('mt.lt.st.notSent') },
   ]
 })
-const print = () => window.print()
+/**
+ * A long letter whose signature would sit alone on its last sheet gets its line spacing changed (from the first sheet
+ * on): first it tries a little less space, so the signature fits on the sheet with the end of the text (one sheet
+ * fewer); if that would need too much, a little more space, so the last lines of the text go over with the signature.
+ * The printed letters are laid out off screen at A4 width, so this is measured there: each sheet holds
+ * 29.7 - 5.5 - 2 cm of text (the head and foot rows repeat).
+ */
+const TEXT_CM = 29.7 - 5.5 - 2
+const MIN_SPACING = 0.82 // line spacing 1.9 × 0.82 ≈ 1.56, still clear for Khmer marks above and below
+const MAX_SPACING = 1.4
+async function fitPages() {
+  await nextTick()
+  await document.fonts?.ready
+  for (const art of Array.from(document.querySelectorAll<HTMLElement>('.print-all .paper'))) {
+    const text = art.querySelector<HTMLElement>('.flowc')
+    const end = art.querySelector<HTMLElement>('.endblk')
+    if (!text || !end) continue
+    const H = (art.getBoundingClientRect().width / 21) * TEXT_CM
+    const gap = 12
+    const line = parseFloat(getComputedStyle(text).fontSize) * 1.9
+    const set = (f: number) => art.style.setProperty('--f', String(f))
+    const textEnd = () => end.getBoundingClientRect().top - text.getBoundingClientRect().top - gap
+    const alone = (y: number) => (y % H) + gap + end.offsetHeight > H // the signature block will not fit after the text
+    set(1)
+    const y0 = textEnd()
+    if (!alone(y0)) continue
+    // Move the end of the text to `target`, scaling the spacing step by step within [lo, hi].
+    const reach = (target: number, ok: (y: number) => boolean, lo: number, hi: number) => {
+      let f = 1
+      let y = y0
+      for (let i = 0; i < 6 && !ok(y); i++) {
+        f = Math.min(hi, Math.max(lo, f * (target / y)))
+        set(f)
+        y = textEnd()
+        if (f === lo || f === hi) break
+      }
+      return ok(y)
+    }
+    const sheets = Math.floor(y0 / H) // full sheets before the one where the text ends
+    const fitsBefore = (y: number) => y <= sheets * H + H - gap - end.offsetHeight - line / 2 && !alone(y)
+    if (reach(sheets * H + H - gap - end.offsetHeight - line, fitsBefore, MIN_SPACING, 1)) continue
+    const keep = 2 * line // about two lines of text on the signature's sheet
+    const goesOver = (y: number) => y >= Math.ceil(y0 / H) * H + keep - 4 && !alone(y)
+    if (keep + gap + end.offsetHeight <= H && reach(Math.ceil(y0 / H) * H + keep, goesOver, 1, MAX_SPACING)) continue
+    set(1) // neither within the limits: left as it was
+  }
+}
+const print = async () => {
+  await fitPages()
+  window.print()
+}
 </script>
 
 <template>
@@ -225,25 +299,30 @@ const print = () => window.print()
         <p v-if="page.key === 'sample'" class="note">{{ t(isOrg ? 'mt.lt.noOne' : 'mt.lt.sample') }}</p>
         <!-- Screen preview: the page chosen above. -->
         <article class="paper" :aria-label="t('mt.lt.h')">
-          <div class="kingdom"><span class="moul">ព្រះរាជាណាចក្រកម្ពុជា</span><span class="moul sm">ជាតិ សាសនា ព្រះមហាក្សត្រ</span><span class="orn" aria-hidden="true">❧❧❧</span></div>
-          <div class="org"><img src="/nis-logo.jpg" alt="Logo វិទ្យាស្ថានជាតិស្ថិតិ" class="logo" /><span class="moul sm">ក្រសួងផែនការ</span><span class="moul sm">វិទ្យាស្ថានជាតិស្ថិតិ</span><span>{{ refLine }}</span></div>
+          <LetterHead v-if="logoOn" :ref-line="refLine" />
+          <!-- The signing date sits on the right, level with the letter number. -->
+          <div class="head">
+            <div class="dates"><span>{{ lunarLine }}</span><span>{{ placeDate }}</span></div>
+          </div>
           <div class="ttl moul">លិខិតអញ្ជើញ</div>
-          <p class="to"><strong>សូមគោរពជូន</strong> {{ page.to }}</p>
-          <div class="subj"><strong>កម្មវត្ថុ៖</strong><span>{{ shown.subject }}</span></div>
-          <p class="body">{{ shown.body }}</p>
-          <div class="info"><div v-for="r in rows" :key="r.k" class="ir"><span class="ik">{{ r.k }}</span><span>{{ r.v }}</span></div></div>
-          <p class="body">{{ extraLine(page) }}</p>
-          <p class="body">{{ closing(page.honour) }}</p>
+          <p class="to subj"><strong>សូមអញ្ជើញ៖</strong><span class="nm">{{ page.to }}</span></p>
+          <div class="subj"><strong>ដើម្បីចូលរួម៖</strong><span>{{ shown.subject }}</span></div>
+          <div v-if="citeOn" class="subj"><strong>យោង៖</strong><span class="iv">{{ shown.cite }}</span></div>
+          <p v-for="(x, xi) in paras(shown.body)" :key="'b' + xi" class="body">{{ x }}</p>
+          <div v-if="shown.chair" class="subj"><strong>ក្រោមអធិបតីភាព៖</strong><span class="nm">{{ shown.chair }}</span></div>
+          <div class="info"><div v-for="r in rows" :key="r.k" class="ir"><span class="ik">{{ r.k }}</span><span class="iv">{{ r.v }}</span></div></div>
+          <p v-for="(x, xi) in paras(shown.note)" :key="'n' + xi" class="body">{{ x }}</p>
+          <p v-if="shown.closing" class="body iv">{{ shown.closing }}</p>
           <div class="foot">
-            <div class="qrs"><figure v-for="q in qrsFor(page)" :key="q.label" class="qf"><img v-if="q.src" :src="q.src" :alt="q.label" width="96" height="96" /><figcaption>{{ q.label }}<br /><span>{{ q.cap }}</span></figcaption></figure></div>
             <div class="sig">
-              <span class="lunar">{{ lunarLine }}</span>
-              <span>{{ placeDate }}</span>
               <span v-for="(x, xi) in signerTitle" :key="xi" class="moul sm">{{ x }}</span>
               <span class="sigbox" :class="{ ok: signed }">{{ sigText }}</span>
               <strong>{{ signerName }}</strong>
             </div>
           </div>
+          <!-- Every QR under the signature, on the left; then the copy-to note at the very bottom left. -->
+          <div v-if="qrsFor(page).length" class="qrs"><figure v-for="q in qrsFor(page)" :key="q.label" class="qf"><img v-if="q.src" :src="q.src" :alt="q.label" width="96" height="96" /><figcaption>{{ q.label }}<br /><span>{{ q.cap }}</span></figcaption></figure></div>
+          <div v-if="shown.copyTo" class="cc iv">{{ shown.copyTo }}</div>
         </article>
       </div>
 
@@ -255,9 +334,13 @@ const print = () => window.print()
             <button v-for="m in (['per', 'one'] as const)" :key="m" type="button" :aria-pressed="form.mode === m" @click="form.mode = m">{{ t('mt.lt.modes.' + m) }}</button>
           </div>
           <p class="note">{{ t('mt.lt.modeNote.' + form.mode, { n: n(page.key === 'sample' ? 0 : pages.length) }) }}</p>
-          <label v-if="form.mode === 'one'" class="field">{{ t('mt.lt.to') }}<input v-model="form.to" class="input" type="text" maxlength="300" /></label>
+          <label v-if="form.mode === 'one'" class="field">{{ t('mt.lt.to') }}<textarea v-model="form.to" class="input" rows="4" maxlength="3000" :placeholder="t('mt.lt.toPh')" /></label>
+          <div class="ticks">
+            <label class="check"><input v-model="form.show.logo" type="checkbox" /><span><span class="cl">{{ t('mt.lt.noHead') }}</span><span class="note">{{ t('mt.lt.noHeadHint') }}</span></span></label>
+            <label class="check"><input type="checkbox" :checked="!form.show.signDate" @change="form.show.signDate = !($event.target as HTMLInputElement).checked" /><span class="cl">{{ t('mt.lt.handDate') }}</span></label>
+          </div>
           <span class="lbl">{{ t('mt.lt.qrOn') }}</span>
-          <label v-for="k in (['att', 'map', 'online', 'verify'] as const)" :key="k" class="check" :class="{ off: !canQr(k) }">
+          <label v-for="k in QR_KINDS" :key="k" class="check" :class="{ off: !canQr(k) }">
             <input v-model="form.qr[k]" type="checkbox" :disabled="!canQr(k)" />
             <span><span class="cl">{{ t('mt.lt.qr.' + k) }}</span><span class="note">{{ canQr(k) ? t('mt.lt.qrHint.' + k) : qrOffHint(k) }}</span></span>
           </label>
@@ -268,7 +351,16 @@ const print = () => window.print()
             </select>
           </label>
           <label class="field">{{ t('mt.lt.subject') }}<input v-model="form.subject" class="input" type="text" maxlength="300" /></label>
+          <label class="field">{{ t('mt.lt.chair') }}<input v-model="form.chair" class="input" type="text" maxlength="300" :placeholder="t('mt.lt.chairPh')" /></label>
+          <label class="field">{{ t('mt.lt.cite') }}<textarea v-model="form.cite" class="input" rows="2" maxlength="1000" :placeholder="t('mt.lt.citePh')" /></label>
           <label class="field">{{ t('mt.lt.body') }}<textarea v-model="form.body" class="input" rows="5" maxlength="3000" /></label>
+          <span class="lbl">{{ t('mt.lt.showOn') }}</span>
+          <p class="note">{{ t('mt.lt.rowsNote') }}</p>
+          <label v-for="k in INFO_KINDS" :key="k" class="field">{{ t('mt.lt.show.' + k) }}<textarea v-if="k === 'agenda'" v-model="form.agenda" class="input" rows="3" maxlength="1500" /><input v-else v-model="form[k]" class="input" :type="k === 'phone' ? 'tel' : 'text'" :maxlength="k === 'phone' ? 40 : k === 'online' ? 500 : 300" :placeholder="k === 'phone' ? '012 345 678' : ''" /></label>
+          <button type="button" class="btn btn-ghost self" @click="refill">{{ t('mt.lt.refill') }}</button>
+          <label class="field">{{ t('mt.lt.note') }}<textarea v-model="form.note" class="input" rows="3" maxlength="600" :placeholder="t('mt.lt.notePh')" /></label>
+          <label class="field">{{ t('mt.lt.closing') }}<textarea v-model="form.closing" class="input" rows="2" maxlength="300" :placeholder="t('mt.lt.closingPh')" /></label>
+          <label class="field">{{ t('mt.lt.copyTo') }}<textarea v-model="form.copyTo" class="input" rows="3" maxlength="600" /></label>
           <p v-if="signed" class="note">{{ t('mt.lt.editSigned') }}</p>
           <div class="acts">
             <button type="button" class="btn btn-ghost" :disabled="!!busy" @click="save(false)">{{ t('mt.lt.save') }}</button>
@@ -300,25 +392,36 @@ const print = () => window.print()
     <Teleport to="body">
     <div class="print-all">
       <article v-for="p in pages" :key="p.key" class="paper">
-        <div class="kingdom"><span class="moul">ព្រះរាជាណាចក្រកម្ពុជា</span><span class="moul sm">ជាតិ សាសនា ព្រះមហាក្សត្រ</span><span class="orn" aria-hidden="true">❧❧❧</span></div>
-        <div class="org"><img src="/nis-logo.jpg" alt="" class="logo" /><span class="moul sm">ក្រសួងផែនការ</span><span class="moul sm">វិទ្យាស្ថានជាតិស្ថិតិ</span><span>{{ refLine }}</span></div>
-        <div class="ttl moul">លិខិតអញ្ជើញ</div>
-        <p class="to"><strong>សូមគោរពជូន</strong> {{ p.to }}</p>
-        <div class="subj"><strong>កម្មវត្ថុ៖</strong><span>{{ shown.subject }}</span></div>
-        <p class="body">{{ shown.body }}</p>
-        <div class="info"><div v-for="r in rows" :key="r.k" class="ir"><span class="ik">{{ r.k }}</span><span>{{ r.v }}</span></div></div>
-        <p class="body">{{ extraLine(p) }}</p>
-        <p class="body">{{ closing(p.honour) }}</p>
-        <div class="foot">
-          <div class="qrs"><figure v-for="q in qrsFor(p)" :key="q.label" class="qf"><img v-if="q.src" :src="q.src" alt="" width="96" height="96" /><figcaption>{{ q.label }}<br /><span>{{ q.cap }}</span></figcaption></figure></div>
-          <div class="sig">
-            <span class="lunar">{{ lunarLine }}</span>
-            <span>{{ placeDate }}</span>
-            <span v-for="(x, xi) in signerTitle" :key="xi" class="moul sm">{{ x }}</span>
-            <span class="sigbox" :class="{ ok: signed }">{{ sigText }}</span>
-            <strong>{{ signerName }}</strong>
-          </div>
-        </div>
+        <LetterHead v-if="logoOn" :ref-line="refLine" />
+        <!-- The repeated head and foot rows keep the letterhead paper's top and bottom space on every sheet of a long letter. -->
+        <table class="flow"><thead><tr><td class="sp-t" /></tr></thead><tfoot><tr><td class="sp-b" /></tr></tfoot><tbody><tr><td class="flowc">
+              <!-- The signing date sits on the right, level with the letter number. -->
+              <div class="head">
+                <div class="dates"><span>{{ lunarLine }}</span><span>{{ placeDate }}</span></div>
+              </div>
+              <div class="ttl moul">លិខិតអញ្ជើញ</div>
+              <p class="to subj"><strong>សូមអញ្ជើញ៖</strong><span class="nm">{{ p.to }}</span></p>
+              <div class="subj"><strong>ដើម្បីចូលរួម៖</strong><span>{{ shown.subject }}</span></div>
+                <div v-if="citeOn" class="subj"><strong>យោង៖</strong><span class="iv">{{ shown.cite }}</span></div>
+              <p v-for="(x, xi) in paras(shown.body)" :key="'b' + xi" class="body">{{ x }}</p>
+              <div v-if="shown.chair" class="subj"><strong>ក្រោមអធិបតីភាព៖</strong><span class="nm">{{ shown.chair }}</span></div>
+              <div class="info"><div v-for="r in rows" :key="r.k" class="ir"><span class="ik">{{ r.k }}</span><span class="iv">{{ r.v }}</span></div></div>
+              <p v-for="(x, xi) in paras(shown.note)" :key="'n' + xi" class="body">{{ x }}</p>
+              <p v-if="shown.closing" class="body iv">{{ shown.closing }}</p>
+              <!-- Signature, QRs and copy-to stay together on one sheet. -->
+              <div class="endblk">
+              <div class="foot">
+                <div class="sig">
+                  <span v-for="(x, xi) in signerTitle" :key="xi" class="moul sm">{{ x }}</span>
+                  <span class="sigbox" :class="{ ok: signed }">{{ sigText }}</span>
+                  <strong>{{ signerName }}</strong>
+                </div>
+              </div>
+              <!-- Every QR under the signature, on the left; then the copy-to note at the very bottom left. -->
+              <div v-if="qrsFor(p).length" class="qrs"><figure v-for="q in qrsFor(p)" :key="q.label" class="qf"><img v-if="q.src" :src="q.src" alt="" width="96" height="96" /><figcaption>{{ q.label }}<br /><span>{{ q.cap }}</span></figcaption></figure></div>
+              <div v-if="shown.copyTo" class="cc iv">{{ shown.copyTo }}</div>
+              </div>
+        </td></tr></tbody></table>
       </article>
     </div>
     </Teleport>
@@ -353,47 +456,76 @@ const print = () => window.print()
 .d-warn { background: #A65015; }
 
 /* The letter: A4 at 96 dpi. */
-.paper { box-sizing: border-box; width: 100%; max-width: 794px; background: #FFFFFF; box-shadow: 0 2px 10px rgba(20, 24, 31, 0.12); padding: 56px 64px 64px; display: flex; flex-direction: column; gap: 12px; font-size: 14.5px; line-height: 1.9; color: #000000; }
+.paper { box-sizing: border-box; width: 100%; max-width: 794px; background: #FFFFFF; box-shadow: 0 2px 10px rgba(20, 24, 31, 0.12); padding: 56px 64px 64px; display: flex; flex-direction: column; gap: 12px; font-family: 'Battambang', 'Khmer OS Battambang', 'Kantumruy Pro', serif; font-size: 12pt; line-height: 1.9; color: #000000; }
 .moul { font-family: 'Moul', 'Kantumruy Pro', serif; font-weight: 400; font-size: 15px; line-height: 2.1; }
 .moul.sm { font-size: 13px; }
-.kingdom { display: flex; flex-direction: column; align-items: center; }
-.orn { font-size: 13px; letter-spacing: 4px; }
-.org { display: flex; flex-direction: column; align-items: center; align-self: flex-start; text-align: center; }
-.logo { width: 64px; height: 64px; object-fit: contain; }
+/* The people named (the invitee, the chair) stand out in Moul. */
+.nm { font-family: 'Moul', 'Kantumruy Pro', serif; font-weight: 400; font-size: 13.5px; }
+/* Laid out like the NIS letterhead paper, whether the letterhead is drawn (LetterHead) or already printed: its heading
+   takes the top 6.3 cm and its foot the last 2 cm; only the signing date sits higher, from 5.5 cm (level with the
+   letter number). */
+.paper { position: relative; aspect-ratio: 210 / 297; padding-top: 5.5cm; padding-bottom: 2cm; }
+.head { display: flex; justify-content: flex-end; min-height: 0.8cm; }
+.dates { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.dates { line-height: 1.6; }
+.self { align-self: flex-start; }
 .ttl { align-self: center; font-size: 17px; }
 .to, .body { margin: 0; text-align: justify; }
-.subj { display: flex; gap: 8px; }
+/* The text of the letter starts each paragraph one tab in. */
+/* The text starts where the subject and reference text start (after their labels). */
+.paper { --lead: 8.6em; }
+.body { text-indent: var(--lead); }
+.subj { display: flex; gap: 0; }
+.subj strong { flex: none; width: var(--lead); }
 .subj span { flex: 1; }
-.info { display: flex; flex-direction: column; padding-left: 28px; }
-.ir { display: flex; gap: 8px; }
-.ik { flex: none; width: 110px; font-weight: 600; }
-.foot { display: flex; justify-content: space-between; gap: 16px; margin-top: 8px; }
+.info { display: flex; flex-direction: column; }
+.ir { display: flex; gap: 0; }
+/* Labels line up with "សូមអញ្ជើញ៖" and "ដើម្បីចូលរួម៖", their text with the subject text. */
+.ik { flex: none; width: var(--lead); font-weight: 700; }
+.ir .iv { flex: 1; }
+/* A joint letter may name many people, one per line. */
+.to .nm { white-space: pre-line; }
+.iv { white-space: pre-line; }
+.ticks { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.foot { display: flex; justify-content: flex-end; margin-top: 8px; }
+.cc { margin-top: auto; padding-top: 16px; font-size: 12.5px; line-height: 1.7; }
 .qrs { display: flex; flex-wrap: wrap; gap: 10px; align-content: flex-start; }
 .qf { margin: 0; display: flex; flex-direction: column; align-items: center; width: 104px; font-size: 11px; line-height: 1.5; text-align: center; }
 .qf img { width: 96px; height: 96px; image-rendering: pixelated; }
 .qf span { color: #3B434D; }
 .sig { flex: 0 0 340px; display: flex; flex-direction: column; align-items: center; text-align: center; }
-.lunar { background: #FFF6D6; padding: 0 4px; }
 .sigbox { margin: 10px 0; padding: 6px 12px; border: 1.5px dashed #8A939E; border-radius: 8px; font-size: 12.5px; color: #5B6470; }
 .sigbox.ok { border-color: #3E7B27; color: #2F5E1D; }
-.print-all { display: none; }
-@media (max-width: 760px) {
-  .paper { padding: 28px 18px 32px; font-size: 13px; }
+@media screen and (max-width: 760px) {
+  .paper { padding-left: 18px; padding-right: 18px; font-size: 13px; }
   .info { padding-left: 0; }
   .to, .body { text-align: left; }
-  .ik { width: 92px; }
   .foot { flex-direction: column-reverse; align-items: stretch; }
   .sig { flex: none; }
 }
 </style>
 
 <style>
-/* Printing (and "Save as PDF"): only the letters, one A4 sheet each. */
+/* Printing (and "Save as PDF"): only the letters, A4 each. They are also laid out, unseen, off screen at A4 width,
+   so the page fit (fitPages) can be measured; the same rules apply to both. */
+.print-all { position: fixed; left: -10000px; top: 0; width: 210mm; visibility: hidden; pointer-events: none; }
+.print-all .paper { width: 210mm; max-width: none; min-height: 297mm; box-shadow: none; break-after: page; }
+/* A long letter carries on to more sheets: the repeated head and foot rows keep the letterhead paper's top and
+   bottom space on each; the signature, QRs and copy-to are not split. --f stretches the line spacing (fitPages). */
+.print-all .paper { display: block; padding-top: 0; padding-bottom: 0; }
+.print-all .flow { width: 100%; border-collapse: collapse; }
+.print-all .flow td { padding: 0; vertical-align: top; }
+.print-all .sp-t { height: 5.5cm; }
+.print-all .sp-b { height: 2cm; }
+.print-all .flowc { line-height: calc(1.9 * var(--f, 1)); }
+.print-all .flowc > * + * { margin-top: calc(12px * var(--f, 1)); }
+.print-all .ttl { text-align: center; }
+.print-all .endblk { break-inside: avoid; line-height: 1.9; }
+.print-all .endblk > * + * { margin-top: 12px; }
 @media print {
   @page { size: A4; margin: 0; }
   #app { display: none !important; }
-  .print-all { display: block !important; width: 210mm; }
-  .print-all .paper { width: 210mm; max-width: none; min-height: 297mm; box-shadow: none; break-after: page; }
-  .print-all .lunar { background: none; }
+  .print-all { position: static; visibility: visible; }
+  html, body { background: #FFFFFF !important; }
 }
 </style>
