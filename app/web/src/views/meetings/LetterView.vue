@@ -13,6 +13,7 @@ import { lunarKm } from '../../lib/lunar'
 import { call, dayLabel, dayOf, hmOf, type Booking, type CallError } from '../../lib/booking'
 import { db } from '../../lib/firebase'
 import { num } from '../../lib/holidays'
+import LetterHead from './LetterHead.vue'
 import { dateLong, handDate, DEFAULT_TO, defaultBody, defaultSubject, hm, infoDefaults, infoRows, infoText, INFO_KINDS, localPhone, positionKm, QR_KINDS, COPY_TO, ALL_SHOWN, signerTitleOf, type Facts, type LetterDoc, type QrKind } from '../../lib/letter'
 import type { Details, Invite } from '../../lib/meeting'
 import { profile } from '../../lib/session'
@@ -156,7 +157,7 @@ function qrsFor(p: Page) {
   if (q.verify && verifyUrl.value) out.push({ label: 'QR ផ្ទៀងផ្ទាត់', cap: letter.value?.ref ?? '', src: qrImg(verifyUrl.value) })
   return out
 }
-const refLine = computed(() => letter.value?.ref ?? 'លេខ៖ .......... វ.ជ.ស')
+const refLine = computed(() => letter.value?.ref ?? `លេខ៖${'.'.repeat(25)}វ.ជ.ស`)
 const signerTitle = computed(() => {
   if (signed.value && letter.value?.signerTitle) return letter.value.signerTitle
   const s = staffById.value.get(shown.value.signerUid)
@@ -246,11 +247,10 @@ const print = () => window.print()
         </div>
         <p v-if="page.key === 'sample'" class="note">{{ t('mt.lt.sample') }}</p>
         <!-- Screen preview: the page chosen above. -->
-        <article class="paper" :class="{ lh: !logoOn }" :aria-label="t('mt.lt.h')">
-          <div v-if="logoOn" class="kingdom"><span class="moul">ព្រះរាជាណាចក្រកម្ពុជា</span><span class="moul sm">ជាតិ សាសនា ព្រះមហាក្សត្រ</span><span class="orn" aria-hidden="true">❧❧❧</span></div>
+        <article class="paper" :aria-label="t('mt.lt.h')">
+          <LetterHead v-if="logoOn" :ref-line="refLine" />
           <!-- The signing date sits on the right, level with the letter number. -->
           <div class="head">
-            <div v-if="logoOn" class="org"><img src="/nis-logo.jpg" alt="Logo វិទ្យាស្ថានជាតិស្ថិតិ" class="logo" /><span class="moul sm">ក្រសួងផែនការ</span><span class="moul sm">វិទ្យាស្ថានជាតិស្ថិតិ</span><span>{{ refLine }}</span></div>
             <div class="dates"><span>{{ lunarLine }}</span><span>{{ placeDate }}</span></div>
           </div>
           <div class="ttl moul">លិខិតអញ្ជើញ</div>
@@ -340,11 +340,10 @@ const print = () => window.print()
     <!-- Print: every page, one per A4 sheet. Moved under <body> so the app's scrolling layout cannot cut it off. -->
     <Teleport to="body">
     <div class="print-all">
-      <article v-for="p in pages" :key="p.key" class="paper" :class="{ lh: !logoOn }">
-        <div v-if="logoOn" class="kingdom"><span class="moul">ព្រះរាជាណាចក្រកម្ពុជា</span><span class="moul sm">ជាតិ សាសនា ព្រះមហាក្សត្រ</span><span class="orn" aria-hidden="true">❧❧❧</span></div>
+      <article v-for="p in pages" :key="p.key" class="paper">
+        <LetterHead v-if="logoOn" :ref-line="refLine" />
         <!-- The signing date sits on the right, level with the letter number. -->
         <div class="head">
-          <div v-if="logoOn" class="org"><img src="/nis-logo.jpg" alt="" class="logo" /><span class="moul sm">ក្រសួងផែនការ</span><span class="moul sm">វិទ្យាស្ថានជាតិស្ថិតិ</span><span>{{ refLine }}</span></div>
           <div class="dates"><span>{{ lunarLine }}</span><span>{{ placeDate }}</span></div>
         </div>
         <div class="ttl moul">លិខិតអញ្ជើញ</div>
@@ -405,16 +404,12 @@ const print = () => window.print()
 .moul.sm { font-size: 13px; }
 /* The people named (the invitee, the chair) stand out in Moul. */
 .nm { font-family: 'Moul', 'Kantumruy Pro', serif; font-weight: 400; font-size: 13.5px; }
-.kingdom { display: flex; flex-direction: column; align-items: center; }
-.orn { font-size: 13px; letter-spacing: 4px; }
-.head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 8px 16px; }
-.org { display: flex; flex-direction: column; align-items: center; text-align: center; }
+/* Laid out like the NIS letterhead paper, whether the letterhead is drawn (LetterHead) or already printed: its heading
+   takes the top 6.3 cm and its foot the last 2 cm; only the signing date sits higher, from 5.5 cm (level with the
+   letter number). */
+.paper { position: relative; aspect-ratio: 210 / 297; padding-top: 5.5cm; padding-bottom: 2cm; }
+.head { display: flex; justify-content: flex-end; min-height: 0.8cm; }
 .dates { display: flex; flex-direction: column; align-items: center; text-align: center; }
-.logo { width: 64px; height: 64px; object-fit: contain; }
-/* NIS letterhead paper: its printed heading takes the top 6.3 cm and its footer the last 2 cm. The signing date may
-   sit from 5.5 cm; the rest of the letter starts below 6.3 cm. */
-.paper.lh { padding-top: 5.5cm; padding-bottom: 2cm; }
-.paper.lh .head { justify-content: flex-end; min-height: 0.8cm; }
 .dates { line-height: 1.6; }
 .self { align-self: flex-start; }
 .ttl { align-self: center; font-size: 17px; }
@@ -444,7 +439,7 @@ const print = () => window.print()
 .sigbox.ok { border-color: #3E7B27; color: #2F5E1D; }
 .print-all { display: none; }
 @media (max-width: 760px) {
-  .paper { padding: 28px 18px 32px; font-size: 13px; }
+  .paper { padding-left: 18px; padding-right: 18px; font-size: 13px; }
   .info { padding-left: 0; }
   .to, .body { text-align: left; }
   .foot { flex-direction: column-reverse; align-items: stretch; }
