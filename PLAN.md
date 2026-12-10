@@ -89,9 +89,9 @@
 - **ការងារ**៖ រូបថតអេក្រង់ពីកម្មវិធីលើ emulators (ទិន្នន័យសាកល្បង មិនមែនទិន្នន័យពិត), សំណួរញឹកញាប់, ស្លាយបណ្តុះបណ្តាល ៣០ នាទី។
 - **រួចពេល**៖ អ្នកប្រើថ្មីម្នាក់ធ្វើការងារមួយ (ឧ. កក់បន្ទប់ ឬបោះពុម្ពកាត) ដោយអានតែសៀវភៅណែនាំ។
 
-### ឈ. ថែទាំ និងតេស្ត — [#56](https://github.com/sophanith-ly/Meeting-Room-MS/issues/56) · Server · S (បន្តរហូត)
+### ឈ. ថែទាំ និងតេស្ត — [#61](https://github.com/sophanith-ly/Meeting-Room-MS/issues/61) · Server · S (បន្តរហូត)
 
-- [x] តេស្ត e2e `minutes.e2e.test.ts` («approved and shared …») ពេលខ្លះធ្លាក់ដោយសារពេលវេលា ហើយឆ្លងពេលរត់ម្តងទៀត។ ត្រូវរកមូលហេតុ និងកែ។ — រួចក្នុង [#59](https://github.com/sophanith-ly/Meeting-Room-MS/pull/59)៖ វត្តមានក្នុងតេស្តធ្លាក់លើថ្ងៃខុស ពេលរត់ចន្លោះ 01:56–02:00 ម៉ោងភ្នំពេញ។
+- [x] តេស្ត e2e `minutes.e2e.test.ts` («approved and shared …») ពេលខ្លះធ្លាក់ដោយសារពេលវេលា ហើយឆ្លងពេលរត់ម្តងទៀត។ ត្រូវរកមូលហេតុ និងកែ។ — [#56](https://github.com/sophanith-ly/Meeting-Room-MS/issues/56) រួចក្នុង [#59](https://github.com/sophanith-ly/Meeting-Room-MS/pull/59)៖ វត្តមានក្នុងតេស្តធ្លាក់លើថ្ងៃខុស ពេលរត់ចន្លោះ 01:56–02:00 ម៉ោងភ្នំពេញ។
 - [ ] ការធ្វើបច្ចុប្បន្នភាព dependencies ប្រចាំខែ (`npm outdated` ក្នុង `web/`, `functions/`, `tests/`)។
 
 ## ៤. លំដាប់ និងការពឹងផ្អែក
