@@ -7,6 +7,7 @@
 | --- | --- |
 | [README.md](README.md) (ឯកសារនេះ) | ទិដ្ឋភាពទូទៅ និងការចាប់ផ្តើម |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | របៀបធ្វើការ គោលការណ៍កូដ និងតេស្ត |
+| [docs/guide](docs/guide/README.md) | សៀវភៅណែនាំអ្នកប្រើ តាមតួនាទី (សម្រាប់មន្ត្រី NIS) |
 | [PLAN.md](PLAN.md) | ការងារដែលនៅសល់ និងការបែងចែកការងារ |
 | [app/README.md](app/README.md) | Telegram Bot, Storage CORS និងការដាក់ឲ្យប្រើលើគម្រោងពិត |
 | ឯកសារតម្រូវការ (PDF នៅថតមេ មិនស្ថិតក្នុង git) | តម្រូវការ និងលក្ខខណ្ឌទទួលយកពី NIS |
