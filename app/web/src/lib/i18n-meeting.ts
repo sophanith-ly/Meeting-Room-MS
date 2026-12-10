@@ -25,6 +25,12 @@ export const mtKm = {
     attH: 'វត្តមាន', tasksH: 'ការងារត្រូវតាមដាន', back: 'ត្រលប់', printH: 'កំណត់ហេតុកិច្ចប្រជុំ', printBtn: 'បោះពុម្ព / PDF', noAccess: 'អ្នកមិនមែនជាអ្នកទទួលកំណត់ហេតុនេះទេ។',
     err: { 'not-writer': 'មានតែអ្នករៀបចំ និងអ្នកកត់ត្រាទេដែលសរសេរបាន។', 'not-chair': 'មានតែអធិបតីទេដែលអនុម័តបាន។', 'not-approved': 'កិច្ចប្រជុំមិនទាន់បានអនុម័ត ឬត្រូវបានលុបចោល។', 'too-early': 'កិច្ចប្រជុំមិនទាន់ចាប់ផ្តើម។', 'with-chair': 'កំណត់ហេតុនៅជាមួយអធិបតី។ រង់ចាំចម្លើយសិន។', 'wrong-state': 'កំណត់ហេតុត្រូវបានប្តូររួចហើយ។ សូមមើលម្តងទៀត។', 'minutes-empty': 'សូមសរសេរខ្លឹមសារ ឬសេចក្តីសម្រេចយ៉ាងហោចណាស់មួយ។', 'closed-missing': 'សូមបញ្ចូលម៉ោងបិទប្រជុំ។', 'topic-missing': 'ចំណុចនីមួយៗត្រូវមានចំណងជើង។', 'note-missing': 'សូមសរសេរមតិស្នើកែ។', 'no-recipients': 'សូមជ្រើសអ្នកទទួលយ៉ាងហោចណាស់ម្នាក់។', 'not-sharer': 'មានតែអធិបតី ឬនាយកដ្ឋានរដ្ឋបាល និងហិរញ្ញវត្ថុ (ប្រជុំមិនសម្ងាត់) ទេដែលចែកចាយបាន។', 'recipient-unknown': 'អ្នកទទួលម្នាក់មិនមែនជាបុគ្គលិកសកម្ម។', 'minutes-missing': 'រកមិនឃើញកំណត់ហេតុ។', generic: 'មិនអាចធ្វើបានទេ។ សូមព្យាយាមម្តងទៀត។' },
   },
+  rp: {
+    open: 'របាយការណ៍លទ្ធផល', h: 'របាយការណ៍លទ្ធផលកិច្ចប្រជុំ', reset: 'ចាប់ផ្តើមពីកំណត់ហេតុវិញ', resetAsk: 'លុបការកែប្រែទាំងអស់លើរបាយការណ៍នេះ ហើយយកពីកំណត់ហេតុវិញ?',
+    hint: 'យកពីកំណត់ហេតុដែលបានអនុម័ត។ កែបានគ្រប់ផ្នែក៖ មួយបន្ទាត់ជាមួយចំណុច។ ការកែរក្សាទុកលើឧបករណ៍នេះប៉ុណ្ណោះ។',
+    to: 'សូមគោរពជូន', no: 'លេខលិខិត', subject: 'កម្មវត្ថុ', intro: 'សេចក្តីផ្តើម', agenda: 'របៀបវារៈ', purpose: 'គោលបំណង', talks: 'ការធ្វើបទបង្ហាញ', results: 'លទ្ធផលនៃកិច្ចប្រជុំ', closing: 'ម៉ោងបញ្ចប់',
+    sigs: 'ហត្ថលេខា', authorTitle: 'តួនាទីអ្នកធ្វើរបាយការណ៍', author: 'ឈ្មោះអ្នកធ្វើរបាយការណ៍', reviewer: 'អ្នកពិនិត្យទី {n}', head: 'ឃ្លាខាងលើ', title: 'មុខតំណែង', name: 'ឈ្មោះ', add: 'បន្ថែមអ្នកពិនិត្យ', remove: 'ដកចេញ',
+  },
   lt: {
     h: 'លិខិតអញ្ជើញផ្លូវការ', open: 'លិខិតផ្លូវការ', print: 'បោះពុម្ព / PDF', printN: 'បោះពុម្ព / PDF ({n} ច្បាប់)', make: 'រៀបចំលិខិត', mode: 'ចំនួនលិខិត',
     modes: { per: 'មួយនាក់មួយច្បាប់', one: 'លិខិតរួមមួយ' },
@@ -187,6 +193,12 @@ export const mtEn: typeof mtKm = {
     locked: 'Version {n} · approved by {who} {when} · locked', meta: 'Minute-taker: {who} · closed {closed} · {p} present, {a} absent',
     attH: 'Attendance', tasksH: 'Follow-up tasks', back: 'Back', printH: 'Meeting minutes', printBtn: 'Print / PDF', noAccess: 'You are not a recipient of these minutes.',
     err: { 'not-writer': 'Only the organisers and the minute-taker can write.', 'not-chair': 'Only the chair can approve.', 'not-approved': 'The meeting is not approved, or was cancelled.', 'too-early': 'The meeting has not started yet.', 'with-chair': 'The minutes are with the chair. Wait for their answer first.', 'wrong-state': 'The minutes have changed. Please look again.', 'minutes-empty': 'Write a discussion or a decision for at least one item.', 'closed-missing': 'Enter the time the meeting closed.', 'topic-missing': 'Every item needs a topic.', 'note-missing': 'Write the changes you need.', 'no-recipients': 'Choose at least one recipient.', 'not-sharer': 'Only the chair, or Administration & Finance for a meeting that is not confidential, can share.', 'recipient-unknown': 'A recipient is not active staff.', 'minutes-missing': 'Minutes not found.', generic: 'That did not work. Please try again.' },
+  },
+  rp: {
+    open: 'Results report', h: 'Meeting results report', reset: 'Start again from the minutes', resetAsk: 'Discard every edit to this report and take it from the minutes again?',
+    hint: 'Taken from the approved minutes. Every part can be edited: one line per point. Edits are kept on this device only.',
+    to: 'Addressed to', no: 'Reference number', subject: 'Subject', intro: 'Opening', agenda: 'Agenda', purpose: 'Purpose', talks: 'Presentations', results: 'Results of the meeting', closing: 'Closing time',
+    sigs: 'Signatures', authorTitle: 'Author title', author: 'Author name', reviewer: 'Reviewer {n}', head: 'Lines above', title: 'Position', name: 'Name', add: 'Add a reviewer', remove: 'Remove',
   },
   lt: {
     h: 'Official invitation letter', open: 'Official letter', print: 'Print / PDF', printN: 'Print / PDF ({n} letters)', make: 'Prepare the letter', mode: 'Letters',

@@ -286,6 +286,7 @@ const workPresent = computed(() => (work.value?.people ?? []).filter((p) => work
           <option v-for="v in versions" :key="v.v" :value="v.v">{{ t('mt.mn.v', { n: n(v.v) }) }} · {{ when(v.approvedAt) }}</option>
         </select>
         <RouterLink :to="`/meetings/${bookingId}/minutes/${shown.v}`" class="btn btn-ghost">{{ t('mt.mn.print') }}</RouterLink>
+        <RouterLink :to="`/meetings/${bookingId}/minutes/${shown.v}/report`" class="btn btn-ghost">{{ t('mt.rp.open') }}</RouterLink>
         <button type="button" class="btn btn-ghost" :disabled="wordBusy" @click="word(shown)">{{ t('mt.mn.word') }}</button>
         <button v-if="isWriter && state === 'shared'" type="button" class="btn btn-ghost" :disabled="!!busy" @click="newVersion">{{ t('mt.mn.edit') }}</button>
       </div>
