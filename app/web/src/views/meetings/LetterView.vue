@@ -357,6 +357,8 @@ const print = () => window.print()
               <div class="info"><div v-for="r in rows" :key="r.k" class="ir"><span class="ik">{{ r.k }}</span><span class="iv">{{ r.v }}</span></div></div>
               <p v-for="(x, xi) in paras(shown.note)" :key="'n' + xi" class="body">{{ x }}</p>
               <p v-if="shown.closing" class="body iv">{{ shown.closing }}</p>
+              <!-- Signature, QRs and copy-to stay together on one sheet. -->
+              <div class="endblk">
               <div class="foot">
                 <div class="sig">
                   <span v-for="(x, xi) in signerTitle" :key="xi" class="moul sm">{{ x }}</span>
@@ -367,6 +369,7 @@ const print = () => window.print()
               <!-- Every QR under the signature, on the left; then the copy-to note at the very bottom left. -->
               <div v-if="qrsFor(p).length" class="qrs"><figure v-for="q in qrsFor(p)" :key="q.label" class="qf"><img v-if="q.src" :src="q.src" alt="" width="96" height="96" /><figcaption>{{ q.label }}<br /><span>{{ q.cap }}</span></figcaption></figure></div>
               <div v-if="shown.copyTo" class="cc iv">{{ shown.copyTo }}</div>
+              </div>
         </td></tr></tbody></table>
       </article>
     </div>
@@ -468,7 +471,8 @@ const print = () => window.print()
   .print-all .sp-b { height: 2cm; }
   .print-all .flowc > * + * { margin-top: 12px; }
   .print-all .ttl { text-align: center; }
-  .print-all .foot, .print-all .qrs { break-inside: avoid; }
+  .print-all .endblk { break-inside: avoid; }
+  .print-all .endblk > * + * { margin-top: 12px; }
   html, body { background: #FFFFFF !important; }
 }
 </style>
