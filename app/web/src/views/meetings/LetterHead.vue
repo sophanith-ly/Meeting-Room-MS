@@ -44,7 +44,7 @@ void QRCode.toDataURL(SITE, { width: 200, margin: 0, errorCorrectionLevel: 'M', 
 .ref { position: absolute; top: calc(5.3 * var(--u)); left: calc(1.07 * var(--u)); font-size: calc(0.473 * var(--u)); line-height: 1.6; white-space: nowrap; color: #2B3157; }
 .foot { position: absolute; left: calc(0.66 * var(--u)); right: calc(0.7 * var(--u)); bottom: calc(0.1 * var(--u)); height: calc(1.5 * var(--u)); }
 /* A thick line over a thin one. */
-.rule { position: absolute; top: 0; left: 0; right: 0; height: calc(0.06 * var(--u)); background: currentColor; box-shadow: 0 calc(0.1 * var(--u)) 0 calc(-0.02 * var(--u)) currentColor; }
+.rule { position: absolute; top: calc(-0.22 * var(--u)); left: 0; right: 0; height: calc(0.06 * var(--u)); background: currentColor; box-shadow: 0 calc(0.1 * var(--u)) 0 calc(-0.02 * var(--u)) currentColor; }
 .addr { position: absolute; top: calc(0.3 * var(--u)); left: 0; display: flex; flex-direction: column; font-size: calc(0.36 * var(--u)); line-height: 1.45; white-space: nowrap; }
 .addr .en { font-size: calc(0.323 * var(--u)); }
 .en { font-family: 'Times New Roman', Times, serif; }

@@ -399,7 +399,7 @@ const print = () => window.print()
 .d-warn { background: #A65015; }
 
 /* The letter: A4 at 96 dpi. */
-.paper { box-sizing: border-box; width: 100%; max-width: 794px; background: #FFFFFF; box-shadow: 0 2px 10px rgba(20, 24, 31, 0.12); padding: 56px 64px 64px; display: flex; flex-direction: column; gap: 12px; font-size: 14.5px; line-height: 1.9; color: #000000; }
+.paper { box-sizing: border-box; width: 100%; max-width: 794px; background: #FFFFFF; box-shadow: 0 2px 10px rgba(20, 24, 31, 0.12); padding: 56px 64px 64px; display: flex; flex-direction: column; gap: 12px; font-family: 'Siemreap', 'Khmer OS Siemreap', 'Kantumruy Pro', serif; font-size: 12pt; line-height: 1.9; color: #000000; }
 .moul { font-family: 'Moul', 'Kantumruy Pro', serif; font-weight: 400; font-size: 15px; line-height: 2.1; }
 .moul.sm { font-size: 13px; }
 /* The people named (the invitee, the chair) stand out in Moul. */
@@ -438,7 +438,7 @@ const print = () => window.print()
 .sigbox { margin: 10px 0; padding: 6px 12px; border: 1.5px dashed #8A939E; border-radius: 8px; font-size: 12.5px; color: #5B6470; }
 .sigbox.ok { border-color: #3E7B27; color: #2F5E1D; }
 .print-all { display: none; }
-@media (max-width: 760px) {
+@media screen and (max-width: 760px) {
   .paper { padding-left: 18px; padding-right: 18px; font-size: 13px; }
   .info { padding-left: 0; }
   .to, .body { text-align: left; }
