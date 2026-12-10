@@ -283,7 +283,7 @@ const print = () => window.print()
             <button v-for="m in (['per', 'one'] as const)" :key="m" type="button" :aria-pressed="form.mode === m" @click="form.mode = m">{{ t('mt.lt.modes.' + m) }}</button>
           </div>
           <p class="note">{{ t('mt.lt.modeNote.' + form.mode, { n: n(pages.length) }) }}</p>
-          <label v-if="form.mode === 'one'" class="field">{{ t('mt.lt.to') }}<input v-model="form.to" class="input" type="text" maxlength="300" /></label>
+          <label v-if="form.mode === 'one'" class="field">{{ t('mt.lt.to') }}<textarea v-model="form.to" class="input" rows="4" maxlength="3000" :placeholder="t('mt.lt.toPh')" /></label>
           <div class="ticks">
             <label class="check"><input v-model="form.show.logo" type="checkbox" /><span><span class="cl">{{ t('mt.lt.noHead') }}</span><span class="note">{{ t('mt.lt.noHeadHint') }}</span></span></label>
             <label class="check"><input type="checkbox" :checked="!form.show.signDate" @change="form.show.signDate = !($event.target as HTMLInputElement).checked" /><span class="cl">{{ t('mt.lt.handDate') }}</span></label>
@@ -342,29 +342,32 @@ const print = () => window.print()
     <div class="print-all">
       <article v-for="p in pages" :key="p.key" class="paper">
         <LetterHead v-if="logoOn" :ref-line="refLine" />
-        <!-- The signing date sits on the right, level with the letter number. -->
-        <div class="head">
-          <div class="dates"><span>{{ lunarLine }}</span><span>{{ placeDate }}</span></div>
-        </div>
-        <div class="ttl moul">លិខិតអញ្ជើញ</div>
-        <p class="to subj"><strong>សូមអញ្ជើញ៖</strong><span class="nm">{{ p.to }}</span></p>
-        <div class="subj"><strong>ដើម្បីចូលរួម៖</strong><span>{{ shown.subject }}</span></div>
-          <div v-if="citeOn" class="subj"><strong>យោង៖</strong><span class="iv">{{ shown.cite }}</span></div>
-        <p v-for="(x, xi) in paras(shown.body)" :key="'b' + xi" class="body">{{ x }}</p>
-        <div v-if="shown.chair" class="subj"><strong>ក្រោមអធិបតីភាព៖</strong><span class="nm">{{ shown.chair }}</span></div>
-        <div class="info"><div v-for="r in rows" :key="r.k" class="ir"><span class="ik">{{ r.k }}</span><span class="iv">{{ r.v }}</span></div></div>
-        <p v-for="(x, xi) in paras(shown.note)" :key="'n' + xi" class="body">{{ x }}</p>
-        <p v-if="shown.closing" class="body iv">{{ shown.closing }}</p>
-        <div class="foot">
-          <div class="sig">
-            <span v-for="(x, xi) in signerTitle" :key="xi" class="moul sm">{{ x }}</span>
-            <span class="sigbox" :class="{ ok: signed }">{{ sigText }}</span>
-            <strong>{{ signerName }}</strong>
-          </div>
-        </div>
-        <!-- Every QR under the signature, on the left; then the copy-to note at the very bottom left. -->
-        <div v-if="qrsFor(p).length" class="qrs"><figure v-for="q in qrsFor(p)" :key="q.label" class="qf"><img v-if="q.src" :src="q.src" alt="" width="96" height="96" /><figcaption>{{ q.label }}<br /><span>{{ q.cap }}</span></figcaption></figure></div>
-        <div v-if="shown.copyTo" class="cc iv">{{ shown.copyTo }}</div>
+        <!-- The repeated head and foot rows keep the letterhead paper's top and bottom space on every sheet of a long letter. -->
+        <table class="flow"><thead><tr><td class="sp-t" /></tr></thead><tfoot><tr><td class="sp-b" /></tr></tfoot><tbody><tr><td class="flowc">
+              <!-- The signing date sits on the right, level with the letter number. -->
+              <div class="head">
+                <div class="dates"><span>{{ lunarLine }}</span><span>{{ placeDate }}</span></div>
+              </div>
+              <div class="ttl moul">លិខិតអញ្ជើញ</div>
+              <p class="to subj"><strong>សូមអញ្ជើញ៖</strong><span class="nm">{{ p.to }}</span></p>
+              <div class="subj"><strong>ដើម្បីចូលរួម៖</strong><span>{{ shown.subject }}</span></div>
+                <div v-if="citeOn" class="subj"><strong>យោង៖</strong><span class="iv">{{ shown.cite }}</span></div>
+              <p v-for="(x, xi) in paras(shown.body)" :key="'b' + xi" class="body">{{ x }}</p>
+              <div v-if="shown.chair" class="subj"><strong>ក្រោមអធិបតីភាព៖</strong><span class="nm">{{ shown.chair }}</span></div>
+              <div class="info"><div v-for="r in rows" :key="r.k" class="ir"><span class="ik">{{ r.k }}</span><span class="iv">{{ r.v }}</span></div></div>
+              <p v-for="(x, xi) in paras(shown.note)" :key="'n' + xi" class="body">{{ x }}</p>
+              <p v-if="shown.closing" class="body iv">{{ shown.closing }}</p>
+              <div class="foot">
+                <div class="sig">
+                  <span v-for="(x, xi) in signerTitle" :key="xi" class="moul sm">{{ x }}</span>
+                  <span class="sigbox" :class="{ ok: signed }">{{ sigText }}</span>
+                  <strong>{{ signerName }}</strong>
+                </div>
+              </div>
+              <!-- Every QR under the signature, on the left; then the copy-to note at the very bottom left. -->
+              <div v-if="qrsFor(p).length" class="qrs"><figure v-for="q in qrsFor(p)" :key="q.label" class="qf"><img v-if="q.src" :src="q.src" alt="" width="96" height="96" /><figcaption>{{ q.label }}<br /><span>{{ q.cap }}</span></figcaption></figure></div>
+              <div v-if="shown.copyTo" class="cc iv">{{ shown.copyTo }}</div>
+        </td></tr></tbody></table>
       </article>
     </div>
     </Teleport>
@@ -426,6 +429,8 @@ const print = () => window.print()
 /* Labels line up with "សូមអញ្ជើញ៖" and "ដើម្បីចូលរួម៖", their text with the subject text. */
 .ik { flex: none; width: var(--lead); font-weight: 700; }
 .ir .iv { flex: 1; }
+/* A joint letter may name many people, one per line. */
+.to .nm { white-space: pre-line; }
 .iv { white-space: pre-line; }
 .ticks { display: flex; flex-wrap: wrap; gap: 4px 16px; }
 .foot { display: flex; justify-content: flex-end; margin-top: 8px; }
@@ -454,5 +459,16 @@ const print = () => window.print()
   #app { display: none !important; }
   .print-all { display: block !important; width: 210mm; }
   .print-all .paper { width: 210mm; max-width: none; min-height: 297mm; box-shadow: none; break-after: page; }
+  /* A long letter carries on to more sheets: each keeps the top and bottom space (the letterhead paper's heading
+     and foot), and a row, the signature or the QRs are not split. */
+  .print-all .paper { display: block; padding-top: 0; padding-bottom: 0; }
+  .print-all .flow { width: 100%; border-collapse: collapse; }
+  .print-all .flow td { padding: 0; vertical-align: top; }
+  .print-all .sp-t { height: 5.5cm; }
+  .print-all .sp-b { height: 2cm; }
+  .print-all .flowc > * + * { margin-top: 12px; }
+  .print-all .ttl { text-align: center; }
+  .print-all .foot, .print-all .qrs { break-inside: avoid; }
+  html, body { background: #FFFFFF !important; }
 }
 </style>

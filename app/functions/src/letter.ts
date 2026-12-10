@@ -42,7 +42,7 @@ export function cleanLetter(raw: unknown): LetterInput {
     // A personal attendance QR only makes sense on a letter that names one person.
     qr: { att: mode === 'per' && q.att === true, map: q.map === true, online: q.online === true, docs: q.docs === true, verify: q.verify === true },
     signerUid: /^[\w-]{1,128}$/.test(String(r.signerUid ?? '')) ? String(r.signerUid) : '',
-    subject: str(r.subject, 300), to: str(r.to, 300), body: str(r.body, 3000), phone: str(r.phone, 40), cite: str(r.cite, 1000), note: str(r.note, 600), closing: str(r.closing, 300), chair: str(r.chair, 300), place: str(r.place, 300), dress: str(r.dress, 200), online: str(r.online, 500), agenda: str(r.agenda, 1500), copyTo: str(r.copyTo, 600),
+    subject: str(r.subject, 300), to: str(r.to, 3000), body: str(r.body, 3000), phone: str(r.phone, 40), cite: str(r.cite, 1000), note: str(r.note, 600), closing: str(r.closing, 300), chair: str(r.chair, 300), place: str(r.place, 300), dress: str(r.dress, 200), online: str(r.online, 500), agenda: str(r.agenda, 1500), copyTo: str(r.copyTo, 600),
     // On unless ticked off, so letters saved before the ticks existed keep the letterhead and the date.
     show: Object.fromEntries(SHOW_KINDS.map((k) => [k, sh[k] !== false])) as Record<ShowKind, boolean>,
     ask: r.ask === true,
