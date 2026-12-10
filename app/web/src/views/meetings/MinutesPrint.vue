@@ -9,6 +9,9 @@ import { useRoute } from 'vue-router'
 import { db } from '../../lib/firebase'
 import { dateLong, hm, km } from '../../lib/letter'
 import type { MinutesVersion } from '../../lib/minutes'
+import { usePrintCss } from '../../lib/printCss'
+
+usePrintCss('@page { size: A4; margin: 14mm 0; } .no-print, nav.side, nav.tabbar { display: none !important; } .shell, .main { display: block !important; padding: 0 !important; margin: 0 !important; zoom: 1 !important; } .paper { box-shadow: none !important; max-width: none !important; width: 210mm !important; padding: 0 18mm !important; }')
 
 const { t } = useI18n()
 const route = useRoute()
@@ -129,11 +132,3 @@ const word = () => doc_.value && downloadWord(doc_.value)
 }
 </style>
 
-<style>
-@media print {
-  @page { size: A4; margin: 14mm 0; }
-  .no-print, nav.side, nav.tabbar { display: none !important; }
-  .shell, .main { display: block !important; padding: 0 !important; margin: 0 !important; zoom: 1 !important; }
-  .paper { box-shadow: none !important; max-width: none !important; width: 210mm !important; padding: 0 18mm !important; }
-}
-</style>

@@ -12,6 +12,9 @@ import type { MinutesVersion } from '../../lib/minutes'
 import { reportDefaults, reportName, type ReportForm } from '../../lib/report'
 import LetterHead from './LetterHead.vue'
 import ReportBody from './ReportBody.vue'
+import { usePrintCss } from '../../lib/printCss'
+
+usePrintCss('@page { size: A4; margin: 0; } #app { display: none !important; } html, body { background: #FFFFFF !important; }')
 
 const { t } = useI18n()
 const route = useRoute()
@@ -23,31 +26,40 @@ const key = computed(() => `nis-report:${id.value}:${v.value}`)
 let purpose = ''
 
 let stop: (() => void) | null = null
+let opened = 0 // the latest meeting and version opened; a slower earlier one, or one left already, starts nothing
 watch([id, v], ([bid, ver]) => {
   stop?.()
+  stop = null
+  const me = ++opened
   form.value = null
   purpose = ''
   getDoc(doc(db, 'bookingDetails', bid)).then((s) => { purpose = String(s.data()?.purpose ?? '') }).catch(() => {}).finally(() => {
+    if (me !== opened) return
     stop = onSnapshot(doc(db, 'minutes', bid, 'versions', ver), (s) => {
       mv.value = s.exists() ? (s.data() as MinutesVersion) : null
       if (mv.value && !form.value) form.value = load() ?? reportDefaults(mv.value, purpose)
     }, () => (mv.value = null))
   })
 }, { immediate: true })
-onUnmounted(() => stop?.())
+onUnmounted(() => { opened++; stop?.() })
 
 function load(): ReportForm | null {
   try { const s = localStorage.getItem(key.value); return s ? (JSON.parse(s) as ReportForm) : null } catch { return null }
 }
 watch(form, (f) => { if (f) try { localStorage.setItem(key.value, JSON.stringify(f)) } catch { /* storage full or off */ } }, { deep: true })
 
-// Changing the recipient also changes it where it was written into the default sentences.
-watch(() => form.value?.to, (now, was) => {
+// Changing the recipient also changes it where it was written into the opening and the reviewers' lines: once the
+// field is left (not on each key, when a part of a name typed so far could match other words), whole name for whole name.
+let lastTo = ''
+watch(form, (f, old) => { if (f && f !== old) lastTo = f.to }, { immediate: true })
+function renameTo() {
   const f = form.value
-  if (!f || !now || !was || now === was) return
-  f.intro = f.intro.split(was).join(now)
-  for (const r of f.reviewers) r.head = r.head.split(was).join(now)
-})
+  const now = f?.to.trim() ?? ''
+  if (!f || !now || !lastTo || now === lastTo) return
+  f.intro = f.intro.split(lastTo).join(now)
+  for (const r of f.reviewers) r.head = r.head.split(lastTo).join(now)
+  lastTo = now
+}
 function reset() {
   if (!mv.value || !confirm(t('mt.rp.resetAsk'))) return
   localStorage.removeItem(key.value)
@@ -84,7 +96,7 @@ async function word() {
     <section v-if="form" class="card edit no-print">
       <p class="note">{{ t('mt.rp.hint') }}</p>
       <div class="grid2">
-        <label class="field">{{ t('mt.rp.to') }}<input v-model="form.to" class="input" /></label>
+        <label class="field">{{ t('mt.rp.to') }}<input v-model="form.to" class="input" @change="renameTo" /></label>
         <label class="field">{{ t('mt.rp.no') }}<input v-model="form.no" class="input" placeholder="......" /></label>
       </div>
       <label class="field">{{ t('mt.rp.subject') }}<input v-model="form.subject" class="input" /></label>
@@ -164,9 +176,6 @@ async function word() {
    The first sheet starts under the letterhead (6.3 cm); every sheet keeps 2 cm at the top and the bottom. */
 .rp-print { display: none; }
 @media print {
-  @page { size: A4; margin: 0; }
-  #app { display: none !important; }
-  html, body { background: #FFFFFF !important; }
   .rp-print { display: block; }
   .rp-print .sheet { position: relative; box-sizing: border-box; width: 210mm; min-height: 297mm; padding: 0 2cm 0 2.5cm; font-family: 'Battambang', 'Khmer OS Battambang', 'Kantumruy Pro', serif; font-size: 12pt; line-height: 1.9; color: #000000; }
   .rp-print .flow { width: 100%; border-collapse: collapse; }

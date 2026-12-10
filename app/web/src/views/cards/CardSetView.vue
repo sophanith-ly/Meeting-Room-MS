@@ -20,6 +20,10 @@ import { num } from '../../lib/holidays'
 import { km } from '../../lib/letter'
 import { downloadAttendanceReport } from '../../lib/attendanceReport'
 import BadgeCard from '../meetings/BadgeCard.vue'
+import { usePrintCss } from '../../lib/printCss'
+
+// 200 × 281 mm inside the margins: 3 × 3 small cards (162 × 258 mm) or 2 × 2 large ones (150 × 220 mm).
+usePrintCss('@page { size: A4 portrait; margin: 8mm 5mm; } html, body { -webkit-print-color-adjust: exact; print-color-adjust: exact; } .no-print, nav.side, nav.tabbar, .topbar, .offline { display: none !important; } .shell, .main { display: block !important; padding: 0 !important; margin: 0 !important; zoom: 1 !important; } html, body, .shell, .main, .wrap { background: #FFFFFF !important; }')
 
 const { t, locale } = useI18n()
 const n = (v: number) => num(v, locale.value)
@@ -780,13 +784,3 @@ async function downloadAll() {
 .off { opacity: 0.5; pointer-events: none; }
 </style>
 
-<style>
-@media print {
-  /* 200 × 281 mm inside the margins: 3 × 3 small cards (162 × 258 mm) or 2 × 2 large ones (150 × 220 mm). */
-  @page { size: A4 portrait; margin: 8mm 5mm; }
-  html, body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  .no-print, nav.side, nav.tabbar, .topbar, .offline { display: none !important; }
-  .shell, .main { display: block !important; padding: 0 !important; margin: 0 !important; zoom: 1 !important; }
-  html, body, .shell, .main, .wrap { background: #FFFFFF !important; }
-}
-</style>
