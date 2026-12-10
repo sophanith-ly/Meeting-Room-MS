@@ -1,12 +1,12 @@
 // The meeting results report as a Word file, the same layout as ReportPrint.vue. Built in the browser.
-import { AlignmentType, BorderStyle, Document, ImageRun, Packer, Paragraph, Table, TableCell, TableRow, TextRun, WidthType } from 'docx'
+import { AlignmentType, BorderStyle, Document, Footer, ImageRun, Packer, Paragraph, Tab, Table, TableCell, TableRow, TabStopType, TextRun, WidthType } from 'docx'
 import { handDate } from './letter'
 import { endLines, letterOf, lines, sigSlots, type ReportForm } from './report'
 
 const BODY = 'Khmer OS Siemreap'
 const MOUL = 'Khmer OS Muol Light'
-const run = (text: string, o: { bold?: boolean; moul?: boolean; size?: number } = {}) =>
-  new TextRun({ text, bold: o.bold, font: { name: o.moul ? MOUL : BODY, eastAsia: o.moul ? MOUL : BODY, cs: o.moul ? MOUL : BODY }, size: o.size ?? 22, sizeComplexScript: o.size ?? 22 })
+const run = (text: string, o: { bold?: boolean; moul?: boolean; size?: number; color?: string } = {}) =>
+  new TextRun({ text, bold: o.bold, color: o.color, font: { name: o.moul ? MOUL : BODY, eastAsia: o.moul ? MOUL : BODY, cs: o.moul ? MOUL : BODY }, size: o.size ?? 22, sizeComplexScript: o.size ?? 22 })
 const para = (children: TextRun[] | string, o: { align?: 'c' | 'j' | 'l'; after?: number; indent?: number; first?: number } = {}) =>
   new Paragraph({
     children: typeof children === 'string' ? [run(children)] : children,
@@ -17,6 +17,7 @@ const para = (children: TextRun[] | string, o: { align?: 'c' | 'j' | 'l'; after?
 const FULL = 9354
 const none = { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' }
 const noBorders = { top: none, bottom: none, left: none, right: none, insideHorizontal: none, insideVertical: none }
+const BLUE = '1F2A6B'
 const heading = (n: string, text: string) => para([run(`${n}) `, { bold: true }), run(text, { moul: true })], { after: 40 })
 
 export async function reportDocx(f: ReportForm, printedAt = Date.now()): Promise<Blob> {
@@ -41,22 +42,14 @@ export async function reportDocx(f: ReportForm, printedAt = Date.now()): Promise
   const list = (s: string, mark: (i: number) => string) => lines(s).map((l, i) => para(`${mark(i)} ${l}`, { indent: 560, after: 20 }))
 
   const kids: (Paragraph | Table)[] = [
-    new Table({
-      width: { size: FULL, type: WidthType.DXA }, columnWidths: [3400, FULL - 3400], borders: noBorders,
-      rows: [new TableRow({ children: [
-        new TableCell({ width: { size: 3400, type: WidthType.DXA }, children: [
-          para(''),
-          ...(logo ? [new Paragraph({ alignment: AlignmentType.CENTER, children: [new ImageRun({ type: 'jpg', data: logo, transformation: { width: 80, height: 80 } })] })] : []),
-          para([run('វិទ្យាស្ថានជាតិស្ថិតិ', { moul: true, size: 20 })], { align: 'c', after: 0 }),
-        ] }),
-        new TableCell({ width: { size: FULL - 3400, type: WidthType.DXA }, children: [
-          para([run('ព្រះរាជាណាចក្រកម្ពុជា', { moul: true, size: 24 })], { align: 'c', after: 0 }),
-          para([run('ជាតិ សាសនា ព្រះមហាក្សត្រ', { moul: true })], { align: 'c', after: 0 }),
-          para('❧❧❧', { align: 'c' }),
-        ] }),
-      ] })],
-    }),
-    para(`លេខ៖ ${f.no.trim() || '..........................'} រ.ជ.ស`, { align: 'l', after: 160 }),
+    // The letterhead of the invitation letter (LetterHead.vue): the kingdom centred, the logo and the institute's name
+    // on the left with the reference number under them, in the letterhead's blue; the address is the first page's foot.
+    para([run('ព្រះរាជាណាចក្រកម្ពុជា', { moul: true, size: 24, color: BLUE })], { align: 'c', after: 0 }),
+    para([run('ជាតិ សាសនា ព្រះមហាក្សត្រ', { moul: true, size: 23, color: BLUE })], { align: 'c', after: 0 }),
+    para([run('❧❧❧', { color: BLUE })], { align: 'c', after: 0 }),
+    ...(logo ? [new Paragraph({ indent: { left: 340 }, children: [new ImageRun({ type: 'jpg', data: logo, transformation: { width: 120, height: 118 } })] })] : []),
+    para([run('វិទ្យាស្ថានជាតិស្ថិតិ', { moul: true, size: 19, color: BLUE })], { align: 'l', after: 0 }),
+    para(`លេខ៖ ${f.no.trim() || '.'.repeat(25)} រ.ជ.ស`, { align: 'l', after: 200 }),
     para([run('សូមគោរពជូន', { moul: true })], { align: 'c', after: 0 }),
     para([run(f.to, { moul: true })], { align: 'c', after: 160 }),
     para([run('កម្មវត្ថុ៖ ', { moul: true }), run(f.subject)], { after: 120 }),
@@ -74,7 +67,18 @@ export async function reportDocx(f: ReportForm, printedAt = Date.now()): Promise
   ]
   const doc = new Document({
     creator: 'NIS', title: f.subject,
-    sections: [{ properties: { page: { size: { width: 11906, height: 16838 }, margin: { top: 1134, bottom: 1134, left: 1418, right: 1134 } } }, children: kids }],
+    sections: [{
+      properties: { titlePage: true, page: { size: { width: 11906, height: 16838 }, margin: { top: 567, bottom: 1134, left: 1418, right: 1134, footer: 340 } } },
+      footers: {
+        first: new Footer({ children: [new Paragraph({
+          border: { top: { style: BorderStyle.THICK_THIN_SMALL_GAP, size: 12, color: BLUE, space: 4 } },
+          tabStops: [{ type: TabStopType.RIGHT, position: FULL }],
+          children: [run('ផ្លូវលេខ៣៦០ សង្កាត់បឹងកេងកង១ ខណ្ឌបឹងកេងកង រាជធានីភ្នំពេញ', { size: 16, color: BLUE }), new TextRun({ children: [new Tab(), 'https://www.nis.gov.kh/'], font: 'Times New Roman', size: 16, color: BLUE })],
+        }), new Paragraph({ children: [new TextRun({ text: 'St.360, Sangkat Boeung Keng Kang 1, Khan Boeung Keng Kang, Phnom Penh.', font: 'Times New Roman', size: 15, color: BLUE })] })] }),
+        default: new Footer({ children: [] }),
+      },
+      children: kids,
+    }],
   })
   return Packer.toBlob(doc)
 }
