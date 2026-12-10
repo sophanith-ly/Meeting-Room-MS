@@ -13,6 +13,9 @@ import { buildRows, commonFree, LEADER_RANKS, mondayOf, timeOf, weekDays, hmOf, 
 import { dateLong, hm as hmKm, km, rankKm, weekday as weekdayKm } from '../../lib/letter'
 import type { EntryBusy, EntryDetails, Kind } from '../../lib/schedule'
 import { profile } from '../../lib/session'
+import { usePrintCss } from '../../lib/printCss'
+
+usePrintCss('@page { size: A4 landscape; margin: 12mm; } #app { display: none !important; }')
 
 const { t, locale } = useI18n()
 const route = useRoute()
@@ -281,8 +284,6 @@ i.k-in { background: #1A1A96; } i.k-ex { background: #A65015; } i.k-on { backgro
 
 <style>
 @media print {
-  @page { size: A4 landscape; margin: 12mm; }
-  #app { display: none !important; }
   .print-ld { display: block !important; }
 }
 </style>

@@ -18,6 +18,9 @@ import { endFits, paginate, type Block } from '../../lib/letterFit'
 import { dateLong, handDate, DEFAULT_TO, defaultBody, defaultSubject, hm, infoDefaults, infoRows, infoText, INFO_KINDS, localPhone, positionKm, QR_KINDS, COPY_TO, ALL_SHOWN, orSample, SAMPLE_PAGE, signerTitleOf, type Facts, type LetterDoc, type LetterPage as Page, type QrKind } from '../../lib/letter'
 import type { Details, Invite } from '../../lib/meeting'
 import { profile } from '../../lib/session'
+import { usePrintCss } from '../../lib/printCss'
+
+usePrintCss('@page { size: A4; margin: 0; } #app { display: none !important; } .print-all { position: static; visibility: visible; } html, body { background: #FFFFFF !important; }')
 
 const { t, te, locale } = useI18n()
 const route = useRoute()
@@ -239,6 +242,9 @@ async function fitPages() {
   await nextTick()
   await document.fonts?.ready
   if (run !== fitRun) return // a newer edit started its own fit
+  // Letters per person are mostly laid out alike (only the name differs): one with the same blocks and end takes the
+  // answer found for the first, instead of trying every spacing again (each try lays out every letter).
+  const solved = new Map<string, { f: number; carry: number }>()
   for (const art of Array.from(document.querySelectorAll<HTMLElement>('.print-all .paper'))) {
     const text = art.querySelector<HTMLElement>('.flowc')
     const end = art.querySelector<HTMLElement>('.endblk')
@@ -262,11 +268,18 @@ async function fitPages() {
       const lh = parseFloat(getComputedStyle(text).lineHeight)
       const p = paginate(blocks, lh, H)
       const gap = end.getBoundingClientRect().top - top0 - prev
-      return { ...p, fits: endFits(p, gap, end.offsetHeight, H - lh / 2) }
+      return { ...p, fits: endFits(p, gap, end.offsetHeight, H - lh / 2), key: blocks.map((b) => `${Math.round(b.gap)}/${Math.round(b.h)}`).join(',') + `|${Math.round(gap)}/${end.offsetHeight}` }
     }
     set(1)
     const s0 = measure()
     if (s0.fits) continue
+    const known = solved.get(s0.key)
+    if (known) {
+      set(known.f)
+      if (known.carry >= 0) parts()[known.carry]?.classList.add('carry')
+      continue
+    }
+    let found = 1
     const line = parseFloat(getComputedStyle(text).lineHeight)
     let done = false
     // Less space: the signature on the sheet where the text ends now (or earlier).
@@ -274,15 +287,18 @@ async function fitPages() {
       set(f)
       const s = measure()
       done = s.sheet <= s0.sheet && s.fits
+      found = f
     }
     // More space: about two lines of the text go over to the next sheet with the signature.
     for (let f = 1 + STEP; f <= MAX_SPACING + 1e-9 && !done; f += STEP) {
       set(f)
       const s = measure()
       done = s.sheet === s0.sheet + 1 && s.at >= 2 * line - 4 && s.fits
+      found = f
     }
-    if (done) continue
+    if (done) { solved.set(s0.key, { f: found, carry: -1 }); continue }
     set(1)
+    solved.set(s0.key, { f: 1, carry: -1 })
     // Neither within the limits: the paragraphs or rows just before the signature (at least two lines' worth) start a
     // new sheet with it, if they fit there together and something of the letter stays on the sheet before.
     const top = end.getBoundingClientRect().top
@@ -290,7 +306,7 @@ async function fitPages() {
     for (let i = before.length - 1; i > 0; i--) {
       const from = top - before[i].getBoundingClientRect().top
       if (from + end.offsetHeight > H) break
-      if (from >= 2 * line - 4) { before[i].classList.add('carry'); break }
+      if (from >= 2 * line - 4) { before[i].classList.add('carry'); solved.set(s0.key, { f: 1, carry: i }); break }
     }
   }
 }
@@ -554,10 +570,4 @@ const print = async () => {
 /* Set by fitPages when the last lines of the text must go over with the signature. */
 .print-all .carry { break-before: page; }
 .print-all .endblk > * + * { margin-top: 12px; }
-@media print {
-  @page { size: A4; margin: 0; }
-  #app { display: none !important; }
-  .print-all { position: static; visibility: visible; }
-  html, body { background: #FFFFFF !important; }
-}
 </style>
