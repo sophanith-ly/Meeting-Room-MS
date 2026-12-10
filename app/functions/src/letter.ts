@@ -30,7 +30,7 @@ export function signerTitle(u: { rank?: string }, deptName: string | null): stri
   return ['ជ.នាយកវិទ្យាស្ថានជាតិស្ថិតិ', pos].filter(Boolean)
 }
 
-export interface LetterInput { mode: Mode; qr: Record<QrKind, boolean>; signerUid: string; subject: string; to: string; body: string; phone: string; cite: string; show: Record<ShowKind, boolean>; ask: boolean }
+export interface LetterInput { mode: Mode; qr: Record<QrKind, boolean>; signerUid: string; subject: string; to: string; body: string; phone: string; cite: string; note: string; show: Record<ShowKind, boolean>; ask: boolean }
 const str = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '')
 export function cleanLetter(raw: unknown): LetterInput {
   const r = (raw ?? {}) as Record<string, unknown>
@@ -42,7 +42,7 @@ export function cleanLetter(raw: unknown): LetterInput {
     // A personal attendance QR only makes sense on a letter that names one person.
     qr: { att: mode === 'per' && q.att === true, map: q.map === true, online: q.online === true, docs: q.docs === true, verify: q.verify === true },
     signerUid: /^[\w-]{1,128}$/.test(String(r.signerUid ?? '')) ? String(r.signerUid) : '',
-    subject: str(r.subject, 300), to: str(r.to, 300), body: str(r.body, 3000), phone: str(r.phone, 40), cite: str(r.cite, 500),
+    subject: str(r.subject, 300), to: str(r.to, 300), body: str(r.body, 3000), phone: str(r.phone, 40), cite: str(r.cite, 1000), note: str(r.note, 600),
     // Shown unless ticked off, so letters saved before the ticks existed keep every row.
     show: Object.fromEntries(SHOW_KINDS.map((k) => [k, sh[k] !== false])) as Record<ShowKind, boolean>,
     ask: r.ask === true,

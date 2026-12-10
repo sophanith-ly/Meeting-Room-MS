@@ -19,6 +19,7 @@ export interface LetterDoc {
   body: string
   phone?: string
   cite?: string
+  note?: string
   show?: Partial<Record<ShowKind, boolean>>
   status: 'draft' | 'waiting' | 'signed'
   number: number | null
@@ -102,20 +103,21 @@ export function localPhone(p: string | null | undefined): string {
   return `${n.slice(0, 3)} ${n.slice(3, 6)} ${n.slice(6)}`
 }
 /**
- * The facts under the opening: date, venue, dress (formal unless given), the contact phone (a blank line when not given),
- * online, then the agenda topics numbered. Rows ticked off in show are left out; the date always stays.
+ * The facts under the opening: the agenda topics numbered, the date, venue, dress (formal unless given), the contact
+ * phone (a blank line when not given), then online. Rows ticked off in show are left out; the date always stays.
  */
 export function infoRows(f: Pick<Facts, 'slots' | 'roomName' | 'roomFloor' | 'address' | 'platform' | 'link' | 'dress' | 'agenda'>, phone = '', show: Partial<Record<ShowKind, boolean>> = ALL_SHOWN) {
   const on = (k: ShowKind) => show[k] !== false
-  const rows: { k: string; v: string }[] = [{ k: 'កាលបរិច្ឆេទ៖', v: dateLine(f.slots) }]
+  const rows: { k: string; v: string }[] = []
+  const topics = (f.agenda ?? []).filter(Boolean)
+  if (topics.length && on('agenda')) rows.push({ k: 'របៀបវារៈ៖', v: topics.map((x, i) => `${km(i + 1)}. ${x}`).join('\n') })
+  rows.push({ k: 'កាលបរិច្ឆេទ៖', v: dateLine(f.slots) })
   const place = f.roomName ? `បន្ទប់ប្រជុំ${f.roomName}${f.roomFloor ? ` ជាន់ទី${km(f.roomFloor)}` : ''} វិទ្យាស្ថានជាតិស្ថិតិ` : f.address
   if (place && on('place')) rows.push({ k: 'ទីតាំងប្រារព្ធពិធី៖', v: place })
   if (on('dress')) rows.push({ k: 'សម្លៀកបំពាក់៖', v: f.dress || DEFAULT_DRESS })
   if (on('phone')) rows.push({ k: 'ទូរស័ព្ទទំនាក់ទំនង៖', v: phone ? km(phone) : BLANK })
   const online = [f.platform, f.link].filter(Boolean).join(' · ')
   if (online && on('online')) rows.push({ k: 'តាមអនឡាញ៖', v: online })
-  const topics = (f.agenda ?? []).filter(Boolean)
-  if (topics.length && on('agenda')) rows.push({ k: 'របៀបវារៈ៖', v: topics.map((x, i) => `${km(i + 1)}. ${x}`).join('\n') })
   return rows
 }
 // Ranks as written on letters; the same list as functions/src/letter.ts, so the preview matches what is signed.

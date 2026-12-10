@@ -63,7 +63,7 @@ export const saveLetter = onCall(async (req) => {
     const status = l.ask ? 'waiting' : 'draft'
     tx.set(ref, {
       bookingId: id, mode: l.mode, qr: l.qr, signerUid: l.signerUid, signerName: String(signer.get('name') ?? ''),
-      subject: l.subject, to: l.to, body: l.body, phone: l.phone, cite: l.cite, show: l.show, status, readers: [...new Set([...organisers(b), l.signerUid])],
+      subject: l.subject, to: l.to, body: l.body, phone: l.phone, cite: l.cite, note: l.note, show: l.show, status, readers: [...new Set([...organisers(b), l.signerUid])],
       number: null, ref: null, verifyId: null, signedAt: null, facts: null, outdated: false, sentAt: null,
       ...(wasSigned ? { revokedRefs: FieldValue.arrayUnion(old.get('ref')) } : {}),
       updatedAt: FieldValue.serverTimestamp(), updatedBy: me.uid,

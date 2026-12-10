@@ -91,7 +91,7 @@ const signed = computed(() => letter.value?.status === 'signed')
 const facts = computed(() => (signed.value && letter.value?.facts ? letter.value.facts : liveFacts.value))
 
 // ---- The organiser's form.
-const form = reactive({ mode: 'per' as 'per' | 'one', qr: { att: true, map: false, online: false, docs: true, verify: true } as Record<QrKind, boolean>, signerUid: '', subject: '', to: DEFAULT_TO, body: '', phone: '', cite: '', show: { ...ALL_SHOWN } })
+const form = reactive({ mode: 'per' as 'per' | 'one', qr: { att: true, map: false, online: false, docs: true, verify: true } as Record<QrKind, boolean>, signerUid: '', subject: '', to: DEFAULT_TO, body: '', phone: '', cite: '', note: '', show: { ...ALL_SHOWN } })
 let filled = false
 watch([letter, liveFacts, details], () => {
   if (filled || letter.value === undefined || !liveFacts.value) return
@@ -99,7 +99,7 @@ watch([letter, liveFacts, details], () => {
   const f = liveFacts.value
   const chair = [f.chairTitle, f.chairName].filter(Boolean).join(' ')
   Object.assign(form, l
-    ? { mode: l.mode, qr: { ...l.qr, docs: l.qr.docs ?? false }, signerUid: l.signerUid, subject: l.subject, to: l.to || DEFAULT_TO, body: l.body, phone: l.phone ?? '', cite: l.cite ?? '', show: { ...ALL_SHOWN, ...(l.show ?? {}) } }
+    ? { mode: l.mode, qr: { ...l.qr, docs: l.qr.docs ?? false }, signerUid: l.signerUid, subject: l.subject, to: l.to || DEFAULT_TO, body: l.body, phone: l.phone ?? '', cite: l.cite ?? '', note: l.note ?? '', show: { ...ALL_SHOWN, ...(l.show ?? {}) } }
     : { subject: defaultSubject(f.title), body: defaultBody(f.title, chair, details.value?.purpose ?? ''), phone: localPhone(staffById.value.get(me.value)?.phone), qr: { att: true, map: !!f.mapUrl, online: /^https?:\/\//.test(f.link), docs: true, verify: true } })
   filled = true
 }, { immediate: true })
@@ -132,10 +132,6 @@ const pages = computed<Page[]>(() => {
 })
 const sel = ref('')
 const page = computed(() => pages.value.find((p) => p.key === sel.value) ?? pages.value[0])
-const extraLine = (p: Page) =>
-  shown.value.mode === 'one' ? 'សូមបង្ហាញ QR ផ្ទាល់ខ្លួនក្នុងកម្មវិធី NIS ពេលមកដល់ ដើម្បីចុះវត្តមាន។'
-    : p.guest ? `សូមបង្ហាញលិខិតនេះ ដល់ប៉ុស្តិ៍សន្តិសុខ និងអ្នកចុះវត្តមាន ពេលមកដល់។${shown.value.qr.map && canQr('map') ? ' សូមស្កេន QR ទីតាំងប្រារព្ធពិធី ដើម្បីមើលផែនទី។' : ''}`
-      : shown.value.qr.att ? 'សូមស្កេន QR ផ្ទាល់ខ្លួនខាងក្រោម ឬក្នុងកម្មវិធី NIS ពេលមកដល់ ដើម្បីចុះវត្តមាន។' : 'សូមបង្ហាញ QR ផ្ទាល់ខ្លួនក្នុងកម្មវិធី NIS ពេលមកដល់ ដើម្បីចុះវត្តមាន។'
 
 // ---- QR images, made on the device.
 const qrCache = reactive(new Map<string, string>())
@@ -172,6 +168,8 @@ const sigText = computed(() => (signed.value ? `ចុះហត្ថលេខ�
 const placeDate = computed(() => `រាជធានីភ្នំពេញ ${dateLong(letter.value?.signedAt ?? Date.now(), false)}`)
 // The Khmer lunar date of the day it is signed (today until then), issue #4.
 const lunarLine = computed(() => lunarKm(letter.value?.signedAt ?? Date.now()))
+/** Each line typed is its own paragraph, so every one starts a tab in. */
+const paras = (s: string | undefined) => (s ?? '').split('\n').map((x) => x.trim()).filter(Boolean)
 const citeOn = computed(() => !!shown.value.cite && shown.value.show?.cite !== false)
 const rows = computed(() => (facts.value ? infoRows(facts.value, shown.value.phone ?? '', shown.value.show ?? ALL_SHOWN) : []))
 
@@ -245,10 +243,10 @@ const print = () => window.print()
           <div class="ttl moul">លិខិតអញ្ជើញ</div>
           <p class="to"><strong>សូមគោរពជូន</strong> {{ page.to }}</p>
           <div class="subj"><strong>កម្មវត្ថុ៖</strong><span>{{ shown.subject }}</span></div>
-          <div v-if="citeOn" class="subj"><strong>យោង៖</strong><span>{{ shown.cite }}</span></div>
-          <p class="body">{{ shown.body }}</p>
+          <div v-if="citeOn" class="subj"><strong>យោង៖</strong><span class="iv">{{ shown.cite }}</span></div>
+          <p v-for="(x, xi) in paras(shown.body)" :key="'b' + xi" class="body">{{ x }}</p>
           <div class="info"><div v-for="r in rows" :key="r.k" class="ir"><span class="ik">{{ r.k }}</span><span class="iv">{{ r.v }}</span></div></div>
-          <p class="body">{{ extraLine(page) }}</p>
+          <p v-for="(x, xi) in paras(shown.note)" :key="'n' + xi" class="body">{{ x }}</p>
           <p class="body">{{ closing(page.honour) }}</p>
           <div class="foot">
             <div class="qrs"><figure v-for="q in qrsFor(page)" :key="q.label" class="qf"><img v-if="q.src" :src="q.src" :alt="q.label" width="96" height="96" /><figcaption>{{ q.label }}<br /><span>{{ q.cap }}</span></figcaption></figure></div>
@@ -288,8 +286,9 @@ const print = () => window.print()
             </select>
           </label>
           <label class="field">{{ t('mt.lt.subject') }}<input v-model="form.subject" class="input" type="text" maxlength="300" /></label>
-          <label class="field">{{ t('mt.lt.cite') }}<input v-model="form.cite" class="input" type="text" maxlength="500" :placeholder="t('mt.lt.citePh')" /></label>
+          <label class="field">{{ t('mt.lt.cite') }}<textarea v-model="form.cite" class="input" rows="2" maxlength="1000" :placeholder="t('mt.lt.citePh')" /></label>
           <label class="field">{{ t('mt.lt.body') }}<textarea v-model="form.body" class="input" rows="5" maxlength="3000" /></label>
+          <label class="field">{{ t('mt.lt.note') }}<textarea v-model="form.note" class="input" rows="3" maxlength="600" :placeholder="t('mt.lt.notePh')" /></label>
           <label class="field">{{ t('mt.lt.phone') }}<input v-model="form.phone" class="input" type="tel" maxlength="40" placeholder="012 345 678" /></label>
           <p v-if="signed" class="note">{{ t('mt.lt.editSigned') }}</p>
           <div class="acts">
@@ -327,10 +326,10 @@ const print = () => window.print()
         <div class="ttl moul">លិខិតអញ្ជើញ</div>
         <p class="to"><strong>សូមគោរពជូន</strong> {{ p.to }}</p>
         <div class="subj"><strong>កម្មវត្ថុ៖</strong><span>{{ shown.subject }}</span></div>
-          <div v-if="citeOn" class="subj"><strong>យោង៖</strong><span>{{ shown.cite }}</span></div>
-        <p class="body">{{ shown.body }}</p>
+          <div v-if="citeOn" class="subj"><strong>យោង៖</strong><span class="iv">{{ shown.cite }}</span></div>
+        <p v-for="(x, xi) in paras(shown.body)" :key="'b' + xi" class="body">{{ x }}</p>
         <div class="info"><div v-for="r in rows" :key="r.k" class="ir"><span class="ik">{{ r.k }}</span><span class="iv">{{ r.v }}</span></div></div>
-        <p class="body">{{ extraLine(p) }}</p>
+        <p v-for="(x, xi) in paras(shown.note)" :key="'n' + xi" class="body">{{ x }}</p>
         <p class="body">{{ closing(p.honour) }}</p>
         <div class="foot">
           <div class="qrs"><figure v-for="q in qrsFor(p)" :key="q.label" class="qf"><img v-if="q.src" :src="q.src" alt="" width="96" height="96" /><figcaption>{{ q.label }}<br /><span>{{ q.cap }}</span></figcaption></figure></div>
@@ -385,6 +384,8 @@ const print = () => window.print()
 .logo { width: 64px; height: 64px; object-fit: contain; }
 .ttl { align-self: center; font-size: 17px; }
 .to, .body { margin: 0; text-align: justify; }
+/* The text of the letter starts each paragraph one tab in. */
+.body { text-indent: 2.5em; }
 .subj { display: flex; gap: 8px; }
 .subj span { flex: 1; }
 .info { display: flex; flex-direction: column; padding-left: 28px; }

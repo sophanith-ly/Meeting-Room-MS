@@ -30,11 +30,11 @@ describe('letter wording', () => {
     expect(startTime(at('2026-12-03', '12:15'))).toBe('ម៉ោង ១២:១៥ រសៀល')
     expect(startTime(at('2026-12-03', '18:00'))).toBe('ម៉ោង ៦:០០ ល្ងាច')
   })
-  it('numbers the agenda and leaves out rows ticked off (never the date)', () => {
+  it('puts the numbered agenda first and leaves out rows ticked off (never the date)', () => {
     const f = { slots: [{ start: at('2026-12-03', '08:30'), end: at('2026-12-03', '11:00') }], roomName: 'មេគង្គ', roomFloor: '', address: '', platform: '', link: '', dress: '', agenda: ['ពិនិត្យតួលេខ', 'ផែនការឆ្នាំក្រោយ'] }
     const all = infoRows(f, '012 345 678')
-    expect(all.map((r) => r.k)).toEqual(['កាលបរិច្ឆេទ៖', 'ទីតាំងប្រារព្ធពិធី៖', 'សម្លៀកបំពាក់៖', 'ទូរស័ព្ទទំនាក់ទំនង៖', 'របៀបវារៈ៖'])
-    expect(all[4].v).toBe('១. ពិនិត្យតួលេខ\n២. ផែនការឆ្នាំក្រោយ')
+    expect(all.map((r) => r.k)).toEqual(['របៀបវារៈ៖', 'កាលបរិច្ឆេទ៖', 'ទីតាំងប្រារព្ធពិធី៖', 'សម្លៀកបំពាក់៖', 'ទូរស័ព្ទទំនាក់ទំនង៖'])
+    expect(all[0].v).toBe('១. ពិនិត្យតួលេខ\n២. ផែនការឆ្នាំក្រោយ')
     const some = infoRows(f, '012 345 678', { place: false, dress: false, agenda: false })
     expect(some.map((r) => r.k)).toEqual(['កាលបរិច្ឆេទ៖', 'ទូរស័ព្ទទំនាក់ទំនង៖'])
     expect(infoRows({ ...f, agenda: [] }).map((r) => r.k)).not.toContain('របៀបវារៈ៖')
