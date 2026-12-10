@@ -6,6 +6,9 @@
 // the printed paper instead: this is then left off and its space kept.
 import QRCode from 'qrcode'
 import { ref } from 'vue'
+// The ornament under the motto: a vector the user supplied (fourth divider on the left of their artwork), coloured
+// with the letterhead's blue through currentColor.
+import ornament from '../../assets/motto-ornament.svg?raw'
 
 defineProps<{ refLine: string }>()
 const SITE = 'https://www.nis.gov.kh/'
@@ -15,7 +18,7 @@ void QRCode.toDataURL(SITE, { width: 200, margin: 0, errorCorrectionLevel: 'M', 
 
 <template>
   <div class="lhd">
-    <div class="kg"><span class="moul l1">ព្រះរាជាណាចក្រកម្ពុជា</span><span class="moul l2">ជាតិ សាសនា ព្រះមហាក្សត្រ</span><span class="orn" aria-hidden="true"><i /><b /><b /><b /><i /></span></div>
+    <div class="kg"><span class="moul l1">ព្រះរាជាណាចក្រកម្ពុជា</span><span class="moul l2">ជាតិ សាសនា ព្រះមហាក្សត្រ</span><span class="orn" aria-hidden="true" v-html="ornament" /></div>
     <img src="/nis-logo.jpg" alt="Logo វិទ្យាស្ថានជាតិស្ថិតិ" class="logo" />
     <span class="moul name">វិទ្យាស្ថានជាតិស្ថិតិ</span>
     <span class="ref">{{ refLine }}</span>
@@ -36,9 +39,8 @@ void QRCode.toDataURL(SITE, { width: 200, margin: 0, errorCorrectionLevel: 'M', 
 .kg { position: absolute; top: calc(0.54 * var(--u)); left: calc(6.5 * var(--u)); width: calc(8.2 * var(--u)); display: flex; flex-direction: column; align-items: center; }
 .l1 { font-size: calc(0.553 * var(--u)); }
 .l2 { font-size: calc(0.537 * var(--u)); margin-top: calc(0.19 * var(--u)); }
-.orn { display: flex; align-items: center; gap: calc(0.1 * var(--u)); margin-top: calc(0.34 * var(--u)); font-size: calc(0.3 * var(--u)); line-height: 1; }
-.orn i { display: block; width: calc(0.72 * var(--u)); height: 1px; background: currentColor; }
-.orn b { display: block; width: calc(0.1 * var(--u)); height: calc(0.1 * var(--u)); background: currentColor; transform: rotate(45deg); }
+.orn { display: block; width: calc(4.4 * var(--u)); margin-top: calc(0.3 * var(--u)); line-height: 0; }
+.orn :deep(svg) { display: block; width: 100%; height: auto; }
 .logo { position: absolute; top: calc(0.95 * var(--u)); left: calc(2.1 * var(--u)); width: calc(3.36 * var(--u)); height: calc(3.31 * var(--u)); object-fit: contain; }
 .name { position: absolute; top: calc(4.55 * var(--u)); left: calc(1.35 * var(--u)); width: calc(4.6 * var(--u)); text-align: center; font-size: calc(0.467 * var(--u)); }
 .ref { position: absolute; top: calc(5.3 * var(--u)); left: calc(1.07 * var(--u)); font-size: calc(0.473 * var(--u)); line-height: 1.6; white-space: nowrap; color: #2B3157; }
