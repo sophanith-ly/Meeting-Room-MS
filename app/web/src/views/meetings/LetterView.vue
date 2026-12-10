@@ -249,11 +249,11 @@ const print = () => window.print()
             <div class="dates"><span>{{ lunarLine }}</span><span>{{ placeDate }}</span></div>
           </div>
           <div class="ttl moul">លិខិតអញ្ជើញ</div>
-          <p class="to"><strong>សូមអញ្ជើញ</strong> {{ page.to }}</p>
+          <p class="to"><strong>សូមអញ្ជើញ</strong> <span class="nm">{{ page.to }}</span></p>
           <div class="subj"><strong>ដើម្បីចូលរួម៖</strong><span>{{ shown.subject }}</span></div>
-          <div v-if="shown.chair" class="subj"><strong>ក្រោមអធិបតីភាព៖</strong><span>{{ shown.chair }}</span></div>
           <div v-if="citeOn" class="subj"><strong>យោង៖</strong><span class="iv">{{ shown.cite }}</span></div>
           <p v-for="(x, xi) in paras(shown.body)" :key="'b' + xi" class="body">{{ x }}</p>
+          <div v-if="shown.chair" class="subj"><strong>ក្រោមអធិបតីភាព៖</strong><span class="nm">{{ shown.chair }}</span></div>
           <div class="info"><div v-for="r in rows" :key="r.k" class="ir"><span class="ik">{{ r.k }}</span><span class="iv">{{ r.v }}</span></div></div>
           <p v-for="(x, xi) in paras(shown.note)" :key="'n' + xi" class="body">{{ x }}</p>
           <p v-if="shown.closing" class="body iv">{{ shown.closing }}</p>
@@ -344,11 +344,11 @@ const print = () => window.print()
           <div class="dates"><span>{{ lunarLine }}</span><span>{{ placeDate }}</span></div>
         </div>
         <div class="ttl moul">លិខិតអញ្ជើញ</div>
-        <p class="to"><strong>សូមអញ្ជើញ</strong> {{ p.to }}</p>
+        <p class="to"><strong>សូមអញ្ជើញ</strong> <span class="nm">{{ p.to }}</span></p>
         <div class="subj"><strong>ដើម្បីចូលរួម៖</strong><span>{{ shown.subject }}</span></div>
-          <div v-if="shown.chair" class="subj"><strong>ក្រោមអធិបតីភាព៖</strong><span>{{ shown.chair }}</span></div>
           <div v-if="citeOn" class="subj"><strong>យោង៖</strong><span class="iv">{{ shown.cite }}</span></div>
         <p v-for="(x, xi) in paras(shown.body)" :key="'b' + xi" class="body">{{ x }}</p>
+        <div v-if="shown.chair" class="subj"><strong>ក្រោមអធិបតីភាព៖</strong><span class="nm">{{ shown.chair }}</span></div>
         <div class="info"><div v-for="r in rows" :key="r.k" class="ir"><span class="ik">{{ r.k }}</span><span class="iv">{{ r.v }}</span></div></div>
         <p v-for="(x, xi) in paras(shown.note)" :key="'n' + xi" class="body">{{ x }}</p>
         <p v-if="shown.closing" class="body iv">{{ shown.closing }}</p>
@@ -399,6 +399,8 @@ const print = () => window.print()
 .paper { box-sizing: border-box; width: 100%; max-width: 794px; background: #FFFFFF; box-shadow: 0 2px 10px rgba(20, 24, 31, 0.12); padding: 56px 64px 64px; display: flex; flex-direction: column; gap: 12px; font-size: 14.5px; line-height: 1.9; color: #000000; }
 .moul { font-family: 'Moul', 'Kantumruy Pro', serif; font-weight: 400; font-size: 15px; line-height: 2.1; }
 .moul.sm { font-size: 13px; }
+/* The people named (the invitee, the chair) stand out in Moul. */
+.nm { font-family: 'Moul', 'Kantumruy Pro', serif; font-weight: 400; font-size: 13.5px; }
 .kingdom { display: flex; flex-direction: column; align-items: center; }
 .orn { font-size: 13px; letter-spacing: 4px; }
 .head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 8px 16px; }
