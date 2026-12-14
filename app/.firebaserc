@@ -1,1 +1,1 @@
-{ "projects": { "default": "demo-nis" } }
+{ "projects": { "default": "demo-nis", "prod": "nis-meeting" } }

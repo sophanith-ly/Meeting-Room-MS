@@ -9,7 +9,8 @@ export const inEmulator = process.env.FUNCTIONS_EMULATOR === 'true'
 
 function token(): string {
   try {
-    return BOT_TOKEN.value()
+    // trim: a secret saved from a pipe or a paste can end with a newline.
+    return BOT_TOKEN.value().trim()
   } catch {
     return ''
   }
