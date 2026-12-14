@@ -157,13 +157,13 @@ const expanded = ref('')
 .check { display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 14px; }
 .check input { width: 18px; height: 18px; accent-color: var(--accent); }
 .hidden { display: none; }
-.file { border-top: 1px solid #EEF1F3; padding: 8px 0; }
+.file { border-top: 1px solid var(--line-soft); padding: 8px 0; }
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .badge { width: 40px; height: 40px; border-radius: 10px; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex: none; }
 .body { display: flex; flex-direction: column; }
 .name { font-size: 14px; overflow-wrap: anywhere; }
 .sub { font-size: 12.5px; color: var(--muted); }
-.chip { background: #EEF1F3; color: #3B434D; }
+.chip { background: var(--line-soft); color: var(--ink-2); }
 .link { min-height: 44px; padding: 0 6px; border: 0; background: transparent; font-size: 13px; font-weight: 600; color: var(--accent); }
 .ver { color: var(--muted); }
 .vers { margin: 6px 0 0 50px; display: flex; flex-direction: column; gap: 2px; }

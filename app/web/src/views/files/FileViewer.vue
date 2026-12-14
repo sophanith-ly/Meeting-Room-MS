@@ -96,11 +96,11 @@ onMounted(async () => {
 
 <style scoped>
 .shade { position: fixed; inset: 0; z-index: 50; background: #2B3038; overflow: auto; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 12px 12px 40px; user-select: none; }
-.top { position: sticky; top: 0; z-index: 1; width: min(100%, 960px); display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 14px; background: #FFFFFF; border-radius: 12px; }
+.top { position: sticky; top: 0; z-index: 1; width: min(100%, 960px); display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 14px; background: var(--surface); border-radius: 12px; }
 .grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.chip { background: #EEF1F3; color: #3B434D; }
+.chip { background: var(--line-soft); color: var(--ink-2); }
 .note { color: #FFFFFF; }
 .pages { width: min(100%, 960px); display: flex; flex-direction: column; gap: 12px; }
-.pages :deep(.page) { width: 100%; height: auto; background: #FFFFFF; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3); }
+.pages :deep(.page) { width: 100%; height: auto; background: var(--surface); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3); }
 @media print { .shade { display: none !important; } }
 </style>

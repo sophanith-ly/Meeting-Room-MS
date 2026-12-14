@@ -208,12 +208,12 @@ const deptName = (d: Dept) => (locale.value === 'en' && d.nameEn ? d.nameEn : d.
 .small { min-height: 44px; }
 .tiny { min-height: 44px; padding: 0 12px; font-size: 13px; }
 .note { margin-bottom: 6px; }
-.add { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; padding: 12px; margin-bottom: 6px; border: 1px solid var(--line); border-radius: 12px; background: #FAFBFC; }
-.row { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid #EEF1F3; flex-wrap: wrap; }
+.add { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; padding: 12px; margin-bottom: 6px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); }
+.row { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line-soft); flex-wrap: wrap; }
 .who { flex: 1 1 220px; min-width: 0; display: flex; flex-direction: column; }
 .nm { font-size: 14px; font-weight: 600; }
 .sub { font-size: 12.5px; color: var(--muted); }
-.act { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 12px; background: #F5F7F8; flex-wrap: wrap; }
+.act { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 12px; background: var(--hover); flex-wrap: wrap; }
 .act.now { background: #FBEEE3; }
 .act.ended { opacity: 0.7; }
 .act-text { flex: 1 1 200px; display: flex; flex-direction: column; gap: 2px; font-size: 13px; color: #5C2D0B; }

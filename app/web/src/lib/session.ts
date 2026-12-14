@@ -19,6 +19,8 @@ export interface Profile {
 
 export const user = ref<User | null>(null)
 export const profile = ref<Profile | null>(null)
+/** From my users doc, for the Settings page: phone, whether Telegram is linked, and whether I muted it. */
+export const account = ref<{ phone: string; telegram: boolean; telegramMute: boolean } | null>(null)
 
 /** Acting as `rank` right now? Periods end by themselves (functions/src/claims.ts). */
 export const actingNow = (p: Profile | null, rank: string) => !!p?.acting.some((a) => a.as === rank && a.from * 1000 <= Date.now() && Date.now() <= a.to * 1000)
@@ -54,12 +56,14 @@ onAuthStateChanged(auth, async (u) => {
   stops = []
   user.value = u
   profile.value = null
+  account.value = null
   name = ''
   if (!u) return
   await readClaims(u, false)
   stops = [
     onSnapshot(doc(db, 'users', u.uid), (s) => {
       name = String(s.get('name') ?? '')
+      account.value = { phone: String(s.get('phone') ?? ''), telegram: !!s.get('telegramChatId'), telegramMute: s.get('telegramMute') === true }
       if (profile.value) profile.value = { ...profile.value, name }
     }, () => undefined),
     // The claimsSync function touches this doc when an Admin changes my role, permissions or acting.

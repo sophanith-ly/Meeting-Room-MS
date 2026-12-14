@@ -168,3 +168,34 @@ export function entryFormErrors(f: EntryForm): string[] {
   if (f.kind === 'ON' && f.link && !/^https:\/\/\S+$/.test(f.link.trim())) out.push('link-bad')
   return out
 }
+
+/**
+ * Home page month calendar (UX review, 14 Dec 2026): the days of month `ym` ('2026-12') in weeks starting on Monday,
+ * with null for the blank cells before the 1st and after the last day.
+ */
+export function monthCells(ym: string): (string | null)[] {
+  const first = ym + '-01'
+  const lead = (weekday(first) + 6) % 7
+  const out: (string | null)[] = Array(lead).fill(null)
+  for (let d = first; d.slice(0, 7) === ym; d = plusDays(d, 1)) out.push(d)
+  while (out.length % 7) out.push(null)
+  return out
+}
+
+/** The month before or after `ym`. */
+export const shiftMonth = (ym: string, n: number) => {
+  const d = new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5, 7) - 1 + n, 1))
+  return d.toISOString().slice(0, 7)
+}
+
+/** Each day of the month that has at least one of these items, with how many. */
+export function daysWithItems(items: Item[], ym: string): Map<string, number> {
+  const out = new Map<string, number>()
+  for (const it of items) {
+    for (const s of it.slots) {
+      const d = dayOf(s.start)
+      if (d.slice(0, 7) === ym) out.set(d, (out.get(d) ?? 0) + 1)
+    }
+  }
+  return out
+}

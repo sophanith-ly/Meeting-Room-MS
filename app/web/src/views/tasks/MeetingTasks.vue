@@ -148,11 +148,11 @@ const mayEdit = (x: Task) => props.isOrg || x.createdBy === me.value || !!profil
 .acts { display: flex; justify-content: flex-end; gap: 10px; }
 .grid { display: grid; grid-template-columns: minmax(0, 1fr) 180px 120px 220px; gap: 12px; align-items: center; }
 .head { font-size: 12px; font-weight: 600; color: var(--muted); }
-.row { padding: 8px 0; border-top: 1px solid #EEF1F3; font-size: 14px; }
+.row { padding: 8px 0; border-top: 1px solid var(--line-soft); font-size: 14px; }
 .task { display: flex; gap: 10px; align-items: flex-start; min-height: 44px; font-weight: 600; line-height: 1.6; }
 .task input { width: 18px; height: 18px; margin-top: 4px; flex: none; accent-color: var(--accent); }
 .struck { text-decoration: line-through; color: var(--muted); }
-.sub { color: #3B434D; }
+.sub { color: var(--ink-2); }
 .st { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 .chip-bad { background: #FDE8E8; color: #A3121A; }
 .link { min-height: 44px; padding: 0 6px; border: 0; background: transparent; font-size: 13px; font-weight: 600; color: var(--accent); }

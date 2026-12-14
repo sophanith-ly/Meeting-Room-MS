@@ -169,15 +169,15 @@ async function remove(g: HolidayGroup) {
 .small { min-height: 44px; }
 .tiny { min-height: 44px; min-width: 44px; padding: 0 10px; font-size: 13px; }
 .start { align-self: flex-start; }
-.seg { display: flex; gap: 2px; padding: 3px; background: #F5F7F8; border-radius: 10px; }
+.seg { display: flex; gap: 2px; padding: 3px; background: var(--hover); border-radius: 10px; }
 .seg button { min-height: 44px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; font-size: 13.5px; font-weight: 600; }
-.seg button[aria-pressed='true'] { background: #FFFFFF; box-shadow: 0 1px 2px rgba(20, 24, 31, 0.08); }
-.add { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: #FAFBFC; }
+.seg button[aria-pressed='true'] { background: var(--surface); box-shadow: 0 1px 2px rgba(20, 24, 31, 0.08); }
+.add { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); }
 .add .field { flex: 1 1 150px; }
 .add .name { flex: 3 1 240px; }
 .review { display: flex; flex-direction: column; gap: 6px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; }
 .h3 { margin: 0; font-size: 15px; font-weight: 700; }
-.rrow { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid #EEF1F3; }
+.rrow { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line-soft); }
 .rrow .d { width: 150px; flex: none; font-size: 13.5px; font-weight: 700; color: #8F4510; }
 .rrow.bad .d { color: #A61B1B; font-weight: 500; width: auto; flex: 1 1 200px; }
 .rrow .n { flex: 1 1 160px; font-size: 14px; }
@@ -187,6 +187,6 @@ async function remove(g: HolidayGroup) {
 .item .d { width: 92px; flex: none; font-size: 13.5px; font-weight: 700; color: #8F4510; }
 .item .n { flex: 1; font-size: 14px; line-height: 1.6; }
 .x { flex: none; min-width: 44px; min-height: 44px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: center; }
-.x:hover { background: #F5F7F8; }
+.x:hover { background: var(--hover); }
 .x.armed { background: #A61B1B; color: #FFFFFF; padding: 0 10px; }
 </style>

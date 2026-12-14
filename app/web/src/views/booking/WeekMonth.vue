@@ -52,19 +52,19 @@ const weekend = (d: string) => [0, 6].includes(weekday(d))
 
 <style scoped>
 .week { display: grid; grid-template-columns: repeat(7, minmax(130px, 1fr)); gap: 8px; overflow-x: auto; }
-.col { display: flex; flex-direction: column; gap: 6px; min-height: 220px; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: #FFFFFF; text-align: left; font: inherit; color: var(--ink); cursor: pointer; }
+.col { display: flex; flex-direction: column; gap: 6px; min-height: 220px; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); text-align: left; font: inherit; color: var(--ink); cursor: pointer; }
 .col:hover { border-color: var(--accent); }
-.col.weekend, .cell.weekend { background: #FAFBFC; }
+.col.weekend, .cell.weekend { background: var(--surface-2); }
 .col.today, .cell.today { border: 2px solid var(--accent); }
 .dh { font-size: 13px; font-weight: 700; }
 .hol { font-size: 12px; font-weight: 600; color: #8F4510; background: #FBEEE3; border-radius: 6px; padding: 2px 6px; }
 .it { display: flex; flex-direction: column; font-size: 12px; padding: 6px 8px; border-radius: 8px; background: #FBEEE3; color: #5C2D0B; }
-.it.pend { background: #FFFFFF; border: 1px dashed #A65015; color: #8F4510; }
+.it.pend { background: var(--surface); border: 1px dashed #A65015; color: #8F4510; }
 .it small { color: var(--muted); }
 .more, .none { font-size: 12px; color: var(--muted); }
 .month { display: grid; grid-template-columns: repeat(7, minmax(90px, 1fr)); gap: 6px; overflow-x: auto; }
 .mh { font-size: 12.5px; font-weight: 600; color: var(--muted); padding: 0 4px; }
-.cell { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-height: 84px; padding: 8px; border: 1px solid var(--line); border-radius: 10px; background: #FFFFFF; font: inherit; color: var(--ink); cursor: pointer; text-align: left; }
+.cell { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-height: 84px; padding: 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); font: inherit; color: var(--ink); cursor: pointer; text-align: left; }
 .cell:hover { border-color: var(--accent); }
 .cnt-n { display: none; }
 .cell.off { opacity: 0.45; }

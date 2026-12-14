@@ -65,7 +65,7 @@ function what(i: (typeof items.value)[number]) {
 <style scoped>
 .audit { display: flex; flex-direction: column; gap: 4px; }
 .audit > .note { margin-bottom: 6px; }
-.row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid #EEF1F3; font-size: 13.5px; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line-soft); font-size: 13.5px; }
 .when { width: 120px; flex: none; color: var(--muted); font-variant-numeric: tabular-nums; }
 .who { width: 150px; flex: none; font-weight: 600; }
 .what { flex: 1 1 240px; line-height: 1.6; }

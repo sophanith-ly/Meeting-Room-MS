@@ -83,7 +83,7 @@ const listIds = computed(() => new Set((lists.value ?? []).map((l) => l.id)))
 .h2 { margin: 0; }
 .note { margin: 0; font-size: 14px; color: var(--muted); line-height: 1.7; }
 .item { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 8px 4px; border-top: 1px solid var(--line, #E3E6EC); color: inherit; text-decoration: none; }
-.item:hover { background: #F7F8FA; }
+.item:hover { background: var(--surface-2); }
 .nm { font-weight: 600; }
 .sub { font-size: 14px; color: var(--muted); }
 .col { display: flex; flex-direction: column; }

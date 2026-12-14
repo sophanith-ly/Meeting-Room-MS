@@ -67,7 +67,7 @@ async function send() {
 </template>
 
 <style scoped>
-.fb-open { display: flex; align-items: center; gap: 8px; min-height: 44px; width: 100%; padding: 0 12px; border: 1px dashed var(--field); border-radius: 10px; background: #FFFFFF; color: var(--ink); font-size: 13.5px; font-weight: 600; text-align: left; }
+.fb-open { display: flex; align-items: center; gap: 8px; min-height: 44px; width: 100%; padding: 0 12px; border: 1px dashed var(--field); border-radius: 10px; background: var(--surface); color: var(--ink); font-size: 13.5px; font-weight: 600; text-align: left; }
 .fb-back { position: fixed; inset: 0; z-index: 50; background: rgba(20, 24, 31, 0.45); display: grid; place-items: center; padding: 16px; }
 .fb { width: min(520px, 100%); display: flex; flex-direction: column; gap: 12px; }
 .fb h2 { margin: 0; font-size: 18px; }

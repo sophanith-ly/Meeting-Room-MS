@@ -78,9 +78,9 @@ async function remove(b: Block) {
 
 <style scoped>
 .box { display: flex; flex-direction: column; gap: 10px; max-width: 920px; }
-.add { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; align-items: end; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: #FAFBFC; }
+.add { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; align-items: end; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); }
 .wide { grid-column: span 2; }
-.row { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid #EEF1F3; }
+.row { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line-soft); }
 .row.past { opacity: 0.65; }
 .grow { flex: 1 1 auto; min-width: 0; }
 .sub { display: block; font-size: 13px; color: var(--muted); }

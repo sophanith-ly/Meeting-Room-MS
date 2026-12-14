@@ -502,7 +502,7 @@ const cta = computed(() => (busy.value ? t('bk.saving') : editId.value ? t('bk.s
 .check input { width: 20px; height: 20px; accent-color: var(--accent); }
 .check.box { align-items: flex-start; padding: 12px; border: 1px solid var(--line); border-radius: 12px; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.pick { min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px; background: #FFFFFF; font: inherit; font-size: 13.5px; color: #3B434D; }
+.pick { min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); font: inherit; font-size: 13.5px; color: var(--ink-2); }
 .pick[aria-pressed='true'] { background: var(--accent-soft); color: var(--accent-dark); border-color: #BFC0EC; font-weight: 600; }
 .sug { display: flex; flex-direction: column; gap: 8px; }
 .sug-row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; cursor: pointer; font-weight: 400; }
@@ -517,7 +517,7 @@ const cta = computed(() => (busy.value ? t('bk.saving') : editId.value ? t('bk.s
 .lay input { position: absolute; opacity: 0; pointer-events: none; }
 .lay.on { border: 2px solid var(--accent); background: #F7F7FD; color: var(--accent-dark); font-weight: 600; }
 .lay:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
-.port { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid #EEF1F3; }
+.port { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid var(--line-soft); }
 .qty { min-width: 28px; text-align: center; font-weight: 700; }
 dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 14px; margin: 0; font-size: 14px; }
 dt { color: var(--muted); }

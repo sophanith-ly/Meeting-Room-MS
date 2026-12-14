@@ -99,7 +99,7 @@ async function add() {
 .grow { flex: 1; }
 .form { display: flex; flex-direction: column; gap: 8px; padding: 10px; border: 1px solid var(--line); border-radius: 12px; }
 .acts { display: flex; justify-content: flex-end; gap: 8px; }
-.item { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-top: 1px solid #EEF1F3; min-height: 44px; }
+.item { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-top: 1px solid var(--line-soft); min-height: 44px; }
 .item input { width: 18px; height: 18px; margin-top: 4px; flex: none; accent-color: var(--accent); }
 .body { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .title { font-size: 14px; font-weight: 500; line-height: 1.6; overflow-wrap: anywhere; }
