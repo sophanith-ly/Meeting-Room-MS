@@ -2,8 +2,11 @@
 // by hand. Run it while `firebase emulators:start --project demo-nis` is running:
 //   npm --prefix tests run seed
 // Sign in with phone 012 345 678. The 6-digit code is not sent to Telegram: it appears in the
-// emulator log ([telegram dev]) and in loginCodes/<phone>.devCode in the Emulator UI.
+// emulator log ([telegram dev]) and in loginCodes/<phone>.devCode in the Emulator UI, or is always
+// DEV_LOGIN_CODE when functions/.env.local sets it.
 // Running it again resets these documents to the values below; other data is left alone.
+
+import { readFileSync } from 'node:fs'
 
 const HOST = process.env.FIRESTORE_EMULATOR_HOST ?? '127.0.0.1:8080'
 const PROJECT = process.env.GCLOUD_PROJECT ?? 'demo-nis'
@@ -13,6 +16,16 @@ const BASE = `http://${HOST}/v1/projects/${PROJECT}/databases/(default)/document
 // Fake data only: never put real staff phone numbers here.
 const users = {
   'test-admin': { name: 'Admin សាកល្បង', rank: 'dg', phone: '+85512345678', active: true, admin: true, perms: { can_book: true }, telegramChatId: 1 },
+}
+
+// Your own phone, for trying sign-in by hand: put it in tests/seed.local.json, which git ignores, e.g.
+//   { "users": { "me": { "name": "ខ្ញុំ", "phone": "+85512345678" } } }
+// Each such user gets the test Admin's role and permissions unless the file says otherwise.
+try {
+  const local = JSON.parse(readFileSync(new URL('./seed.local.json', import.meta.url), 'utf8'))
+  for (const [id, u] of Object.entries(local.users ?? {})) users[id] = { ...users['test-admin'], telegramChatId: 2, ...u }
+} catch (e) {
+  if (e.code !== 'ENOENT') throw e
 }
 
 // Same shape as web/src/lib/rooms.ts Room. The app adds "ជាន់" in front of floor itself.
