@@ -445,6 +445,7 @@ const cta = computed(() => (busy.value ? t('bk.saving') : editId.value ? t('bk.s
         <span class="grow" />
         <button v-if="stepIx < STEPS.length - 1" type="button" class="btn btn-primary" @click="goStep(1)">{{ t('bk.stepNext', { step: t('bk.tabs.' + STEPS[stepIx + 1]) }) }} →</button>
         <button v-else type="button" class="btn btn-primary" :disabled="busy || missing.length > 0" @click="submit(false)">{{ cta }}</button>
+        <p v-if="stepIx === STEPS.length - 1 && missing.length" class="note need">{{ t('bk.need', { list: missing.join(' · ') }) }}</p>
       </div>
     </section>
 
@@ -477,6 +478,7 @@ const cta = computed(() => (busy.value ? t('bk.saving') : editId.value ? t('bk.s
 <style scoped>
 .step-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
 .step-nav .grow { flex: 1; }
+.step-nav .need { flex-basis: 100%; margin: 0; text-align: right; }
 .top { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
 .grow { flex: 1 1 auto; min-width: 0; }
 .top > .grow { flex-basis: 300px; }
