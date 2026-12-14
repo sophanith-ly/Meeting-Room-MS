@@ -49,7 +49,7 @@ type TabKey = keyof typeof ICON
 const tabs = computed<{ key: TabKey; to: string }[]>(() => {
   const base: { key: TabKey; to: string }[] = [{ key: 'home', to: '/' }, { key: 'schedule', to: '/my-schedule' }]
   if (!isLeader(profile.value)) return [...base, { key: 'meetings', to: '/meetings' }]
-  return [...base, { key: 'book', to: '/booking?new=1' }, { key: 'meetings', to: '/meetings' }, { key: 'approve', to: '/approvals' }]
+  return [...base, { key: 'book', to: '/booking' }, { key: 'meetings', to: '/meetings' }, { key: 'approve', to: '/approvals' }]
 })
 const curTab = computed<TabKey | ''>(() => {
   const p = route.path
