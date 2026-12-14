@@ -3,6 +3,7 @@
 // Works with no internet: the roster (names and codes) is kept on the phone by Firestore's offline cache, and each
 // check-in is saved there and sent when the connection returns. The record id is meeting_day_person, so a second
 // scan, or the same person scanned on two phones while offline, can never count twice.
+// Staff photos (issue #3) show with the result, so the person scanning can check the face; they are kept on the phone too.
 import { collection, doc, onSnapshot, query, setDoc, where } from 'firebase/firestore'
 import jsQR from 'jsqr'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
@@ -14,6 +15,7 @@ import { db } from '../../lib/firebase'
 import { num } from '../../lib/holidays'
 import { initials } from '../../lib/initials'
 import { profile } from '../../lib/session'
+import { photosForScan } from '../../lib/staffPhoto'
 import { bandOf, DEFAULT_CATS, type Band } from '../../lib/cards'
 
 const { t, te, locale } = useI18n()
@@ -43,6 +45,36 @@ watch([id, me, day], ([bid, uid, d]) => {
     }, () => (records.value = [])),
   )
 }, { immediate: true })
+
+// ---- Photos of the staff on the list: users/{uid}.photoUrl, shown from a copy on the phone when there is one.
+const photoUrls = ref(new Map<string, string>())
+const photoOf = ref(new Map<string, string>())
+let stopUsers: (() => void) | null = null
+watch(() => (roster.value?.people.length ?? 0) > 0, (has) => {
+  if (!has || stopUsers) return
+  stopUsers = onSnapshot(collection(db, 'users'), (s) => {
+    const m = new Map<string, string>()
+    for (const d of s.docs) {
+      const u = d.get('photoUrl')
+      if (typeof u === 'string' && u) m.set(d.id, u)
+    }
+    photoUrls.value = m
+  }, () => {})
+}, { immediate: true })
+let photoKey = ''
+let made: string[] = []
+watch([roster, photoUrls], async () => {
+  const list = (roster.value?.people ?? []).filter((p) => photoUrls.value.has(p.uid)).map((p) => ({ uid: p.uid, url: photoUrls.value.get(p.uid)! }))
+  const key = list.map((x) => x.uid + ' ' + x.url).join('|')
+  if (key === photoKey) return
+  photoKey = key
+  const mine: string[] = []
+  const got = await photosForScan(list, mine)
+  if (key !== photoKey) return mine.forEach((u) => URL.revokeObjectURL(u))
+  photoOf.value = got
+  made.forEach((u) => URL.revokeObjectURL(u))
+  made = mine
+})
 
 const online = ref(navigator.onLine)
 const setOnline = () => (online.value = navigator.onLine)
@@ -85,7 +117,7 @@ function mark(p: { uid: string; name: string; rank: string; dept: string | null;
 
 // ---- Result card.
 type Tone = 'ok' | 'late' | 'bad'
-const result = ref<{ tone: Tone; ini: string; name: string; sub: string; role: string; status: string; band?: { km: string; bg: string; fg: string } } | null>(null)
+const result = ref<{ tone: Tone; ini: string; photo?: string; name: string; sub: string; role: string; status: string; band?: { km: string; bg: string; fg: string } } | null>(null)
 // The person's category from their card (chair, guest of honour…), so the host can lead them to their seat.
 // A card list's guest carries their band (the list's own names and colours); otherwise a built-in category.
 function bandFor(guestId: string): Band | undefined {
@@ -96,7 +128,8 @@ function bandFor(guestId: string): Band | undefined {
 const buzz = (ms: number | number[]) => navigator.vibrate?.(ms)
 function showPerson(p: RosterPerson | { name: string; rank: string; role: string }, tone: Tone, status: string, guest = false) {
   const set = roster.value?.kind === 'cardSet'
-  result.value = { tone, ini: initials(p.name), name: p.name, sub: set ? p.rank : guest ? t('mt.scan.guest') : rankName(p.rank), role: set ? '' : t('mt.scan.role', { r: roleName(p.role) }), status }
+  const photo = !guest && 'uid' in p ? photoOf.value.get(p.uid) : undefined
+  result.value = { tone, ini: initials(p.name), photo, name: p.name, sub: set ? p.rank : guest ? t('mt.scan.guest') : rankName(p.rank), role: set ? '' : t('mt.scan.role', { r: roleName(p.role) }), status }
 }
 function onText(text: string) {
   if (!ready.value || !roster.value) return
@@ -107,7 +140,7 @@ function onText(text: string) {
     if (result.value && v.guest) result.value.band = bandFor(v.person.uid)
     buzz(80)
   } else if (v.kind === 'dup') {
-    result.value = { tone: 'bad', ini: initials(v.person.name), name: v.person.name, sub: v.guest ? t('mt.scan.guest') : rankName(v.person.rank), role: t('mt.scan.dup', { hm: hmOf(v.prev.at) }), status: t('mt.scan.dupS') }
+    result.value = { tone: 'bad', ini: initials(v.person.name), photo: v.guest ? undefined : photoOf.value.get(v.person.uid), name: v.person.name, sub: v.guest ? t('mt.scan.guest') : rankName(v.person.rank), role: t('mt.scan.dup', { hm: hmOf(v.prev.at) }), status: t('mt.scan.dupS') }
     buzz([60, 60, 60])
   } else {
     const k = v.kind === 'not-today' ? 'notToday' : v.kind
@@ -173,6 +206,9 @@ watch(ready, (ok) => {
 onUnmounted(() => {
   stopCam()
   stops.forEach((f) => f())
+  stopUsers?.()
+  photoKey = 'gone'
+  made.forEach((u) => URL.revokeObjectURL(u))
   clearInterval(dayTimer)
   window.removeEventListener('online', setOnline)
   window.removeEventListener('offline', setOnline)
@@ -247,7 +283,7 @@ function pickHit(h: (typeof hits.value)[number]) {
       <p class="hint">{{ camErr ? t('mt.scan.camErr') : t('mt.scan.aim') }}</p>
 
       <section v-if="result" class="res" :class="'res-' + result.tone" role="status" aria-live="assertive">
-        <span class="ph">{{ result.ini }}</span>
+        <span class="ph" :class="{ pic: result.photo }"><img v-if="result.photo" :src="result.photo" alt="" /><template v-else>{{ result.ini }}</template></span>
         <span class="rt">
           <span v-if="result.band" class="band" :style="{ background: result.band.bg, color: result.band.fg }">{{ result.band.km }}</span>
           <span class="rn">{{ result.name }}</span>
@@ -266,7 +302,7 @@ function pickHit(h: (typeof hits.value)[number]) {
         <p v-if="panel === 'hand' && !hits.length && !q" class="note">{{ t('mt.scan.everyone') }}</p>
         <p v-else-if="!hits.length && q" class="note">{{ t('mt.scan.noMatch') }}</p>
         <button v-for="h in hits" :key="h.key" type="button" class="hit" @click="pickHit(h)">
-          <span class="av" :class="{ guest: h.guest }" aria-hidden="true">{{ initials(h.name) }}</span>
+          <span class="av" :class="{ guest: h.guest }" aria-hidden="true"><img v-if="!h.guest && photoOf.get(h.key)" :src="photoOf.get(h.key)" alt="" /><template v-else>{{ initials(h.name) }}</template></span>
           <span class="hw"><span class="hn">{{ h.name }}</span><span class="hs">{{ h.sub }}</span></span>
         </button>
       </section>
@@ -305,7 +341,10 @@ function pickHit(h: (typeof hits.value)[number]) {
 .res-ok { background: #EAF3E5; --fg: #2F5E1D; --line: #B9D6AC; }
 .res-late { background: #FBEEE3; --fg: #8F4510; --line: #EBC7A6; }
 .res-bad { background: #FDE8E8; --fg: #A3121A; --line: #F2C4C6; }
-.ph { width: 64px; height: 78px; flex: none; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); color: var(--fg); font-size: 20px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+.ph { width: 64px; height: 78px; flex: none; border-radius: 10px; overflow: hidden; background: var(--surface); border: 1px solid var(--line); color: var(--fg); font-size: 20px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+/* A photo is shown larger, so the face can be checked. */
+.ph.pic { width: 104px; height: 130px; border-width: 2px; }
+.ph img { width: 100%; height: 100%; object-fit: cover; object-position: center 30%; }
 .rt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .rn { font-size: 16px; font-weight: 700; }
 .band { align-self: flex-start; padding: 2px 10px; border-radius: 6px; font-size: 13px; font-weight: 700; margin-bottom: 2px; }
@@ -317,8 +356,9 @@ function pickHit(h: (typeof hits.value)[number]) {
 .find { display: flex; flex-direction: column; gap: 6px; background: var(--surface); color: var(--ink); border-radius: 16px; padding: 12px; max-height: 50dvh; overflow: auto; }
 .find .note { margin: 4px 2px; }
 .hit { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px 4px; border: 0; border-top: 1px solid var(--line-soft); background: none; text-align: left; font: inherit; color: inherit; }
-.av { width: 36px; height: 36px; border-radius: 50%; background: var(--accent-soft); color: var(--accent-dark); font-size: 13px; font-weight: 700; display: grid; place-items: center; flex: none; }
+.av { width: 36px; height: 36px; border-radius: 50%; overflow: hidden; background: var(--accent-soft); color: var(--accent-dark); font-size: 13px; font-weight: 700; display: grid; place-items: center; flex: none; }
 .av.guest { background: #FBEEE3; color: #8F4510; }
+.av img { width: 100%; height: 100%; object-fit: cover; object-position: center 25%; }
 .hw { display: flex; flex-direction: column; min-width: 0; }
 .hn { font-size: 14.5px; font-weight: 600; }
 .hs { font-size: 12.5px; color: var(--muted); }

@@ -12,6 +12,7 @@ import {
   daysLeft, emptyEntry, entryFormErrors, formFromEntry, fromBooking, fromEntry, fromInvite, groupByDay, KINDS, mergeItems, PRIVACY, RANGES,
   type EntryBusy, type EntryDetails, type EntryForm, type Item, type Kind, type Range,
 } from '../../lib/schedule'
+import { behalfScope } from '../../lib/roles'
 import { profile } from '../../lib/session'
 
 const { t, te, locale } = useI18n()
@@ -76,18 +77,26 @@ watch(me, (uid) => {
   )
 }, { immediate: true })
 
-// Leaders an assistant may log for (permission can_book_on_behalf, or Admin).
-const canBehalf = computed(() => !!profile.value && (profile.value.admin || profile.value.perms.can_book_on_behalf === true))
-watch(canBehalf, (ok) => {
+// Leaders I may log for: everyone with can_book_on_behalf or Admin (my own leaders first); an assistant, only their own.
+const scope = computed(() => behalfScope(profile.value))
+const canBehalf = computed(() => scope.value !== 'none')
+const mine = computed(() => profile.value?.assists ?? [])
+let stopLeaders: (() => void) | null = null
+watch([canBehalf, scope, mine], ([ok]) => {
+  stopLeaders?.()
+  stopLeaders = null
   if (!ok) return
-  stops.push(onSnapshot(collection(db, 'users'), (s) => {
+  stopLeaders = onSnapshot(collection(db, 'users'), (s) => {
     leaders.value = s.docs
-      .filter((d) => d.id !== me.value && d.get('active') !== false && LEADERS.includes(String(d.get('rank'))))
+      .filter((d) => d.id !== me.value && d.get('active') !== false && LEADERS.includes(String(d.get('rank'))) && (scope.value === 'all' || mine.value.includes(d.id)))
       .map((d) => ({ id: d.id, name: String(d.get('name') ?? d.id), rank: String(d.get('rank')) }))
-      .sort((a, b) => LEADERS.indexOf(a.rank) - LEADERS.indexOf(b.rank) || a.name.localeCompare(b.name))
-  }, () => (leaders.value = [])))
+      .sort((a, b) => Number(mine.value.includes(b.id)) - Number(mine.value.includes(a.id)) || LEADERS.indexOf(a.rank) - LEADERS.indexOf(b.rank) || a.name.localeCompare(b.name))
+  }, () => (leaders.value = []))
 }, { immediate: true })
-onUnmounted(() => stops.forEach((f) => f()))
+onUnmounted(() => {
+  stops.forEach((f) => f())
+  stopLeaders?.()
+})
 
 // ---- list ------------------------------------------------------------------------------------
 const view = ref<'up' | 'trash'>('up')

@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto'
+import { deptDdgs, MAX_DDGS } from './structure'
 import { FieldValue, getFirestore, Timestamp } from 'firebase-admin/firestore'
 import { logger } from 'firebase-functions/v2'
 import { HttpsError as BaseError, onCall, type FunctionsErrorCode } from 'firebase-functions/v2/https'
@@ -78,7 +79,9 @@ export const offboardStaff = onCall(async (req) => {
   const [bk, actings, depts, invs] = await Promise.all([
     db.collection('bookings').where('people', 'array-contains', uid).where('start', '>=', Timestamp.fromMillis(now - 15 * 86400e3)).get(),
     db.collection('actings').where('uid', '==', uid).get(),
-    db.collection('departments').where('ddgStaffId', '==', uid).get(),
+    // Departments this person is a deputy over: the list, or the single field older data has.
+    Promise.all([db.collection('departments').where('ddgStaffIds', 'array-contains', uid).get(), db.collection('departments').where('ddgStaffId', '==', uid).get()])
+      .then(([a, b]) => [...new Map([...a.docs, ...b.docs].map((d) => [d.id, d])).values()]),
     db.collection('invites').where('uid', '==', uid).where('cancelled', '==', false).get(),
   ])
   const plan = planBookings(bk.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<LeaverBooking, 'id'>) })), uid, toB, now)
@@ -132,10 +135,13 @@ export const offboardStaff = onCall(async (req) => {
   const today = new Date(now + 7 * 3600e3).toISOString().slice(0, 10)
   const endedActing = actings.docs.filter((a) => a.get('active') !== false && a.get('to') >= today)
   for (const a of endedActing) batch.update(a.ref, { active: false, endedBy: req.auth.uid, endedAt: FieldValue.serverTimestamp() })
-  for (const d of depts.docs) batch.update(d.ref, { ddgStaffId: toD?.id ?? '' })
+  for (const d of depts) {
+    const rest = deptDdgs(d.data()).filter((x) => x !== uid)
+    batch.update(d.ref, { ddgStaffIds: toD && !rest.includes(toD.id) ? [...rest, toD.id].slice(0, MAX_DDGS) : rest, ddgStaffId: FieldValue.delete() })
+  }
   // Switched off, never deleted: past meetings, minutes and attendance keep the name.
   batch.update(user.ref, { active: false, leftAt: FieldValue.serverTimestamp(), leftBy: req.auth.uid })
-  const result = { moved: plan.filter((p) => !p.cancel).length, cancelled: plan.filter((p) => p.cancel).length, acting: endedActing.length, departments: depts.size, invites: iplan.cancel.length }
+  const result = { moved: plan.filter((p) => !p.cancel).length, cancelled: plan.filter((p) => p.cancel).length, acting: endedActing.length, departments: depts.length, invites: iplan.cancel.length }
   batch.set(db.collection('auditLog').doc(), { action: 'staff-leave', uid: req.auth.uid, target: uid, to: toB?.id ?? null, ...result, at: new Date() })
   await batch.commit()
   // The scanners' rosters drop the leaver's code (and take back the reopened person's).

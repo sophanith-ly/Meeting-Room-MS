@@ -15,8 +15,11 @@ export async function downloadAttendanceReport(bookingId: string, who: (rank: st
   const r = rs.data() as Roster
   const s = await getDocs(query(collection(db, 'attendance'), where('bookingId', '==', bookingId)))
   const recs = s.docs.map((x) => ({ id: x.id, ...(x.data() as Omit<Attendance, 'id'>) }))
-  const rows = attendanceSheet(r, recs, (rank, role) => who(rank, role, r.kind))
-  const blob = writeXlsx(rows, 'វត្តមាន', [7, 32, 30, 20, ...r.slots.map(() => 16), 14])
+  // Staff gender as it is now (the list keeps what it was when the meeting was last saved).
+  const users = r.kind === 'cardSet' ? null : await getDocs(collection(db, 'users')).catch(() => null)
+  const genders = new Map((users?.docs ?? []).map((d) => [d.id, String(d.get('gender') ?? '')]))
+  const rows = attendanceSheet(r, recs, (rank, role) => who(rank, role, r.kind), genders)
+  const blob = writeXlsx(rows, 'វត្តមាន', [7, 32, 8, 30, 20, ...r.slots.map(() => 16), 14])
   const a = document.createElement('a')
   a.href = URL.createObjectURL(blob)
   a.download = fileBase('របាយការណ៍វត្តមាន', r.title ?? bookingId, r.slots[0] ? dayOf(r.slots[0].start) : '') + '.xlsx'

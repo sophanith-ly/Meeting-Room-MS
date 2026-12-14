@@ -3,9 +3,9 @@ import { addDoc, collection, deleteField, doc, onSnapshot, serverTimestamp, upda
 import { computed, onUnmounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { db } from '../../lib/firebase'
-import { rangeLabel } from '../../lib/holidays'
+import { num, rangeLabel } from '../../lib/holidays'
 import { profile } from '../../lib/session'
-import type { Dept, Staff } from './types'
+import { deptDdgs, MAX_DDGS, type Dept, type Staff } from './types'
 
 const props = defineProps<{ staff: Staff[]; depts: Record<string, Dept> }>()
 const { t, te, locale } = useI18n()
@@ -20,42 +20,62 @@ const people = computed(() =>
 )
 const label = (s?: Staff) => (s ? `${s.name ?? s.id} · ${rankName(s.rank)}` : '')
 const status = ref<'' | 'saved' | 'error'>('')
-
-// ---- Granted permissions (users/{id}.perms and .admin; permsMeta says who gave it).
-type StaffMeta = Staff & { permsMeta?: Record<string, { by?: string }> }
-const grants = computed(() =>
-  (props.staff as StaffMeta[])
-    .filter((s) => s.active !== false)
-    .flatMap((s) => [...(s.admin ? ['admin'] : []), ...PERMS.filter((p) => p !== 'admin' && s.perms?.[p])].map((p) => ({ s, p, by: s.permsMeta?.[p]?.by })))
-    .sort((a, b) => PERMS.indexOf(a.p) - PERMS.indexOf(b.p) || (a.s.name ?? '').localeCompare(b.s.name ?? '')),
-)
-const adding = ref(false)
-const gPerson = ref('')
-const gPerm = ref('can_book')
-async function grant() {
-  if (!gPerson.value) return
+// The three parts of this tab, one at a time: permissions, acting leaders, deputies over departments.
+const SECTIONS = ['grants', 'acting', 'ddg'] as const
+const sec = ref<(typeof SECTIONS)[number]>('grants')
+function pickSec(s: (typeof SECTIONS)[number]) {
+  sec.value = s
   status.value = ''
-  const meta = { [`permsMeta.${gPerm.value}`]: { by: me.value, at: serverTimestamp() } }
+  editing.value = ''
+  ddgEdit.value = ''
+}
+
+// ---- Permissions, one row per person (users/{id}.perms and .admin; permsMeta says who gave each one).
+// Edit opens tick boxes for that person; Save writes all their changes at once.
+type StaffMeta = Staff & { permsMeta?: Record<string, { by?: string }> }
+const has = (s: Staff, p: string) => (p === 'admin' ? !!s.admin : !!s.perms?.[p])
+const permsOf = (s: Staff) => PERMS.filter((p) => has(s, p))
+const q = ref('')
+const onlyWith = ref(true)
+const rows = computed(() => {
+  const term = q.value.trim().toLowerCase()
+  return people.value.filter((s) => (!onlyWith.value || term || permsOf(s).length) && (!term || [s.name, s.nameLatin, s.staffId].some((v) => v?.toLowerCase().includes(term))))
+})
+const withCount = computed(() => people.value.filter((s) => permsOf(s).length).length)
+const editing = ref('')
+const ticks = ref<Record<string, boolean>>({})
+const saving = ref(false)
+function edit(s: Staff) {
+  editing.value = s.id
+  ticks.value = Object.fromEntries(PERMS.map((p) => [p, has(s, p)]))
+  status.value = ''
+}
+async function savePerms(s: Staff) {
+  const upd: Record<string, unknown> = {}
+  for (const p of PERMS) {
+    if (ticks.value[p] === has(s, p)) continue
+    if (p === 'admin') upd.admin = ticks.value[p]
+    else upd[`perms.${p}`] = ticks.value[p] ? true : deleteField()
+    upd[`permsMeta.${p}`] = ticks.value[p] ? { by: me.value, at: serverTimestamp() } : deleteField()
+  }
+  if (!Object.keys(upd).length) return void (editing.value = '')
+  saving.value = true
+  status.value = ''
   try {
-    await updateDoc(doc(db, 'users', gPerson.value), gPerm.value === 'admin' ? { admin: true, ...meta } : { [`perms.${gPerm.value}`]: true, ...meta })
-    gPerson.value = ''
+    await updateDoc(doc(db, 'users', s.id), upd)
+    editing.value = ''
     status.value = 'saved'
   } catch {
     status.value = 'error'
+  } finally {
+    saving.value = false
   }
+}
+const givenBy = (s: Staff) => {
+  const by = [...new Set(permsOf(s).map((p) => (s as StaffMeta).permsMeta?.[p]?.by).filter(Boolean))] as string[]
+  return by.length ? t('us.pm.by', { name: by.map((id) => byId.value.get(id)?.name ?? id).join(', ') }) : permsOf(s).length ? t('us.pm.byExcel') : ''
 }
 const armed = ref('')
-async function revoke(s: Staff, p: string) {
-  const key = s.id + p
-  if (armed.value !== key) return void (armed.value = key)
-  armed.value = ''
-  status.value = ''
-  try {
-    await updateDoc(doc(db, 'users', s.id), p === 'admin' ? { admin: false, 'permsMeta.admin': deleteField() } : { [`perms.${p}`]: deleteField(), [`permsMeta.${p}`]: deleteField() })
-  } catch {
-    status.value = 'error'
-  }
-}
 
 // ---- Acting periods (actings/{id}). Dates are Phnom Penh days; rights end by themselves.
 interface ActingRow { id: string; uid: string; as: string; from: string; to: string; reason?: string; active?: boolean }
@@ -102,16 +122,29 @@ async function endActing(a: ActingRow) {
   }
 }
 
-// ---- Which departments each Deputy DG oversees (departments/{code}.ddgStaffId).
+// ---- The Deputy Directors over each department (departments/{code}.ddgStaffIds, up to three).
+// Edit opens tick boxes; saving replaces the single ddgStaffId older data may still have.
 const ddgs = computed(() => people.value.filter((s) => s.rank === 'ddg'))
-const deptList = computed(() => Object.entries(props.depts).sort(([a], [b]) => a.localeCompare(b)))
-async function setDdg(code: string, v: string) {
+const deptList = computed(() => Object.entries(props.depts).sort(([a, x], [b, y]) => (x.order ?? 99) - (y.order ?? 99) || a.localeCompare(b)))
+const ddgNames = (d: Dept) => deptDdgs(d).map((id) => byId.value.get(id)?.name ?? id)
+const ddgEdit = ref('')
+const ddgTicks = ref<string[]>([])
+function editDdg(code: string, d: Dept) {
+  ddgEdit.value = code
+  ddgTicks.value = deptDdgs(d).filter((id) => byId.value.get(id)?.active !== false)
+  status.value = ''
+}
+async function saveDdg(code: string) {
+  saving.value = true
   status.value = ''
   try {
-    await updateDoc(doc(db, 'departments', code), { ddgStaffId: v })
+    await updateDoc(doc(db, 'departments', code), { ddgStaffIds: ddgTicks.value.slice(0, MAX_DDGS), ddgStaffId: deleteField() })
+    ddgEdit.value = ''
     status.value = 'saved'
   } catch {
     status.value = 'error'
+  } finally {
+    saving.value = false
   }
 }
 const deptName = (d: Dept) => (locale.value === 'en' && d.nameEn ? d.nameEn : d.nameKm || d.code)
@@ -120,37 +153,44 @@ const deptName = (d: Dept) => (locale.value === 'en' && d.nameEn ? d.nameEn : d.
 <template>
   <p v-if="status === 'error'" class="banner banner-err" role="alert">{{ t('us.pm.err') }}</p>
   <p v-else-if="status === 'saved'" class="banner banner-ok" role="status">{{ t('us.pm.saved') }}</p>
-  <div class="wrap">
-    <section class="card grants">
-      <div class="head">
-        <h2 class="h2 grow">{{ t('us.pm.grants') }}</h2>
-        <button type="button" class="btn btn-primary small" :aria-expanded="adding" @click="adding = !adding">{{ t('us.pm.addGrant') }}</button>
-      </div>
+  <div class="tabs secs" role="group" :aria-label="t('us.tabs.perm')">
+    <button v-for="s in SECTIONS" :key="s" type="button" :aria-pressed="sec === s" @click="pickSec(s)">{{ t('us.pm.sec.' + s) }}</button>
+  </div>
+  <section v-if="sec === 'grants'" class="card grants">
+      <h2 class="h2">{{ t('us.pm.grants') }}</h2>
       <p class="note">{{ t('us.pm.grantNote') }}</p>
-      <form v-if="adding" class="add" @submit.prevent="grant">
-        <label class="field grow">{{ t('us.pm.person') }}
-          <select v-model="gPerson" class="input">
-            <option value="" disabled>{{ t('us.pm.choose') }}</option>
-            <option v-for="s in people" :key="s.id" :value="s.id">{{ label(s) }}</option>
-          </select>
-        </label>
-        <label class="field">{{ t('us.pm.permission') }}
-          <select v-model="gPerm" class="input">
-            <option v-for="p in PERMS" :key="p" :value="p">{{ t('us.perm.' + p) }}</option>
-          </select>
-        </label>
-        <button type="submit" class="btn btn-ghost" :disabled="!gPerson">{{ t('us.pm.give') }}</button>
-      </form>
-      <p v-if="!grants.length" class="note">{{ t('us.pm.noGrants') }}</p>
-      <div v-for="g in grants" :key="g.s.id + g.p" class="row">
-        <span class="who"><span class="nm">{{ label(g.s) }}</span><span class="sub">{{ g.by ? t('us.pm.by', { name: byId.get(g.by)?.name ?? g.by }) : t('us.pm.byExcel') }}</span></span>
-        <span class="chip chip-plain">{{ t('us.perm.' + g.p) }}</span>
-        <button v-if="g.p === 'admin' && g.s.id === me" type="button" class="btn btn-ghost tiny" disabled :title="t('us.pm.selfAdmin')">{{ t('us.pm.remove') }}</button>
-        <button v-else type="button" class="btn tiny" :class="armed === g.s.id + g.p ? 'btn-danger solid' : 'btn-danger'" @click="revoke(g.s, g.p)" @blur="armed = ''">{{ armed === g.s.id + g.p ? t('us.pm.removeYes') : t('us.pm.remove') }}</button>
+      <div class="filters">
+        <input v-model="q" class="input grow" type="search" :placeholder="t('us.pm.search')" :aria-label="t('us.pm.search')" />
+        <div class="tabs" role="group" :aria-label="t('us.pm.grants')">
+          <button type="button" :aria-pressed="onlyWith" @click="onlyWith = true">{{ t('us.pm.withPerms', { n: num(withCount, locale) }) }}</button>
+          <button type="button" :aria-pressed="!onlyWith" @click="onlyWith = false">{{ t('us.pm.everyone') }}</button>
+        </div>
       </div>
-    </section>
+      <p v-if="!rows.length" class="note">{{ onlyWith && !q ? t('us.pm.noGrants') : t('us.pm.noMatch') }}</p>
+      <div v-for="s in rows" :key="s.id" class="row" :class="{ open: editing === s.id }">
+        <div class="line">
+          <span class="who"><span class="nm">{{ label(s) }}</span><span v-if="editing !== s.id" class="sub">{{ givenBy(s) }}</span></span>
+          <button v-if="editing !== s.id" type="button" class="btn btn-ghost tiny" :aria-label="t('us.ed.btn') + ' ' + (s.name ?? '')" @click="edit(s)">{{ t('us.ed.btn') }}</button>
+        </div>
+        <div v-if="editing !== s.id" class="chips">
+          <span v-for="p in permsOf(s)" :key="p" class="chip chip-plain">{{ t('us.perm.' + p) }}</span>
+          <span v-if="!permsOf(s).length" class="sub">{{ t('us.pm.none') }}</span>
+        </div>
+        <form v-else class="ticks" @submit.prevent="savePerms(s)">
+          <label v-for="p in PERMS" :key="p" class="tick">
+            <input v-model="ticks[p]" type="checkbox" :disabled="p === 'admin' && s.id === me" />
+            <span>{{ t('us.perm.' + p) }}</span>
+          </label>
+          <p v-if="s.id === me" class="sub full">{{ t('us.pm.selfAdmin') }}</p>
+          <div class="acts full">
+            <button type="button" class="btn btn-ghost" @click="editing = ''">{{ t('us.ed.cancel') }}</button>
+            <button type="submit" class="btn btn-primary" :disabled="saving">{{ saving ? t('us.ed.saving') : t('us.ed.save') }}</button>
+          </div>
+        </form>
+      </div>
+  </section>
 
-    <section class="card acting">
+  <section v-else-if="sec === 'acting'" class="card acting">
       <h2 class="h2">{{ t('us.pm.acting') }}</h2>
       <p class="note">{{ t('us.pm.actingNote') }}</p>
       <p v-if="!actingList.length" class="note">{{ t('us.pm.noActing') }}</p>
@@ -182,33 +222,56 @@ const deptName = (d: Dept) => (locale.value === 'en' && d.nameEn ? d.nameEn : d.
         <p v-if="actTried && actErr" class="err-text">{{ t('us.pm.actErr.' + actErr) }}</p>
         <button type="submit" class="btn btn-primary">{{ t('us.pm.saveAct') }}</button>
       </form>
-    </section>
-  </div>
+  </section>
 
-  <section class="card ddg">
+  <section v-else class="card ddg">
     <h2 class="h2">{{ t('us.pm.ddgH') }}</h2>
     <p class="note">{{ t('us.pm.ddgNote') }}</p>
     <p v-if="!deptList.length" class="note">{{ t('us.pm.noDepts') }}</p>
-    <div v-for="[code, d] in deptList" :key="code" class="row">
-      <span class="who"><span class="nm">{{ deptName(d) }}</span><span class="sub">{{ code }}</span></span>
-      <select class="input ddg-sel" :value="(d as Dept & { ddgStaffId?: string }).ddgStaffId ?? ''" :aria-label="t('rank.ddg') + ' · ' + deptName(d)" @change="setDdg(code, ($event.target as HTMLSelectElement).value)">
-        <option value="">{{ t('us.pm.noDdg') }}</option>
-        <option v-for="s in ddgs" :key="s.id" :value="s.id">{{ s.name }}</option>
-      </select>
+    <p v-if="deptList.length && !ddgs.length" class="note">{{ t('us.pm.noDdgStaff') }}</p>
+    <div v-for="[code, d] in deptList" :key="code" class="row" :class="{ open: ddgEdit === code }">
+      <div class="line">
+        <span class="who"><span class="nm">{{ deptName(d) }}</span><span class="sub">{{ code }}</span></span>
+        <button v-if="ddgEdit !== code" type="button" class="btn btn-ghost tiny" :aria-label="t('us.ed.btn') + ' ' + deptName(d)" @click="editDdg(code, d)">{{ t('us.ed.btn') }}</button>
+      </div>
+      <div v-if="ddgEdit !== code" class="chips">
+        <span v-for="n in ddgNames(d)" :key="n" class="chip chip-plain">{{ n }}</span>
+        <span v-if="!ddgNames(d).length" class="sub">{{ t('us.pm.noDdg') }}</span>
+      </div>
+      <form v-else class="ticks" @submit.prevent="saveDdg(code)">
+        <label v-for="s in ddgs" :key="s.id" class="tick">
+          <input v-model="ddgTicks" type="checkbox" :value="s.id" :disabled="!ddgTicks.includes(s.id) && ddgTicks.length >= MAX_DDGS" />
+          <span>{{ s.name }}</span>
+        </label>
+        <p class="sub full">{{ t('us.pm.ddgMax', { n: num(MAX_DDGS, locale) }) }}</p>
+        <div class="acts full">
+          <button type="button" class="btn btn-ghost" @click="ddgEdit = ''">{{ t('us.ed.cancel') }}</button>
+          <button type="submit" class="btn btn-primary" :disabled="saving">{{ saving ? t('us.ed.saving') : t('us.ed.save') }}</button>
+        </div>
+      </form>
     </div>
   </section>
 </template>
 
 <style scoped>
-.wrap { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
-.grants { flex: 999 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
-.acting { flex: 1 1 360px; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.secs { align-self: flex-start; max-width: 100%; overflow-x: auto; }
+.secs button { min-height: 44px; white-space: nowrap; }
+.grants { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.acting { min-width: 0; max-width: 720px; display: flex; flex-direction: column; gap: 10px; }
 .head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .grow { flex: 1 1 200px; }
-.small { min-height: 44px; }
 .tiny { min-height: 44px; padding: 0 12px; font-size: 13px; }
 .note { margin-bottom: 6px; }
-.add { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; padding: 12px; margin-bottom: 6px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); }
+.filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 4px; }
+.row.open { background: var(--surface-2); margin: 0 -12px; padding: 12px; border-radius: 12px; }
+.line { display: flex; align-items: center; gap: 12px; flex: 1 1 100%; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; flex: 1 1 100%; }
+.ticks { flex: 1 1 100%; display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 4px 12px; }
+.tick { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 14px; cursor: pointer; }
+.tick input { width: 20px; height: 20px; accent-color: var(--accent); flex: none; }
+.full { grid-column: 1 / -1; }
+.acts { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+.acts .btn { min-height: 44px; }
 .row { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line-soft); flex-wrap: wrap; }
 .who { flex: 1 1 220px; min-width: 0; display: flex; flex-direction: column; }
 .nm { font-size: 14px; font-weight: 600; }
@@ -221,6 +284,5 @@ const deptName = (d: Dept) => (locale.value === 'en' && d.nameEn ? d.nameEn : d.
 .chip-new { background: #E3F2FA; color: #005A8C; }
 .act-form { display: flex; flex-direction: column; gap: 12px; padding-top: 6px; }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.ddg { display: flex; flex-direction: column; gap: 4px; max-width: 860px; }
-.ddg-sel { width: 280px; }
+.ddg { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 </style>

@@ -28,7 +28,8 @@ export interface Invite {
   end: number
   roomName: string | null
 }
-export interface Guest { id?: string; name: string; org: string }
+/** gender: 'm' ប្រុស or 'f' ស្រី when known (chosen, or from the title in the name). */
+export interface Guest { id?: string; name: string; org: string; gender?: string }
 export interface AgendaItem { topic: string; min: number; presenter: string }
 export interface Details {
   title?: string

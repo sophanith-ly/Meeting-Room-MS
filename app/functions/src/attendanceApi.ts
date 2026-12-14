@@ -20,7 +20,10 @@ export async function rebuildRoster(id: string) {
   if (!bs.exists) return
   const b = bs.data() as { bookedBy: string; onBehalfOf: string | null; status: string; slots: Slot[]; secret?: boolean; title: string | null; roomName: string | null }
   const { guests, codes } = await syncGuestCards(id)
-  const r = rosterOf(b, inv.docs.map((d) => d.data() as InviteRow), guests, codes)
+  const rows = inv.docs.map((d) => d.data() as InviteRow)
+  const uids = [...new Set(rows.map((i) => i.uid).filter(Boolean))]
+  const users = uids.length ? await db().getAll(...uids.map((u) => db().doc(`users/${u}`))) : []
+  const r = rosterOf(b, rows, guests, codes, new Map(users.map((u) => [u.id, String(u.get('gender') ?? '')])))
   await db().doc(`rosters/${id}`).set({
     bookingId: id, status: b.status, slots: b.slots, secret: b.secret === true, title: b.title ?? null, roomName: b.roomName ?? null,
     ...r, updatedAt: FieldValue.serverTimestamp(),

@@ -69,14 +69,16 @@ custom tokens at sign-in), the bucket has the CORS below, and the first Admin wa
 (`phone` in E.164, `admin: true`, `active: true`, `rank`, `perms`). That Admin then links Telegram from the bot
 (/start, share phone number) and adds everyone else in the app.
 
-## Storage CORS (attendee card downloads)
+## Storage CORS (attendee card downloads, staff photos offline)
 
 "Download all cards as a ZIP" draws each card, with its template, in the browser, so the browser must be allowed to
-read template images from Storage. Once, for the real project's bucket:
+read template images from Storage. The attendance scanner also keeps a copy of each staff photo on the phone, so photos
+still show with no internet. Both need it once, for the real project's bucket:
 
 ```bash
 gsutil cors set storage.cors.json gs://<project-id>.firebasestorage.app
 ```
 
 CORS does not widen access: a file is still readable only through its download URL or the storage rules.
-Without it the ZIP still works, but the cards in it have no template (the page says so).
+Without it the ZIP still works, but the cards in it have no template (the page says so), and the scanner shows staff
+photos only while online.

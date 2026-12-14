@@ -1,4 +1,5 @@
 import { FieldValue, getFirestore, Timestamp, type DocumentReference, type Transaction } from 'firebase-admin/firestore'
+import { mayActFor } from './assist'
 import { logger } from 'firebase-functions/v2'
 import { onDocumentWritten } from 'firebase-functions/v2/firestore'
 import { HttpsError as BaseError, onCall, type CallableRequest, type FunctionsErrorCode } from 'firebase-functions/v2/https'
@@ -94,7 +95,7 @@ export const saveBooking = onCall(async (req) => {
   if (errors.length) throw new HttpsError('invalid-argument', errors[0], { errors })
 
   const behalf = b.onBehalfOf && b.onBehalfOf !== me.uid ? b.onBehalfOf : null
-  if (behalf && !me.perms.can_book_on_behalf && !me.admin) throw new HttpsError('permission-denied', 'no-behalf')
+  if (behalf && !(await mayActFor(me, behalf))) throw new HttpsError('permission-denied', 'no-behalf')
   if (!behalf && !mayBook(effectiveRank(me.rank, me.acting, now), me.perms, me.admin)) throw new HttpsError('permission-denied', 'no-book')
   const self = await rankOf(me.uid, now)
   const forP = behalf ? await rankOf(behalf, now) : self

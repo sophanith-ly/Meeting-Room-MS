@@ -40,6 +40,14 @@ function what(i: (typeof items.value)[number]) {
     const list = [...((i.data.added as string[]) ?? []).map((p) => '+ ' + perm(p)), ...((i.data.removed as string[]) ?? []).map((p) => '− ' + perm(p))]
     return t('us.act.perm-change', { target, changes: list.join(', ') })
   }
+  if (i.action === 'staff-new') return t('us.act.staff-new', { target })
+  if (i.action === 'staff-photo') return i.data.target ? t('us.act.staff-photo-one', { target }) : t('us.act.staff-photo', { set: n('set'), removed: n('removed') })
+  if (i.action === 'dept-fill') return t('us.act.dept-fill', { d: n('depts'), o: n('offices') })
+  if (i.action.startsWith('dept-')) return t('us.act.' + i.action, { name: String(i.data.name || i.data.target || '') })
+  if (i.action === 'staff-edit') {
+    const list = ((i.data.changes as string[]) ?? []).map((k) => (te('us.field.' + k) ? t('us.field.' + k) : k))
+    return t('us.act.staff-edit', { target, changes: list.join(', ') })
+  }
   if (i.action === 'acting-set' || i.action === 'acting-end') {
     const rank = te('rank.' + i.data.as) ? t('rank.' + i.data.as) : String(i.data.as ?? '')
     return t('us.act.' + i.action, { target, rank, dates: rangeLabel(String(i.data.from), String(i.data.to), locale.value, true) })

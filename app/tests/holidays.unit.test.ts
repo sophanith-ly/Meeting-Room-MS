@@ -61,8 +61,13 @@ describe('parseStaffBook', () => {
       { sheet: 'បុគ្គលិក', data: [header, ['NIS-0001', 'លោក', 'សុខា', 'Sokha', 'ប្រធាននាយកដ្ឋាន', 'POP', '', 12345678, '@sokha', '', 'អ្នកប្រើ', 'NIS-0001.jpg', ''], [null, null, null, null, null, null, null, null, null, null, null, '', null]] },
       { sheet: 'នាយកដ្ឋាន', data: [['កូដនាយកដ្ឋាន *', 'ឈ្មោះ (ខ្មែរ) *', 'ឈ្មោះ (English)', 'លេខបុគ្គលិក អគ្គនាយករងដែលគ្រប់គ្រង', 'ឈ្មោះអគ្គនាយករង (ពិនិត្យ)', 'លេខបុគ្គលិក ប្រធាននាយកដ្ឋាន'], ['POP', 'ស្ថិតិប្រជាសាស្ត្រ', 'Demographic', 'NIS-0002', 'x', 'NIS-0001']] },
     ])!
-    expect(book.staff).toEqual([{ row: 2, staffId: 'NIS-0001', name: 'សុខា', nameLatin: 'Sokha', title: 'លោក', rank: 'ប្រធាននាយកដ្ឋាន', dept: 'POP', office: '', phone: '12345678', telegram: '@sokha', email: '', role: 'អ្នកប្រើ', note: '' }])
+    expect(book.staff).toEqual([{ row: 2, staffId: 'NIS-0001', name: 'សុខា', nameLatin: 'Sokha', title: 'លោក', gender: '', rank: 'ប្រធាននាយកដ្ឋាន', dept: 'POP', office: '', phone: '12345678', telegram: '@sokha', email: '', role: 'អ្នកប្រើ', note: '' }])
     expect(book.depts).toEqual([{ row: 2, code: 'POP', nameKm: 'ស្ថិតិប្រជាសាស្ត្រ', nameEn: 'Demographic', ddg: 'NIS-0002', head: 'NIS-0001' }])
     expect(parseStaffBook([{ sheet: 'x', data: [['a']] }])).toBeNull()
+  })
+  it('reads the «ភេទ» column, wherever it is', async () => {
+    const { parseStaffBook } = await import('../web/src/lib/staffSheet')
+    const book = parseStaffBook([{ sheet: 'បុគ្គលិក', data: [['លេខបុគ្គលិក *', 'ងារ', 'ភេទ', 'ឈ្មោះ (ខ្មែរ) *', 'ទូរស័ព្ទ *'], ['NIS-0001', 'កញ្ញា', 'ស្រី', 'ចាន់ធី', '012345678']] }])!
+    expect(book.staff[0]).toMatchObject({ staffId: 'NIS-0001', title: 'កញ្ញា', gender: 'ស្រី', name: 'ចាន់ធី' })
   })
 })

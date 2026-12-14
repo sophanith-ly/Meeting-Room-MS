@@ -9,7 +9,7 @@ export interface MinutesWork {
 }
 export interface MinutesVersion {
   v: number; bookingId: string; secret: boolean; title: string; start: number; roomName: string | null; items: MinutesItem[]; closedAt: string
-  attendees: { uid: string; name: string; role: string; present: boolean }[]; guests: Guest[]
+  attendees: { uid: string; name: string; role: string; present: boolean; gender?: string }[]; guests: Guest[]
   tasks: { title: string; owner: string; due: string; done: boolean }[]
   writtenBy: string; approvedByName: string; approvedAt: { toMillis(): number } | null; recipients: string[]
   /** Who may choose recipients: the approvers, plus Administration & Finance unless confidential (issue #28). */

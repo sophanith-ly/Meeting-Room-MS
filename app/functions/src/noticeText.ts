@@ -36,7 +36,7 @@ export const NOTICE_KM: Record<string, string> = {
     'feedback-idea': '{by} ផ្តល់យោបល់ (ទំព័រ {what})៖ {reason}',
 }
 export const RANK_KM: Record<string, string> = {
-  chair: 'ប្រធានក្រុមប្រឹក្សាភិបាល', dg: 'អគ្គនាយក', ddg: 'អគ្គនាយករង', head: 'ប្រធាននាយកដ្ឋាន', dhead: 'អនុប្រធាននាយកដ្ឋាន',
+  chair: 'ប្រធានក្រុមប្រឹក្សាភិបាល', dg: 'នាយកវិទ្យាស្ថាន', ddg: 'នាយករងវិទ្យាស្ថាន', head: 'ប្រធាននាយកដ្ឋាន', dhead: 'អនុប្រធាននាយកដ្ឋាន',
   ohead: 'ប្រធានការិយាល័យ', odhead: 'អនុប្រធានការិយាល័យ', staff: 'មន្ត្រី', assistant: 'ជំនួយការ',
 }
 const ISSUE_KM: Record<string, string> = { ac: 'ម៉ាស៊ីនត្រជាក់', light: 'ភ្លើង', screen: 'អេក្រង់ / ម៉ាស៊ីនបញ្ចាំង', sound: 'សំឡេង / មីក្រូ', other: 'ផ្សេងៗ' }

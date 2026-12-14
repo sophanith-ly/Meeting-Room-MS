@@ -1,4 +1,5 @@
 // Invitations and agenda (spec M3 §1 and §4). Pure: no Firestore here, so the rules are unit-tested.
+import { genderOf, guessGender } from './gender'
 import { GUEST_ID } from './guest'
 export const ROLES = ['chair', 'presenter', 'note', 'att', 'member'] as const // note = minute-taker, att = attendance-taker
 export type Role = (typeof ROLES)[number]
@@ -8,7 +9,7 @@ export const MAX_GUESTS = 50
 export const MAX_AGENDA = 30
 
 export interface InviteeIn { uid: string; role: Role }
-export interface Guest { id?: string; name: string; org: string }
+export interface Guest { id?: string; name: string; org: string; gender?: 'm' | 'f' }
 export interface AgendaItem { topic: string; min: number; presenter: string }
 export interface MeetingInput {
   invitees: InviteeIn[]
@@ -41,7 +42,9 @@ export function cleanMeeting(raw: unknown): MeetingInput {
     .map((g) => {
       // A guest keeps their id (and so their card and QR) across saves; new guests get one in syncGuestCards.
       const id = str((g as Guest)?.id, 32)
-      return { ...(GUEST_ID.test(id) ? { id } : {}), name: str((g as Guest)?.name, 120), org: str((g as Guest)?.org, 120) }
+      const name = str((g as Guest)?.name, 120)
+      const gender = genderOf((g as Guest)?.gender) || guessGender(name)
+      return { ...(GUEST_ID.test(id) ? { id } : {}), name, org: str((g as Guest)?.org, 120), ...(gender ? { gender } : {}) }
     })
     .filter((g) => g.name)
   const agenda = (Array.isArray(r.agenda) ? r.agenda : [])

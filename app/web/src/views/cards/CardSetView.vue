@@ -15,6 +15,7 @@ import { readCsv, readXlsx, writeXlsx, zipFiles } from '../../lib/sheetFiles'
 import { collection, onSnapshot, query, where } from 'firebase/firestore'
 import { db } from '../../lib/firebase'
 import { hmOf } from '../../lib/booking'
+import { followTitle } from '../../lib/gender'
 import { defaultTemplatePath, downloadGuide, dropTemplate, meetingTemplatePath, saveTemplate, templateUrl } from '../../lib/cardTemplates'
 import { num } from '../../lib/holidays'
 import { km } from '../../lib/letter'
@@ -188,6 +189,13 @@ function addPeople(list: SetPerson[]) {
   return ps.length
 }
 const sortNow = () => (people.value = sortPeople(people.value, categories.value))
+
+// The gender follows the title typed in front of the name (លោក, លោកស្រី …) until someone picks one.
+function setName(p: SetPerson, v: string) {
+  const g = followTitle(p.name, v, p.gender)
+  if (g || p.gender) p.gender = g
+  p.name = v
+}
 
 // ---- From a file: Excel (.xlsx) or CSV, columns name, position, category (a number column and headings are skipped).
 const importInput = ref<HTMLInputElement | null>(null)
@@ -491,11 +499,12 @@ async function downloadAll() {
             <span class="no">{{ n(i + 1) }}</span>
             <input type="checkbox" :checked="picked.has(p.key)" :title="t('mt.cards.list.pickHead')" :aria-label="t('mt.cards.list.printThis', { name: p.name || i + 1 })" @change="toggle(p.key)" />
             <template v-if="editing === p.key">
-              <input v-model="p.name" class="input nm" :placeholder="t('mt.cards.list.name')" :aria-label="t('mt.cards.list.name')" maxlength="120" />
+              <input :value="p.name" class="input nm" :placeholder="t('mt.cards.list.name')" :aria-label="t('mt.cards.list.name')" maxlength="120" @input="setName(p, ($event.target as HTMLInputElement).value)" />
               <input v-model="p.position" class="input pos" :placeholder="t('mt.cards.list.position')" :aria-label="t('mt.cards.list.position')" maxlength="120" />
               <select v-model="p.category" class="input cat" :aria-label="t('mt.cards.list.category')">
                 <option v-for="c in categories" :key="c.key" :value="c.key">{{ c.km || '…' }}</option>
               </select>
+              <select :value="p.gender ?? ''" class="input gsel" :aria-label="t('gender.label')" @change="p.gender = ($event.target as HTMLSelectElement).value"><option value="">{{ t('gender.label') }}</option><option value="m">{{ t('gender.m') }}</option><option value="f">{{ t('gender.f') }}</option></select>
               <button type="button" class="btn btn-primary sm" :disabled="!p.name.trim()" @click="editing = null">{{ t('mt.cards.list.done') }}</button>
             </template>
             <template v-else>
@@ -722,6 +731,7 @@ async function downloadAll() {
 .row .nm { flex: 2 1 180px; min-height: 44px; }
 .row .pos { flex: 2 1 160px; min-height: 44px; }
 .row .cat { flex: 1 1 150px; min-height: 44px; }
+.row .gsel { flex: 0 0 104px; min-height: 44px; }
 .btn.sm { min-height: 44px; }
 .x { min-width: 44px; padding: 0; display: inline-grid; place-items: center; }
 .cnt { font-weight: 600; text-align: right; }

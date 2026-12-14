@@ -127,3 +127,24 @@ describe('templates of a card list made without a meeting (issue #35)', () => {
     await assertSucceeds(deleteObject(ref(as('maker'), 'cardTemplates/cs_a/large')))
   })
 })
+
+describe('staff photos (issue #3)', () => {
+  const admin = () => as('admin1', { admin: true })
+  const jpg = new Uint8Array([0xff, 0xd8, 0xff, 1, 2, 3])
+  it('Admins put in, replace and take out a JPEG per person; everyone signed in sees it', async () => {
+    await assertSucceeds(uploadBytes(ref(admin(), 'staffPhotos/NIS-0001.jpg'), jpg, { contentType: 'image/jpeg' }))
+    await assertSucceeds(uploadBytes(ref(admin(), 'staffPhotos/NIS-0001.jpg'), jpg, { contentType: 'image/jpeg' }))
+    await assertSucceeds(getBytes(ref(as('inv'), 'staffPhotos/NIS-0001.jpg')))
+    await assertFails(getBytes(ref(env.unauthenticatedContext().storage(), 'staffPhotos/NIS-0001.jpg')))
+    await assertSucceeds(deleteObject(ref(admin(), 'staffPhotos/NIS-0001.jpg')))
+  })
+  it('nobody else; only a JPEG under 1 MB named by the staff ID', async () => {
+    await assertFails(uploadBytes(ref(as('NIS-0002'), 'staffPhotos/NIS-0002.jpg'), jpg, { contentType: 'image/jpeg' }))
+    await assertSucceeds(uploadBytes(ref(admin(), 'staffPhotos/NIS-0003.jpg'), jpg, { contentType: 'image/jpeg' }))
+    await assertFails(deleteObject(ref(as('NIS-0003'), 'staffPhotos/NIS-0003.jpg')))
+    await assertFails(uploadBytes(ref(admin(), 'staffPhotos/NIS-0004.png'), png, { contentType: 'image/png' }))
+    await assertFails(uploadBytes(ref(admin(), 'staffPhotos/NIS-0004.jpg'), png, { contentType: 'image/png' }))
+    await assertFails(uploadBytes(ref(admin(), 'staffPhotos/NIS-0004.jpg'), new Uint8Array(1024 * 1024), { contentType: 'image/jpeg' }))
+    await assertFails(uploadBytes(ref(admin(), 'staffPhotos/a b.jpg'), jpg, { contentType: 'image/jpeg' }))
+  })
+})

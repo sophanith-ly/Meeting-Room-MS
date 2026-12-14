@@ -13,7 +13,7 @@ const steps = computed(() => (tm('us.impSteps') as unknown[]).map((s) => rt(s as
 // Same shape as functions/src/staff.ts Plan.
 interface Issue { code: string; value?: string }
 interface Plan {
-  rows: { row: number; staffId: string; name: string; status: 'new' | 'changed' | 'same' | 'error' | 'example'; issues: Issue[]; changes: string[] }[]
+  rows: { row: number; staffId: string; name: string; status: 'new' | 'changed' | 'same' | 'error' | 'example'; issues: Issue[]; warnings?: Issue[]; changes: string[] }[]
   depts: { row: number; code: string; status: string; issues: Issue[] }[]
   missing: { id: string; name: string; rank: string; self: boolean }[]
   stats: { ready: number; new: number; changed: number; same: number; errors: number }
@@ -68,6 +68,7 @@ function onDrop(e: DragEvent) {
 
 const errorRows = computed(() => plan.value?.rows.filter((r) => r.status === 'error') ?? [])
 const deptErrors = computed(() => plan.value?.depts.filter((d) => d.status === 'error') ?? [])
+const warnRows = computed(() => plan.value?.rows.filter((r) => r.status !== 'error' && r.warnings?.length) ?? [])
 const changedRows = computed(() => plan.value?.rows.filter((r) => r.status === 'new' || r.status === 'changed') ?? [])
 const hasExample = computed(() => plan.value?.rows.some((r) => r.status === 'example'))
 const toWrite = computed(() => (plan.value ? plan.value.stats.new + plan.value.stats.changed : 0))
@@ -112,6 +113,7 @@ function reset() {
 </script>
 
 <template>
+  <button type="button" class="btn btn-ghost back" @click="emit('done')">{{ t('us.backList') }}</button>
   <div class="wrap">
     <section class="card left">
       <h2 class="h2">{{ t('us.impH') }}</h2>
@@ -157,6 +159,10 @@ function reset() {
           <span class="chip chip-err">{{ t('us.error') }}</span>
           <span class="txt">{{ t('us.rowN', { n: num(r.row, locale) }) }}<template v-if="r.name"> ({{ r.name }})</template>៖ {{ r.issues.map(issueText).join(' · ') }}</span>
         </div>
+        <div v-for="r in warnRows" :key="'w' + r.row" class="issue">
+          <span class="chip chip-warn">{{ t('us.checkKind') }}</span>
+          <span class="txt">{{ t('us.rowN', { n: num(r.row, locale) }) }}<template v-if="r.name"> ({{ r.name }})</template>៖ {{ r.warnings!.map(issueText).join(' · ') }}</span>
+        </div>
         <div v-for="m in plan.missing" :key="m.id" class="issue">
           <span class="chip chip-warn">{{ t('us.checkKind') }}</span>
           <span class="txt">{{ m.self ? t('us.missingSelf', { name: m.name }) : t('us.missing', { name: m.name }) }}</span>
@@ -179,12 +185,13 @@ function reset() {
           <button type="button" class="btn btn-primary" :disabled="!canApply || !!busy" @click="apply">{{ busy === 'applying' ? t('us.applying') : t('us.apply', { n: num(toWrite, locale) }) }}</button>
         </div>
       </template>
-      <button v-if="done" type="button" class="btn btn-ghost start" @click="emit('done')">{{ t('us.tabs.staff') }}</button>
+      <button v-if="done" type="button" class="btn btn-ghost start" @click="emit('done')">{{ t('us.backList') }}</button>
     </section>
   </div>
 </template>
 
 <style scoped>
+.back { align-self: flex-start; justify-self: start; display: inline-flex; width: auto; min-height: 44px; margin-bottom: 12px; }
 .wrap { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
 .left { flex: 1 1 360px; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
 .right { flex: 999 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 10px; }

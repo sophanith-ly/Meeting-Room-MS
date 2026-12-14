@@ -12,6 +12,7 @@ const STAFF_COLS: [string, (h: string) => boolean][] = [
   ['name', (h) => h.includes('ឈ្មោះ (ខ្មែរ)') || /^name \(khmer\)/i.test(h)],
   ['nameLatin', (h) => h.includes('ឡាតាំង') || /latin/i.test(h)],
   ['title', (h) => h.startsWith('ងារ') || /^title/i.test(h)],
+  ['gender', (h) => h.startsWith('ភេទ') || /^(gender|sex)\b/i.test(h)],
   ['rank', (h) => h.startsWith('តួនាទី') || /^rank/i.test(h)],
   ['dept', (h) => h.includes('នាយកដ្ឋាន') || /^dep/i.test(h)],
   ['office', (h) => h.startsWith('ការិយាល័យ') || /^office/i.test(h)],
@@ -25,7 +26,7 @@ const DEPT_COLS: [string, (h: string) => boolean][] = [
   ['code', (h) => h.startsWith('កូដនាយកដ្ឋាន') || /^(dept|department) code/i.test(h)],
   ['nameKm', (h) => h.includes('ឈ្មោះ (ខ្មែរ)')],
   ['nameEn', (h) => h.includes('English')],
-  ['ddg', (h) => h.includes('លេខបុគ្គលិក') && h.includes('អគ្គនាយករង')],
+  ['ddg', (h) => h.includes('លេខបុគ្គលិក') && (h.includes('អគ្គនាយករង') || h.includes('នាយករង'))],
   ['head', (h) => h.includes('លេខបុគ្គលិក') && h.includes('ប្រធាន')],
 ]
 
