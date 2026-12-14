@@ -81,12 +81,12 @@ function key(e: KeyboardEvent, roomId: string) {
         </div>
         <div
           class="lane"
-          :class="{ blocked: row.block || holiday }"
-          :role="row.block || holiday ? undefined : 'button'"
-          :tabindex="row.block || holiday ? -1 : 0"
+          :class="{ blocked: row.block }"
+          :role="row.block ? undefined : 'button'"
+          :tabindex="row.block ? -1 : 0"
           :aria-label="row.r.name + ' · ' + t('bk.pickHint')"
-          @click="!row.block && !holiday && pick($event, row.r.id)"
-          @keydown="!row.block && !holiday && key($event, row.r.id)"
+          @click="!row.block && pick($event, row.r.id)"
+          @keydown="!row.block && key($event, row.r.id)"
         >
           <span v-if="row.block" class="block-note">{{ t('bk.blockedRoom', { reason: row.block.reason || '—' }) }}</span>
           <template v-for="it in row.items" :key="it.id">

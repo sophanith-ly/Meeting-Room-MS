@@ -4,7 +4,7 @@ import { computed, nextTick, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import {
-  at, call, clash, dayLabel, emptyForm, hmOf, LAYOUTS, needsRoom, plusDays, RANK_ORDER, SERVICES, slotsOf, timeRange, today, TOP, TYPES, weekday,
+  at, call, clash, dayLabel, dayOf, emptyForm, hmOf, LAYOUTS, needsRoom, plusDays, RANK_ORDER, SERVICES, slotsOf, timeRange, today, TOP, TYPES, weekday,
   type Booking, type CallError, type Form, type TakeInfo,
 } from '../../lib/booking'
 import { db } from '../../lib/firebase'
@@ -155,6 +155,19 @@ const errText = (k: string, d: Record<string, unknown> = {}) =>
     rule: room.value ? t('rm.rule.' + room.value.bookRule) : '',
   })
 const has = (k: string) => tried.value && errors.value.includes(k)
+
+// ---- Steps: «Next» walks through them; Submit opens once what has no default is filled (steps 3 and 4 have defaults).
+const STEPS = ['basic', 'place', 'people', 'prep'] as const
+const STEP_ERRS: Record<string, string[]> = { basic: ['title-missing', 'time-bad', 'in-past'], place: ['room-missing', 'headcount-bad', 'link-bad', 'address-missing'] }
+const stepIx = computed(() => STEPS.indexOf(tab.value as (typeof STEPS)[number]))
+function goStep(d: 1 | -1) {
+  if (d > 0 && (STEP_ERRS[tab.value] ?? []).some((e) => errors.value.includes(e))) { tried.value = true; return }
+  tab.value = STEPS[stepIx.value + d]
+  nextTick(() => formEl.value?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+}
+const NEEDS: Record<string, string> = { 'title-missing': 'title', 'room-missing': 'room', 'address-missing': 'address' }
+const missing = computed(() => errors.value.filter((e) => NEEDS[e]).map((e) => t('bk.needs.' + NEEDS[e])))
+const holidayDays = computed(() => [...new Set(slots.value.map((s) => dayOf(s.start)))].filter((d) => holidays.value[d]))
 
 // ---- Submit, and the take-over offer when the slot is held.
 const busy = ref(false)
@@ -427,6 +440,12 @@ const cta = computed(() => (busy.value ? t('bk.saving') : editId.value ? t('bk.s
         </template>
         <label class="field">{{ t('bk.fPrep') }}<textarea v-model="form.prepNotes" class="input area" rows="2" maxlength="1000" /></label>
       </div>
+      <div class="step-nav">
+        <button v-if="stepIx > 0" type="button" class="btn btn-ghost" @click="goStep(-1)">← {{ t('bk.stepPrev') }}</button>
+        <span class="grow" />
+        <button v-if="stepIx < STEPS.length - 1" type="button" class="btn btn-primary" @click="goStep(1)">{{ t('bk.stepNext', { step: t('bk.tabs.' + STEPS[stepIx + 1]) }) }} →</button>
+        <button v-else type="button" class="btn btn-primary" :disabled="busy || missing.length > 0" @click="submit(false)">{{ cta }}</button>
+      </div>
     </section>
 
     <aside class="card side">
@@ -436,8 +455,10 @@ const cta = computed(() => (busy.value ? t('bk.saving') : editId.value ? t('bk.s
       </dl>
       <p class="banner" :class="flow.cls">{{ flow.text }}</p>
       <p v-if="fail" class="banner banner-err" role="alert">{{ errText(fail.reason, fail.details) }}</p>
+      <p v-for="d in holidayDays" :key="d" class="banner banner-warn">{{ t('bk.holWarn', { date: dayLabel(d, locale), name: holidays[d] }) }}</p>
+      <p v-if="missing.length" class="note">{{ t('bk.need', { list: missing.join(' · ') }) }}</p>
       <p v-else-if="tried && errors.length" class="banner banner-err" role="alert">{{ errText(errors[0]) }}</p>
-      <button type="button" class="btn btn-primary" :disabled="busy" @click="submit(false)">{{ cta }}</button>
+      <button type="button" class="btn btn-primary" :disabled="busy || missing.length > 0" @click="submit(false)">{{ cta }}</button>
     </aside>
   </div>
 
@@ -454,6 +475,8 @@ const cta = computed(() => (busy.value ? t('bk.saving') : editId.value ? t('bk.s
 </template>
 
 <style scoped>
+.step-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+.step-nav .grow { flex: 1; }
 .top { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
 .grow { flex: 1 1 auto; min-width: 0; }
 .top > .grow { flex-basis: 300px; }

@@ -82,8 +82,8 @@ describe('booking a room', () => {
     expect(await reason(head.save(meet({ start: '10:10', end: '11:00' })))).toBe('slot-taken')
     expect(await head.save(meet({ start: '10:15', end: '11:00', roomId: 'angkor', title: 'បន្ទាប់' }))).toMatchObject({ status: 'pending' })
   })
-  it('refuses holidays, staff without the right, and rooms kept for the Director General', async () => {
-    expect(await reason(head.save(meet({ date: HOL })))).toBe('holiday')
+  it('books on holidays, but refuses staff without the right, and rooms kept for the Director General', async () => {
+    expect((await head.save(meet({ date: HOL, start: '08:00', end: '09:00' }))).id).toBeTruthy()
     expect(await reason(staff.save(meet({ start: '14:00', end: '15:00' })))).toBe('no-book')
     expect(await reason(head.save(meet({ roomId: 'vip', start: '14:00', end: '15:00' })))).toBe('room-rule')
   })

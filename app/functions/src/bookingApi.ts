@@ -110,8 +110,8 @@ export const saveBooking = onCall(async (req) => {
     if (!roomAllows(String(room.get('bookRule') ?? 'all'), forP.rank)) throw new HttpsError('permission-denied', 'room-rule')
     if (b.headcount > Number(room.get('seats'))) throw new HttpsError('invalid-argument', 'room-small')
   }
-  const { holiday, blocked } = await blockedDays(slots, b.roomId)
-  if (holiday) throw new HttpsError('invalid-argument', 'holiday', { date: holiday })
+  // Holidays are open for booking: some events are held on them. The page warns; the server does not refuse.
+  const { blocked } = await blockedDays(slots, b.roomId)
   if (blocked) throw new HttpsError('invalid-argument', 'room-blocked')
   const stock = Object.fromEntries((await db().collection('equipment').get()).docs.map((d) => [d.id, { total: Number(d.get('total') ?? 0), repair: Number(d.get('repair') ?? 0) }]))
 
