@@ -2,7 +2,7 @@
 // portable equipment and the booking rules. Each listener stops when the component unmounts.
 import { collection, doc, onSnapshot, orderBy, query, Timestamp, where } from 'firebase/firestore'
 import { computed, onUnmounted, ref, watch, type Ref } from 'vue'
-import { at, LIVE, type Booking } from '../../lib/booking'
+import { at, LIVE, plusDays, type Booking } from '../../lib/booking'
 import { db } from '../../lib/firebase'
 import { defaultSettings, type Room, type Settings } from '../../lib/rooms'
 
@@ -27,6 +27,7 @@ export function useBookingData(range: Ref<{ from: string; to: string }>) {
   stops.push(onSnapshot(doc(db, 'settings/booking'), (s) => (settings.value = { ...defaultSettings(), ...(s.data() ?? {}) })))
 
   // Bookings and holidays follow the range shown (a booking spans at most 15 days, so look back that far).
+  // Holidays reach 15 days past it too, so a booking of several days is warned about every holiday it covers.
   let stopRange: (() => void)[] = []
   watch(range, (r) => {
     stopRange.forEach((f) => f())
@@ -36,7 +37,7 @@ export function useBookingData(range: Ref<{ from: string; to: string }>) {
       onSnapshot(query(collection(db, 'bookings'), where('start', '>=', from), where('start', '<=', to), orderBy('start')), (s) => {
         bookings.value = s.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Booking, 'id'>) })).filter((b) => LIVE.includes(b.status))
       }),
-      onSnapshot(query(collection(db, 'holidays'), where('date', '>=', r.from.slice(0, 8) + '01'), where('date', '<=', r.to)), (s) => {
+      onSnapshot(query(collection(db, 'holidays'), where('date', '>=', r.from.slice(0, 8) + '01'), where('date', '<=', plusDays(r.to, 15))), (s) => {
         holidays.value = Object.fromEntries(s.docs.map((d) => [d.id, String(d.get('name'))]))
       }),
     ]

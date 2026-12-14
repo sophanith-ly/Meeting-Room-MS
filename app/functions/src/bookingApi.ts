@@ -50,14 +50,11 @@ async function nearby(tx: Transaction, slots: Slot[], roomId?: string | null): P
   return (await tx.get(q)).docs.map(liveOf).filter((b) => LIVE.includes(b.status))
 }
 
-async function blockedDays(slots: Slot[], roomId: string | null): Promise<{ holiday: string | null; blocked: boolean }> {
-  const days = [...new Set(slots.map((s) => dayOf(s.start)))]
-  const hol = await Promise.all(days.map((d) => db().doc(`holidays/${d}`).get()))
-  const holiday = hol.find((h) => h.exists)?.id ?? null
-  if (!roomId) return { holiday, blocked: false }
+/** Whether Admin has closed the room on one of the days. Holidays are not checked: they are open for booking. */
+async function roomBlocked(slots: Slot[], roomId: string | null): Promise<boolean> {
+  if (!roomId) return false
   const blocks = await db().collection('roomBlocks').where('roomId', '==', roomId).get()
-  const blocked = blocks.docs.some((b) => slots.some((s) => dayOf(s.start) >= b.get('from') && dayOf(s.start) <= b.get('to')))
-  return { holiday, blocked }
+  return blocks.docs.some((b) => slots.some((s) => dayOf(s.start) >= b.get('from') && dayOf(s.start) <= b.get('to')))
 }
 
 /** Rooms free during `slots` that fit `headcount`, for a booker who loses their room. */
@@ -111,8 +108,7 @@ export const saveBooking = onCall(async (req) => {
     if (b.headcount > Number(room.get('seats'))) throw new HttpsError('invalid-argument', 'room-small')
   }
   // Holidays are open for booking: some events are held on them. The page warns; the server does not refuse.
-  const { blocked } = await blockedDays(slots, b.roomId)
-  if (blocked) throw new HttpsError('invalid-argument', 'room-blocked')
+  if (await roomBlocked(slots, b.roomId)) throw new HttpsError('invalid-argument', 'room-blocked')
   const stock = Object.fromEntries((await db().collection('equipment').get()).docs.map((d) => [d.id, { total: Number(d.get('total') ?? 0), repair: Number(d.get('repair') ?? 0) }]))
 
   const ref = editId ? db().doc(`bookings/${editId}`) : db().collection('bookings').doc()
