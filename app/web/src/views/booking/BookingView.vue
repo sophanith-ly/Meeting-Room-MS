@@ -389,7 +389,7 @@ const cta = computed(() => (busy.value ? t('bk.saving') : editId.value ? t('bk.s
         <label v-if="canBehalf" class="field">{{ t('bk.fBehalf') }}
           <select v-model="form.onBehalfOf" class="input">
             <option :value="null">{{ t('bk.self') }}</option>
-            <option v-for="s in staff" :key="s.id" :value="s.id">{{ t('bk.behalfOf', { name: profile?.name ?? '', who: `${s.name} (${rankName(s.rank)})` }) }}</option>
+            <option v-for="s in staff" :key="s.id" :value="s.id">{{ t('bk.behalfOf', { name: profile?.name ?? '', who: s.rank ? `${s.name} (${rankName(s.rank)})` : s.name }) }}</option>
           </select>
         </label>
         <p class="banner banner-warn">{{ t('bk.peopleNote') }}</p>
