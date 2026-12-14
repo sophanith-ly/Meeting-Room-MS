@@ -23,6 +23,13 @@ function phoneFrom(data: unknown): string {
   return phone
 }
 
+// For trying the app by hand on the emulators: DEV_LOGIN_CODE=123456 in functions/.env.local
+// makes every sign-in code that value. Ignored outside the emulator, so the real site never uses it.
+function devLoginCode(): string | undefined {
+  const fixed = process.env.DEV_LOGIN_CODE ?? ''
+  return inEmulator && /^\d{6}$/.test(fixed) ? fixed : undefined
+}
+
 // Step 1: send a 6-digit code to the staff member's linked Telegram.
 export const requestCode = onCall({ secrets: [BOT_TOKEN] }, async (req) => {
   const phone = phoneFrom(req.data)
@@ -33,7 +40,7 @@ export const requestCode = onCall({ secrets: [BOT_TOKEN] }, async (req) => {
 
   const ref = codes().doc(phone)
   const now = Date.now()
-  const code = newCode()
+  const code = devLoginCode() ?? newCode()
   await getFirestore().runTransaction(async (tx) => {
     const prev = (await tx.get(ref)).data() as CodeRecord | undefined
     if (!canResend(prev, now)) throw new HttpsError('resource-exhausted', 'wait-before-resend')

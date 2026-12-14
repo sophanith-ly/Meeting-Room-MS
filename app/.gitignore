@@ -3,3 +3,4 @@ node_modules/
 .firebase/
 web/.env.local
 functions/.env.local
+tests/seed.local.json

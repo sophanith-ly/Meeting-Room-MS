@@ -110,14 +110,14 @@ const deptOptions = computed(() => Object.keys(props.depts).sort().map((c) => ({
 .scroll { overflow-x: auto; }
 table { width: 100%; min-width: 980px; border-collapse: collapse; }
 th { text-align: left; font-size: 12px; font-weight: 600; color: var(--muted); padding: 4px 12px 4px 0; }
-td { padding: 10px 12px 10px 0; border-top: 1px solid #EEF1F3; vertical-align: middle; }
+td { padding: 10px 12px 10px 0; border-top: 1px solid var(--line-soft); vertical-align: middle; }
 tr.off td { opacity: 0.6; }
 .who { display: flex; align-items: center; gap: 10px; min-width: 220px; }
 .ini { width: 38px; height: 46px; border-radius: 8px; background: var(--accent-soft); color: var(--accent-dark); font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex: none; }
 .who-text { min-width: 0; display: flex; flex-direction: column; }
 .nm { font-size: 14px; font-weight: 600; }
 .rk { font-size: 12px; color: var(--muted); }
-.dept { font-size: 13px; color: #3B434D; line-height: 1.6; }
+.dept { font-size: 13px; color: var(--ink-2); line-height: 1.6; }
 .ph { font-size: 13px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .perms { display: flex; flex-wrap: wrap; gap: 4px; }
 .small { font-size: 11.5px; }

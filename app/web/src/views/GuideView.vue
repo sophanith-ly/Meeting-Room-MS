@@ -46,7 +46,7 @@ function onClick(e: MouseEvent) {
 .guide :deep(.tbl) { overflow-x: auto; margin: 10px 0; }
 .guide :deep(table) { border-collapse: collapse; width: 100%; font-size: 14.5px; }
 .guide :deep(th), .guide :deep(td) { padding: 8px 10px; border: 1px solid var(--line); text-align: left; vertical-align: top; }
-.guide :deep(th) { background: #F5F7F8; }
+.guide :deep(th) { background: var(--hover); }
 .guide :deep(code) { padding: 1px 5px; border-radius: 5px; background: #F2F4F6; font-size: 0.92em; }
 @media (max-width: 700px) {
   .wrap { padding: 12px 10px 32px; }

@@ -46,11 +46,11 @@ const hits = computed(() => (all.value && q.value.trim() ? searchMinutes(all.val
 
 <style scoped>
 .col { display: flex; flex-direction: column; gap: 8px; }
-.row { display: flex; gap: 12px; padding: 12px 0; border-top: 1px solid #EEF1F3; color: var(--ink); text-decoration: none; }
+.row { display: flex; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line-soft); color: var(--ink); text-decoration: none; }
 .row:hover strong { color: var(--accent); }
 .grow { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .sub { font-size: 12.5px; color: var(--muted); }
-.snip { font-size: 13.5px; line-height: 1.7; color: #3B434D; }
+.snip { font-size: 13.5px; line-height: 1.7; color: var(--ink-2); }
 .snip.dec { color: #2F5E1D; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 </style>

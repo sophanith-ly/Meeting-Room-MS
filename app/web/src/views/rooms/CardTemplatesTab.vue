@@ -69,7 +69,7 @@ const inputs = ref<Record<string, HTMLInputElement | null>>({})
 .size { display: flex; flex-direction: column; gap: 10px; padding: 14px; border: 1px solid var(--line, #E3E6EC); border-radius: 12px; }
 .h3 { margin: 0; font-size: 16px; }
 .sample { margin: 0; align-self: flex-start; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px; background: #F4F5F8; border-radius: 10px; }
-.sample > :first-child { background: #FFFFFF; box-shadow: 0 2px 8px rgba(20, 24, 31, 0.15); }
+.sample > :first-child { background: var(--surface); box-shadow: 0 2px 8px rgba(20, 24, 31, 0.15); }
 .sample figcaption { font-size: 13px; color: var(--muted); }
 .bar { display: flex; flex-wrap: wrap; gap: 8px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }

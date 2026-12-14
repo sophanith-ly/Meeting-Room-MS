@@ -15,6 +15,8 @@ const km = {
   orgEn: 'National Institute of Statistics',
   system: 'ប្រព័ន្ធគ្រប់គ្រងការប្រជុំ',
   menu: 'ម៉ឺនុយចម្បង',
+  menuOpen: 'បើកម៉ឺនុយ',
+  menuClose: 'បិទម៉ឺនុយ',
   language: 'ភាសា',
   bigText: 'ពង្រីកអក្សរ',
   offline: 'គ្មានអ៊ីនធឺណិត — បង្ហាញព័ត៌មានដែលបានរក្សាទុកចុងក្រោយ។ ការកក់ ការឆ្លើយ និងការកែប្រែផ្សេងៗ ត្រូវការអ៊ីនធឺណិត។',
@@ -29,13 +31,25 @@ const km = {
   later: 'ដំ.២',
   nav: {
     dashboard: 'ផ្ទាំងគ្រប់គ្រង', myschedule: 'កាលវិភាគរបស់ខ្ញុំ', booking: 'ប្រតិទិន & កក់បន្ទប់', meeting: 'កិច្ចប្រជុំ',
-    cards: 'កាតចូលរួម', scan: 'ស្កេនវត្តមាន', leaders: 'ប្រតិទិនថ្នាក់ដឹកនាំ', docs: 'ឯកសារផ្លូវការ', rooms: 'បន្ទប់ & ការកំណត់', users: 'អ្នកប្រើប្រាស់', reports: 'របាយការណ៍',
+    cards: 'កាតចូលរួម', scan: 'ស្កេនវត្តមាន', leaders: 'ប្រតិទិនថ្នាក់ដឹកនាំ', docs: 'ឯកសារផ្លូវការ', rooms: 'បន្ទប់ & ការកំណត់', users: 'អ្នកប្រើប្រាស់', services: 'សំណើសេវា', reports: 'របាយការណ៍',
   },
   rank: {
     chair: 'ប្រធានក្រុមប្រឹក្សាភិបាល', dg: 'អគ្គនាយក', ddg: 'អគ្គនាយករង', head: 'ប្រធាននាយកដ្ឋាន', dhead: 'អនុប្រធាននាយកដ្ឋាន',
     ohead: 'ប្រធានការិយាល័យ', odhead: 'អនុប្រធានការិយាល័យ', staff: 'មន្ត្រី', assistant: 'ជំនួយការ',
   },
-  tab: { home: 'ទំព័រដើម', schedule: 'កាលវិភាគ', book: 'កក់', notices: 'ជូនដំណឹង', account: 'គណនី' },
+  tab: { home: 'ទំព័រដើម', schedule: 'កាលវិភាគ', book: 'កក់', meetings: 'កិច្ចប្រជុំ', approve: 'អនុម័ត', notices: 'ជូនដំណឹង' },
+  home: {
+    meetings: 'កិច្ចប្រជុំរបស់ខ្ញុំ', meetingsNone: 'អ្នកមិនទាន់មានកិច្ចប្រជុំខាងមុខទេ។', all: 'មើលទាំងអស់',
+    calendar: 'ប្រតិទិនកិច្ចប្រជុំ', prev: 'ខែមុន', next: 'ខែបន្ទាប់', today: 'ថ្ងៃនេះ', wd: 'ច,អ,ពុ,ព្រ,សុ,ស,អា',
+    dayNone: 'គ្មានកិច្ចប្រជុំនៅថ្ងៃនេះទេ។', nMeetings: '{n} កិច្ចប្រជុំ', noticesAll: 'មើលការជូនដំណឹងទាំងអស់',
+  },
+  settings: {
+    h: 'ការកំណត់', show: 'ការបង្ហាញ', dark: 'ពណ៌ផ្ទៃ', light: 'ភ្លឺ', darkOn: 'ងងឹត',
+    notices: 'ការជូនដំណឹង', tgNote: 'ផ្ញើសារជូនដំណឹងទៅ Telegram របស់អ្នក។', tgNone: 'Telegram មិនទាន់ភ្ជាប់ទេ។ សូមចូលប្រព័ន្ធម្តងតាម Telegram។',
+    session: 'ការចូលប្រព័ន្ធ', all: 'ចាកចេញពីឧបករណ៍ទាំងអស់', allSure: 'ចុចម្តងទៀតដើម្បីបញ្ជាក់',
+    allNote: 'ប្រើពេលបាត់ទូរស័ព្ទ ឬបានចូលលើកុំព្យូទ័ររបស់អ្នកដទៃ។ ឧបករណ៍ផ្សេងទៀតនឹងចាកចេញក្នុងរយៈពេលមួយម៉ោង។',
+    failed: 'រក្សាទុកមិនបាន។ សូមសាកម្តងទៀត។',
+  },
   acct: { h: 'គណនី', settings: 'ការកំណត់', pages: 'ទំព័រទាំងអស់', unread: 'មិនទាន់អាន {n}', allRead: 'អានទាំងអស់', readAll: 'សម្គាល់ថាបានឃើញទាំងអស់', none: 'មិនទាន់មានការជូនដំណឹងទេ។',
     push: {
       h: 'ការជូនដំណឹងលើឧបករណ៍នេះ', on: 'បើក', off: 'បិទ', turnOn: 'បើកការជូនដំណឹង', turnOff: 'បិទលើឧបករណ៍នេះ',
@@ -90,6 +104,8 @@ const en: typeof km = {
   orgEn: 'National Institute of Statistics',
   system: 'Meeting management system',
   menu: 'Main menu',
+  menuOpen: 'Open menu',
+  menuClose: 'Close menu',
   language: 'Language',
   bigText: 'Larger text',
   offline: 'No internet — showing what was last saved. Booking, replying and other changes need the internet.',
@@ -104,13 +120,25 @@ const en: typeof km = {
   later: 'Ph.2',
   nav: {
     dashboard: 'Dashboard', myschedule: 'My schedule', booking: 'Book a room', meeting: 'Meetings',
-    cards: 'Attendee cards', scan: 'Scan attendance', leaders: "Leaders' calendar", docs: 'Official documents', rooms: 'Rooms & settings', users: 'Users', reports: 'Reports',
+    cards: 'Attendee cards', scan: 'Scan attendance', leaders: "Leaders' calendar", docs: 'Official documents', rooms: 'Rooms & settings', users: 'Users', services: 'Service requests', reports: 'Reports',
   },
   rank: {
     chair: 'Chair of the Board', dg: 'Director General', ddg: 'Deputy Director General', head: 'Head of Department', dhead: 'Deputy Head of Department',
     ohead: 'Head of Office', odhead: 'Deputy Head of Office', staff: 'Officer', assistant: 'Assistant',
   },
-  tab: { home: 'Home', schedule: 'Schedule', book: 'Book', notices: 'Alerts', account: 'Account' },
+  tab: { home: 'Home', schedule: 'Schedule', book: 'Book', meetings: 'Meetings', approve: 'Approve', notices: 'Alerts' },
+  home: {
+    meetings: 'My meetings', meetingsNone: 'You have no meetings coming up.', all: 'See all',
+    calendar: 'Meeting calendar', prev: 'Previous month', next: 'Next month', today: 'Today', wd: 'M,T,W,T,F,S,S',
+    dayNone: 'No meetings on this day.', nMeetings: '{n} meetings', noticesAll: 'See all notifications',
+  },
+  settings: {
+    h: 'Settings', show: 'Display', dark: 'Theme', light: 'Light', darkOn: 'Dark',
+    notices: 'Notifications', tgNote: 'Notices are also sent to your Telegram.', tgNone: 'Telegram is not linked yet. Sign in once through Telegram.',
+    session: 'Signing in', all: 'Sign out of all devices', allSure: 'Tap again to confirm',
+    allNote: 'Use this if you lost your phone or signed in on someone else\'s computer. Other devices are signed out within the hour.',
+    failed: 'Could not save. Please try again.',
+  },
   acct: { h: 'Account', settings: 'Settings', pages: 'All pages', unread: '{n} unread', allRead: 'All read', readAll: 'Mark all as seen', none: 'No notifications yet.',
     push: {
       h: 'Notifications on this device', on: 'On', off: 'Off', turnOn: 'Turn on notifications', turnOff: 'Turn off on this device',

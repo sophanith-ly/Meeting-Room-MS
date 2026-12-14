@@ -80,7 +80,7 @@ const soon = computed(() => (rosters.value ?? [])
 .h2 { margin: 0; }
 .note { margin: 0; font-size: 14px; color: var(--muted); line-height: 1.7; }
 .item { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-height: 64px; padding: 10px 4px; border-top: 1px solid var(--line, #E3E6EC); color: inherit; text-decoration: none; }
-a.item:hover { background: #F7F8FA; }
+a.item:hover { background: var(--surface-2); }
 .grow { flex: 1; min-width: 200px; }
 .col { display: flex; flex-direction: column; gap: 2px; }
 .nm { font-weight: 600; }

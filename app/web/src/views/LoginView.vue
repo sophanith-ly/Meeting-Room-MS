@@ -167,7 +167,7 @@ function changePhone() {
           <label for="phone" class="label">{{ t('login.phone') }}</label>
           <div class="phone">
             <span class="prefix">+855</span>
-            <input id="phone" v-model="phone" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="12 345 678" />
+            <input id="phone" v-model="phone" type="tel" inputmode="tel" autocomplete="tel-national" />
           </div>
           <button type="submit" class="primary" :disabled="!phone || busy">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z" /></svg>
@@ -235,8 +235,8 @@ h1 { margin: 28px 0 0; font-size: 38px; line-height: 1.45; font-weight: 700; max
 .perks li { display: flex; align-items: center; gap: 14px; font-size: 16px; }
 .perk-icon { width: 44px; height: 44px; border-radius: 14px; background: rgba(255, 255, 255, 0.12); display: flex; align-items: center; justify-content: center; flex: none; }
 
-.panel { flex: 1 1 480px; padding: 40px 32px; display: flex; justify-content: center; align-items: center; }
-.panel-inner { width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 22px; }
+.panel { flex: 1 1 480px; min-width: 0; padding: 40px 32px; display: flex; justify-content: center; align-items: center; }
+.panel-inner { width: 100%; min-width: 0; max-width: 420px; display: flex; flex-direction: column; gap: 22px; }
 .prefs-top { align-self: flex-end; }
 
 .step { display: flex; flex-direction: column; gap: 12px; }
@@ -255,7 +255,7 @@ h2 { margin: 0; font-size: 28px; font-weight: 700; line-height: 1.5; }
 .error { margin: 0; padding: 10px 12px; border-radius: 10px; background: #FDECEC; color: #A61B1B; font-size: 14px; }
 .back { align-self: flex-start; min-height: 44px; padding: 0 8px 0 0; border: 0; background: transparent; color: var(--accent); font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 4px; }
 .digits { display: flex; gap: 10px; }
-.digits input { flex: 1; min-width: 0; height: 58px; border: 1px solid var(--field); border-radius: 12px; text-align: center; font: inherit; font-size: 24px; font-weight: 700; outline: 0; }
+.digits input { flex: 1; width: 0; min-width: 0; height: 58px; border: 1px solid var(--field); border-radius: 12px; text-align: center; font: inherit; font-size: 24px; font-weight: 700; outline: 0; }
 .digits input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 .timers { display: flex; justify-content: space-between; align-items: center; font-size: 14px; color: var(--muted); }
 .timers b { color: var(--ink); }

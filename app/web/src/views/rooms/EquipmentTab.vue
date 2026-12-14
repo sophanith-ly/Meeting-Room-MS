@@ -96,10 +96,10 @@ const sorted = computed(() => items.value)
 .box { display: flex; flex-direction: column; gap: 10px; max-width: 860px; overflow-x: auto; }
 .tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
 th { text-align: left; font-size: 12.5px; color: var(--muted); font-weight: 600; padding: 8px 6px; border-bottom: 1px solid var(--line); }
-td { padding: 8px 6px; border-bottom: 1px solid #EEF1F3; }
+td { padding: 8px 6px; border-bottom: 1px solid var(--line-soft); }
 .num { width: 90px; }
 .free { font-weight: 700; }
 .acts { display: flex; gap: 6px; justify-content: flex-end; }
-.new td { background: #FAFBFC; }
+.new td { background: var(--surface-2); }
 .tiny { min-height: 44px; padding: 0 12px; font-size: 13px; }
 </style>

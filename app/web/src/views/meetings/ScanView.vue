@@ -299,28 +299,28 @@ function pickHit(h: (typeof hits.value)[number]) {
 .laser { position: absolute; left: 40px; right: 40px; top: 50%; height: 2px; background: #6E6EF0; box-shadow: 0 0 12px #6E6EF0; animation: sweep 2.2s ease-in-out infinite alternate; }
 @keyframes sweep { from { top: 22%; } to { top: 78%; } }
 @media (prefers-reduced-motion: reduce) { .laser { animation: none; } }
-.start { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); min-height: 48px; padding: 0 18px; border: 0; border-radius: 14px; background: #FFFFFF; color: #14181F; font: inherit; font-size: 14.5px; font-weight: 600; }
+.start { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); min-height: 48px; padding: 0 18px; border: 0; border-radius: 14px; background: var(--surface); color: var(--ink); font: inherit; font-size: 14.5px; font-weight: 600; }
 .hint { margin: 0; text-align: center; font-size: 13px; color: #AEB5BE; }
-.res { border-radius: 18px; color: #14181F; padding: 14px; display: flex; gap: 12px; align-items: center; }
+.res { border-radius: 18px; color: var(--ink); padding: 14px; display: flex; gap: 12px; align-items: center; }
 .res-ok { background: #EAF3E5; --fg: #2F5E1D; --line: #B9D6AC; }
 .res-late { background: #FBEEE3; --fg: #8F4510; --line: #EBC7A6; }
 .res-bad { background: #FDE8E8; --fg: #A3121A; --line: #F2C4C6; }
-.ph { width: 64px; height: 78px; flex: none; border-radius: 10px; background: #FFFFFF; border: 1px solid var(--line); color: var(--fg); font-size: 20px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+.ph { width: 64px; height: 78px; flex: none; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); color: var(--fg); font-size: 20px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
 .rt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .rn { font-size: 16px; font-weight: 700; }
 .band { align-self: flex-start; padding: 2px 10px; border-radius: 6px; font-size: 13px; font-weight: 700; margin-bottom: 2px; }
-.rs { font-size: 12.5px; color: #3B434D; }
-.rc { align-self: flex-start; margin-top: 4px; display: inline-flex; align-items: center; min-height: 26px; padding: 0 10px; border-radius: 999px; background: #FFFFFF; color: var(--fg); font-size: 12.5px; font-weight: 600; }
+.rs { font-size: 12.5px; color: var(--ink-2); }
+.rc { align-self: flex-start; margin-top: 4px; display: inline-flex; align-items: center; min-height: 26px; padding: 0 10px; border-radius: 999px; background: var(--surface); color: var(--fg); font-size: 12.5px; font-weight: 600; }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .dk { min-height: 50px; border: 0; border-radius: 14px; background: rgba(255, 255, 255, 0.12); color: #FFFFFF; font: inherit; font-size: 13.5px; font-weight: 600; }
 .dk[aria-expanded='true'] { background: rgba(255, 255, 255, 0.24); }
-.find { display: flex; flex-direction: column; gap: 6px; background: #FFFFFF; color: #14181F; border-radius: 16px; padding: 12px; max-height: 50dvh; overflow: auto; }
+.find { display: flex; flex-direction: column; gap: 6px; background: var(--surface); color: var(--ink); border-radius: 16px; padding: 12px; max-height: 50dvh; overflow: auto; }
 .find .note { margin: 4px 2px; }
-.hit { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px 4px; border: 0; border-top: 1px solid #EEF1F3; background: none; text-align: left; font: inherit; color: inherit; }
+.hit { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px 4px; border: 0; border-top: 1px solid var(--line-soft); background: none; text-align: left; font: inherit; color: inherit; }
 .av { width: 36px; height: 36px; border-radius: 50%; background: var(--accent-soft); color: var(--accent-dark); font-size: 13px; font-weight: 700; display: grid; place-items: center; flex: none; }
 .av.guest { background: #FBEEE3; color: #8F4510; }
 .hw { display: flex; flex-direction: column; min-width: 0; }
 .hn { font-size: 14.5px; font-weight: 600; }
 .hs { font-size: 12.5px; color: var(--muted); }
-.full { min-height: 48px; border-radius: 14px; background: #FFFFFF; color: #14181F; text-decoration: none; font-size: 14.5px; font-weight: 600; display: flex; align-items: center; justify-content: center; }
+.full { min-height: 48px; border-radius: 14px; background: var(--surface); color: var(--ink); text-decoration: none; font-size: 14.5px; font-weight: 600; display: flex; align-items: center; justify-content: center; }
 </style>

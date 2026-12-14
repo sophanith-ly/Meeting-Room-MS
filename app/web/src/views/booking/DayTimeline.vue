@@ -121,14 +121,14 @@ function key(e: KeyboardEvent, roomId: string) {
 .lane { position: relative; min-height: 52px; min-width: 560px; border-radius: 10px; background: #F7FBF5; border: 1px solid #DCE9D5; cursor: pointer; }
 .lane:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .lane.blocked { cursor: not-allowed; background: repeating-linear-gradient(135deg, #E3E7EA 0 4px, #F5F7F8 4px 10px); border-color: var(--line); }
-.block-note { position: absolute; inset: 0; display: flex; align-items: center; padding: 0 12px; font-size: 12.5px; font-weight: 600; color: #3B434D; }
+.block-note { position: absolute; inset: 0; display: flex; align-items: center; padding: 0 12px; font-size: 12.5px; font-weight: 600; color: var(--ink-2); }
 .buf { position: absolute; top: 6px; bottom: 6px; background: repeating-linear-gradient(135deg, #CDD3D8 0 3px, transparent 3px 7px); border-radius: 4px; }
 .bk { position: absolute; top: 4px; bottom: 4px; display: flex; flex-direction: column; justify-content: center; padding: 0 8px; border-radius: 8px; overflow: hidden; font-size: 12px; cursor: default; }
 .bk-t { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bk-h { white-space: nowrap; opacity: 0.85; }
 .bk.ok { background: #FBEEE3; color: #5C2D0B; border: 1px solid #EBC9AE; }
-.bk.pend { background: #FFFFFF; color: #8F4510; border: 1px dashed #A65015; }
-.bk.secret { background: #EEF1F3; color: #3B434D; border: 1px solid #CDD3D8; }
+.bk.pend { background: var(--surface); color: #8F4510; border: 1px dashed #A65015; }
+.bk.secret { background: var(--line-soft); color: var(--ink-2); border: 1px solid var(--field); }
 .bk.mine { box-shadow: inset 3px 0 0 var(--accent); }
 .bk.sel { background: var(--accent-soft); color: var(--accent-dark); border: 1.5px dashed var(--accent); pointer-events: none; }
 .legend { display: flex; flex-wrap: wrap; gap: 14px; margin: 0; padding: 0; list-style: none; font-size: 12.5px; color: var(--muted); }
@@ -136,8 +136,8 @@ function key(e: KeyboardEvent, roomId: string) {
 .sw { width: 16px; height: 12px; border-radius: 3px; display: inline-block; }
 .sw.free { background: #EAF3E5; border: 1px solid #B9D6AC; }
 .sw.ok { background: #FBEEE3; border: 1px solid #EBC9AE; }
-.sw.pend { background: #FFFFFF; border: 1px dashed #A65015; }
-.sw.hatch { background: repeating-linear-gradient(135deg, #CDD3D8 0 3px, transparent 3px 7px); border: 1px solid #CDD3D8; }
+.sw.pend { background: var(--surface); border: 1px dashed #A65015; }
+.sw.hatch { background: repeating-linear-gradient(135deg, #CDD3D8 0 3px, transparent 3px 7px); border: 1px solid var(--field); }
 .sw.sel { background: var(--accent-soft); border: 1.5px dashed var(--accent); }
 
 /* Phone: room name above a full-width lane, so the whole day fits without sideways scrolling. */

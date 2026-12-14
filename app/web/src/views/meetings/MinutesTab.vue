@@ -334,20 +334,20 @@ const workPresent = computed(() => (work.value?.people ?? []).filter((p) => work
 .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .grow { flex: 1 1 200px; min-width: 0; }
 .steps { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.steps li { padding: 10px 12px; border-radius: 12px; background: #FFFFFF; border: 1px solid var(--line); color: var(--muted); font-size: 13px; line-height: 1.6; display: flex; flex-direction: column; }
+.steps li { padding: 10px 12px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); color: var(--muted); font-size: 13px; line-height: 1.6; display: flex; flex-direction: column; }
 .steps li strong { font-size: 14px; }
 .steps li.now { background: var(--accent-soft); border-color: #BFC0EC; color: var(--accent-dark); }
 .steps li.done { background: #EAF3E5; border-color: #CFE3C4; color: #2F5E1D; }
-.item { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1px solid #EEF1F3; }
+.item { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1px solid var(--line-soft); }
 .num { width: 28px; height: 28px; flex: none; border-radius: 50%; background: var(--accent-soft); color: var(--accent-dark); font-weight: 700; display: flex; align-items: center; justify-content: center; font-size: 13px; }
 .area { min-height: 0; padding: 10px 12px; line-height: 1.7; resize: vertical; }
 .dec { background: #F4F9F1; }
 .h3 { margin: 0; font-size: 15px; font-weight: 700; }
-.body { margin: 0; font-size: 14px; line-height: 1.75; color: #3B434D; white-space: pre-wrap; }
+.body { margin: 0; font-size: 14px; line-height: 1.75; color: var(--ink-2); white-space: pre-wrap; }
 .dec-ro { margin: 0; padding: 8px 12px; border-radius: 10px; background: #EAF3E5; color: #2F5E1D; font-size: 13.5px; line-height: 1.7; white-space: pre-wrap; }
 .box { margin: 0; border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; display: flex; flex-direction: column; gap: 2px; }
 .lbl { font-size: 13.5px; font-weight: 700; padding: 0 4px; }
-.check { display: flex; gap: 10px; align-items: center; min-height: 44px; font-size: 14px; border-top: 1px solid #EEF1F3; }
+.check { display: flex; gap: 10px; align-items: center; min-height: 44px; font-size: 14px; border-top: 1px solid var(--line-soft); }
 .check input { width: 20px; height: 20px; accent-color: var(--accent); flex: none; }
 .sub { color: var(--muted); font-size: 12.5px; }
 .narrow { max-width: 200px; }

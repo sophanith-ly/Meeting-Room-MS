@@ -188,7 +188,7 @@ function reset() {
 .wrap { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
 .left { flex: 1 1 360px; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
 .right { flex: 999 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
-.steps { margin: 0; padding-left: 20px; font-size: 13.5px; line-height: 1.8; color: #3B434D; }
+.steps { margin: 0; padding-left: 20px; font-size: 13.5px; line-height: 1.8; color: var(--ink-2); }
 .drop { border: 1.5px dashed var(--field); border-radius: 14px; padding: 18px; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
 .drop.over { border-color: var(--accent); background: var(--accent-soft); }
 .xlsx { width: 44px; height: 44px; border-radius: 10px; background: #EAF3E5; color: #2F5E1D; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
@@ -199,8 +199,8 @@ function reset() {
 .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
 .stat { padding: 10px 12px; border-radius: 12px; display: flex; flex-direction: column; }
 .stat .n { font-size: 24px; font-weight: 700; line-height: 1.4; }
-.stat .l { font-size: 12.5px; color: #3B434D; }
-.issue { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid #EEF1F3; flex-wrap: wrap; }
+.stat .l { font-size: 12.5px; color: var(--ink-2); }
+.issue { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line-soft); flex-wrap: wrap; }
 .issue .chip { flex: none; }
 .txt { flex: 1 1 260px; font-size: 13.5px; line-height: 1.6; }
 .chip-err { background: #FDE8E8; color: #A3121A; }

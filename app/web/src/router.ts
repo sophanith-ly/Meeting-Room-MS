@@ -16,6 +16,7 @@ const PAGES: Record<string, () => Promise<unknown>> = {
   docs: () => import('./views/files/DocsView.vue'),
   cards: () => import('./views/cards/CardSetsView.vue'),
   scan: () => import('./views/scan/ScanHubView.vue'),
+  services: () => import('./views/booking/ServicesView.vue'),
 }
 
 export const router = createRouter({
@@ -40,7 +41,9 @@ export const router = createRouter({
     { path: '/meetings/:id', component: () => import('./views/meetings/MeetingView.vue') },
     { path: '/report', component: () => import('./views/rooms/ReportView.vue') },
     { path: '/notifications', component: () => import('./views/NotificationsView.vue') },
-    { path: '/account', component: () => import('./views/AccountView.vue') },
+    { path: '/settings', component: () => import('./views/SettingsView.vue') },
+    { path: '/account', redirect: '/settings' },
+    { path: '/approvals', component: () => import('./views/booking/ApprovalsView.vue') },
     { path: '/guide', component: () => import('./views/GuideView.vue') },
     { path: '/:rest(.*)*', redirect: '/' },
   ],

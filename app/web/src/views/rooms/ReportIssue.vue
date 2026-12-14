@@ -122,7 +122,7 @@ async function send() {
 .fold-h { flex: 1; font-size: 15px; font-weight: 700; }
 .fold-hint { font-size: 12.5px; color: var(--muted); }
 .kinds { display: flex; flex-wrap: wrap; gap: 8px; }
-.kind { min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px; background: #FFFFFF; color: #3B434D; font-size: 13px; font-weight: 600; }
+.kind { min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink-2); font-size: 13px; font-weight: 600; }
 .kind[aria-checked='true'] { background: #FBEEE3; color: #8F4510; border-color: #E9C3A3; }
 .photo { display: flex; align-items: center; gap: 10px; }
 .photo img { width: 96px; height: 96px; object-fit: cover; border-radius: 10px; border: 1px solid var(--line); }

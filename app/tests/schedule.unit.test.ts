@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Booking } from '../web/src/lib/booking'
 import type { Invite } from '../web/src/lib/meeting'
-import { daysLeft, emptyEntry, entryFormErrors, formFromEntry, fromBooking, fromEntry, fromInvite, groupByDay, kindOfFormat, mergeItems, rangeDays, type EntryBusy, type EntryDetails } from '../web/src/lib/schedule'
+import { daysLeft, daysWithItems, emptyEntry, entryFormErrors, formFromEntry, fromBooking, fromEntry, fromInvite, groupByDay, kindOfFormat, mergeItems, monthCells, rangeDays, shiftMonth, type EntryBusy, type EntryDetails } from '../web/src/lib/schedule'
 
 const at = (d: string, hm: string) => Date.parse(`${d}T${hm}:00+07:00`)
 const NOW = at('2027-03-04', '08:00') // a Thursday
@@ -81,5 +81,27 @@ describe('form', () => {
   it('counts the days left in the bin', () => {
     expect(daysLeft(NOW, NOW + 3600e3)).toBe(29)
     expect(daysLeft(NOW, NOW + 30 * 86400e3)).toBe(0)
+  })
+})
+
+describe('home page month calendar (UX review)', () => {
+  it('lays a month out in Monday-first weeks', () => {
+    const c = monthCells('2026-12') // 1 Dec 2026 is a Tuesday
+    expect(c.length % 7).toBe(0)
+    expect(c.slice(0, 2)).toEqual([null, '2026-12-01'])
+    expect(c.filter(Boolean)).toHaveLength(31)
+    expect(c.filter(Boolean).at(-1)).toBe('2026-12-31')
+    expect(monthCells('2027-02').filter(Boolean)).toHaveLength(28)
+  })
+  it('moves across years', () => {
+    expect(shiftMonth('2026-12', 1)).toBe('2027-01')
+    expect(shiftMonth('2027-01', -1)).toBe('2026-12')
+  })
+  it('counts meetings per day, each day of a multi-day one', () => {
+    const two = fromBooking(booking('w', '2027-03-04', { slots: [{ start: at('2027-03-04', '09:00'), end: at('2027-03-04', '12:00') }, { start: at('2027-03-05', '09:00'), end: at('2027-03-05', '12:00') }] }), null)
+    const other = fromInvite(invite('x', '2027-03-04', 'yes'))
+    const april = fromBooking(booking('y', '2027-04-01'), null)
+    const m = daysWithItems([two, other, april], '2027-03')
+    expect(Object.fromEntries(m)).toEqual({ '2027-03-04': 2, '2027-03-05': 1 })
   })
 })

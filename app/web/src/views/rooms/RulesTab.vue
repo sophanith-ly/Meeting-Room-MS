@@ -69,7 +69,7 @@ async function save() {
 <style scoped>
 .rules { max-width: 760px; display: flex; flex-direction: column; gap: 4px; }
 .rules > .note { margin-bottom: 6px; }
-.row { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid #EEF1F3; }
+.row { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line-soft); }
 .label { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .k { font-size: 14.5px; font-weight: 600; }
 .hint { font-size: 12.5px; color: var(--muted); line-height: 1.6; }

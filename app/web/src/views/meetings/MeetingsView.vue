@@ -68,7 +68,7 @@ const RS_CLS: Record<string, string> = { yes: 'chip-ok', no: 'chip-bad', del: 'c
 .search { margin-top: 20px; }
 .wrap { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
 .col { flex: 1 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
-.row { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid #EEF1F3; color: var(--ink); text-decoration: none; }
+.row { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line-soft); color: var(--ink); text-decoration: none; }
 .row:hover strong { color: var(--accent); }
 .grow { flex: 1; min-width: 0; }
 .grow strong { display: block; font-size: 15px; }

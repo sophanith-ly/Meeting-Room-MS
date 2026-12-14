@@ -7,9 +7,53 @@
   --accent: #1A1A96;
   --accent-dark: #14147A;
   --accent-soft: #EBEBFA;
+  /* Surfaces and greys, so Dark mode (Settings) can swap them. Printed pages (letters, cards, minutes) keep white. */
+  --surface: #FFFFFF;
+  --surface-2: #FAFBFC;
+  --hover: #F5F7F8;
+  --line-soft: #EEF1F3;
+  --ink-2: #3B434D;
+  --ink-3: #4B5563;
+  --tabs-bg: #E9EDF0;
+  --link: var(--accent);
+  color-scheme: light;
   font-family: 'Kantumruy Pro', system-ui, sans-serif;
   color: var(--ink);
   background: var(--bg);
+}
+/* Dark mode is for the screen only: printing always uses the light colours. */
+@media screen {
+  :root[data-theme='dark'] {
+    --ink: #E6E9EE;
+    --muted: #9AA3AF;
+    --line: #2C333D;
+    --field: #3A424D;
+    --bg: #0F1318;
+    --accent: #6C6CF0;
+    --accent-dark: #8A8AF5;
+    --accent-soft: #23234A;
+    --surface: #181D24;
+    --surface-2: #1C222A;
+    --hover: #222932;
+    --line-soft: #252C35;
+    --ink-2: #C9CFD6;
+    --ink-3: #AEB6C0;
+    --tabs-bg: #232A33;
+    --link: #A9A9FA;
+    color-scheme: dark;
+  }
+  :root[data-theme='dark'] a { color: var(--link); }
+  :root[data-theme='dark'] .chip-ok, :root[data-theme='dark'] .banner-ok { background: #1E3318; color: #A8D69A; }
+  :root[data-theme='dark'] .chip-warn, :root[data-theme='dark'] .banner-warn { background: #3A2614; color: #F0B27A; }
+  :root[data-theme='dark'] .banner-err { background: #3A1A1A; color: #F2A3A3; }
+  :root[data-theme='dark'] .chip-off, :root[data-theme='dark'] .chip-plain { background: var(--line-soft); color: var(--ink-2); }
+  :root[data-theme='dark'] .btn-primary { color: #FFFFFF; }
+  :root[data-theme='dark'] .btn-danger { border-color: #6B2B2B; color: #F2A3A3; }
+  /* Light tints in page styles that carry no text colour of their own. */
+  :root[data-theme='dark'] .pill.dark[aria-pressed='true'] { color: var(--bg); }
+  :root[data-theme='dark'] .lane, :root[data-theme='dark'] .cal td.empty { background: #17231A; border-color: #2A3D2C; }
+  :root[data-theme='dark'] .lane.blocked { background: repeating-linear-gradient(135deg, #2C333D 0 4px, #1C222A 4px 10px); }
+  :root[data-theme='dark'] .guide code, :root[data-theme='dark'] code { background: var(--hover); color: var(--ink); }
 }
 * { box-sizing: border-box; }
 body { margin: 0; }
@@ -18,28 +62,28 @@ a:hover { color: var(--accent-dark); }
 button { font: inherit; cursor: pointer; color: inherit; }
 button:disabled { cursor: not-allowed; }
 .page-title { margin: 0; font-size: 26px; font-weight: 700; line-height: 1.5; }
-.card { background: #FFFFFF; border: 1px solid var(--line); border-radius: 16px; padding: 20px 22px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 20px 22px; }
 .muted { margin: 0; color: var(--muted); }
 
 /* Shared controls, same values as design/canvas/build/shell.py */
 .btn { min-height: 44px; padding: 0 16px; border-radius: 10px; font-size: 14px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; }
 .btn-primary { border: 0; background: var(--accent); color: #FFFFFF; font-size: 15px; padding: 0 18px; }
 .btn-primary:hover:not(:disabled) { background: var(--accent-dark); }
-.btn-ghost { border: 1px solid var(--field); background: #FFFFFF; color: var(--ink); }
-.btn-ghost:hover:not(:disabled) { background: #F5F7F8; }
-.btn-danger { border: 1px solid #E8B4B4; background: #FFFFFF; color: #A61B1B; }
+.btn-ghost { border: 1px solid var(--field); background: var(--surface); color: var(--ink); }
+.btn-ghost:hover:not(:disabled) { background: var(--hover); }
+.btn-danger { border: 1px solid #E8B4B4; background: var(--surface); color: #A61B1B; }
 .btn-danger.solid { border: 0; background: #A61B1B; color: #FFFFFF; }
 .btn:disabled { opacity: 0.5; }
 .chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 600; white-space: nowrap; }
 .chip-ok { background: #EAF3E5; color: #2F5E1D; }
-.chip-off { background: #EEF1F3; color: #4B5563; }
+.chip-off { background: var(--line-soft); color: var(--ink-3); }
 .chip-warn { background: #FBEEE3; color: #8F4510; }
-.chip-plain { background: #F5F7F8; color: #3B434D; }
-.tabs { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; background: #E9EDF0; border-radius: 12px; align-self: flex-start; max-width: 100%; }
-.tabs button { min-height: 44px; min-width: 44px; padding: 0 16px; border: 0; border-radius: 9px; background: transparent; color: #4B5563; font-size: 14px; font-weight: 500; }
-.tabs button[aria-selected='true'], .tabs button[aria-pressed='true'] { background: #FFFFFF; color: var(--ink); font-weight: 600; box-shadow: 0 1px 2px rgba(20, 24, 31, 0.1); }
+.chip-plain { background: var(--hover); color: var(--ink-2); }
+.tabs { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; background: var(--tabs-bg); border-radius: 12px; align-self: flex-start; max-width: 100%; }
+.tabs button { min-height: 44px; min-width: 44px; padding: 0 16px; border: 0; border-radius: 9px; background: transparent; color: var(--ink-3); font-size: 14px; font-weight: 500; }
+.tabs button[aria-selected='true'], .tabs button[aria-pressed='true'] { background: var(--surface); color: var(--ink); font-weight: 600; box-shadow: 0 1px 2px rgba(20, 24, 31, 0.1); }
 .field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; min-width: 0; }
-.input { min-height: 44px; width: 100%; padding: 0 12px; border: 1px solid var(--field); border-radius: 10px; font: inherit; font-size: 14.5px; font-weight: 400; background: #FFFFFF; color: var(--ink); }
+.input { min-height: 44px; width: 100%; padding: 0 12px; border: 1px solid var(--field); border-radius: 10px; font: inherit; font-size: 14.5px; font-weight: 400; background: var(--surface); color: var(--ink); }
 textarea.input { padding: 10px 12px; line-height: 1.7; }
 .input:focus { outline: 0; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 .input[aria-invalid='true'] { border-color: #C93A3A; }
