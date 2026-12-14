@@ -13,6 +13,7 @@ import { EQUIPMENT } from '../../lib/rooms'
 import { behalfScope } from '../../lib/roles'
 import { actingNow, profile } from '../../lib/session'
 import DayTimeline from './DayTimeline.vue'
+import PhoneDay from './PhoneDay.vue'
 import { useBookingData } from './useBookingData'
 import WeekMonth from './WeekMonth.vue'
 
@@ -69,8 +70,8 @@ const slots = computed(() => slotsOf(form.value))
 const me = computed(() => profile.value?.uid ?? '')
 const bufferMs = computed(() => Number(settings.value.bufferMin) * 60000)
 
-// The form stays closed until someone asks for it: «+ បង្កើតកិច្ចប្រជុំ», a free slot on the timeline, ?new=1 (the
-// bottom bar's Book button, «book this time» on the leaders' page) or ?edit=id.
+// The form stays closed until someone asks for it: «+ បង្កើតកិច្ចប្រជុំ», a free slot on the timeline, «Book» on a
+// room card (phone), ?new=1 («book this time» on the leaders' page) or ?edit=id.
 const formOpen = ref(false)
 function openForm() {
   formOpen.value = true
@@ -91,8 +92,8 @@ watch(() => route.query.new, (v) => {
   router.replace({ query: { ...route.query, new: undefined } })
 }, { immediate: true })
 
-function onPick(roomId: string, hm: string) {
-  const len = Math.max(30, (at(form.value.date, form.value.end) - at(form.value.date, form.value.start)) / 60000 || 60)
+function onPick(roomId: string, hm: string, want?: number) {
+  const len = want ?? Math.max(30, (at(form.value.date, form.value.end) - at(form.value.date, form.value.start)) / 60000 || 60)
   const end = hmOf(at(cur.value, hm) + len * 60000)
   form.value = { ...form.value, roomId, date: cur.value, start: hm, end: end > hm ? end : '18:00', format: needsRoom(form.value.format) ? form.value.format : 'room' }
   take.value = null
@@ -104,7 +105,20 @@ function onPick(roomId: string, hm: string) {
 const formEl = ref<HTMLElement | null>(null)
 const doneEl = ref<HTMLElement | null>(null)
 const doneId = ref('')
-const phone = () => window.matchMedia('(max-width: 760px)').matches
+const PHONE = window.matchMedia('(max-width: 760px)')
+const phone = () => PHONE.matches
+// On a phone the day view is PhoneDay (day strip, time and length, room cards) instead of the wide timeline.
+const isPhone = ref(PHONE.matches)
+const onWidth = (e: MediaQueryListEvent) => (isPhone.value = e.matches)
+PHONE.addEventListener('change', onWidth)
+onUnmounted(() => PHONE.removeEventListener('change', onWidth))
+const phStart = ref(form.value.start)
+const phLen = ref(60)
+function onBook(roomId: string, hm: string, len: number) {
+  phStart.value = hm
+  phLen.value = len
+  onPick(roomId, hm, len)
+}
 
 // Who the booking is for: myself (with any acting rank now) or the leader I book for.
 const staff = ref<{ id: string; name: string; rank: string; active?: boolean }[]>([])
@@ -325,9 +339,14 @@ const cta = computed(() => (busy.value ? t('bk.saving') : editId.value ? t('bk.s
   </header>
 
   <section class="card">
-    <h2 class="h2 cap">{{ t('bk.timeline') }}</h2>
+    <h2 class="h2 cap">{{ view === 'day' && isPhone ? t('bk.ph.title') : t('bk.timeline') }}</h2>
+    <PhoneDay
+      v-if="view === 'day' && isPhone"
+      v-model:day="cur" v-model:start="phStart" v-model:len="phLen" :rooms="activeRooms" :bookings="bookings" :holidays="holidays" :block-on="blockOn"
+      :buffer-min="Number(settings.bufferMin)" :edit-id="editId" :picked="formOpen || editId ? form.roomId : null" @book="onBook"
+    />
     <DayTimeline
-      v-if="view === 'day'"
+      v-else-if="view === 'day'"
       :day="cur" :rooms="activeRooms" :bookings="bookings" :holiday="holidays[cur] ?? null" :block-on="blockOn" :buffer-min="Number(settings.bufferMin)"
       :selection="{ roomId: form.date === cur ? form.roomId : null, slot: slots[0] ?? null }" :me="me" :edit-id="editId" @pick="onPick"
     />

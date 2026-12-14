@@ -2,6 +2,12 @@
 export const bkKm = {
   sub: 'ជ្រើសម៉ោងទំនេរលើតារាងពេលវេលា រួចបំពេញព័ត៌មានកិច្ចប្រជុំ',
   prev: 'មុន', next: 'បន្ទាប់', todayBtn: 'ថ្ងៃនេះ', views: { day: 'ថ្ងៃ', week: 'សប្តាហ៍', month: 'ខែ' },
+  ph: {
+    title: 'កក់បន្ទប់', day: '១. ជ្រើសថ្ងៃ', time: '២. ម៉ោង និងរយៈពេល', start: 'ចាប់ផ្តើម', len: 'រយៈពេល', rooms: '៣. ជ្រើសបន្ទប់', today: 'ថ្ងៃនេះ',
+    nFree: 'ទំនេរ {n} ក្នុង {total} បន្ទប់ · {time}', free: 'ទំនេរ {time}', busy: 'ជាប់ម៉ោងនេះ ·', freeFrom: 'ទំនេរវិញពី {hm}', noneLeft: 'គ្មានពេលទំនេរទៀតនៅថ្ងៃនេះ',
+    book: 'កក់', bookAt: 'កក់ {hm}', taken: 'ជាប់៖', past: 'ម៉ោងនេះកន្លងផុតហើយ សូមជ្រើសម៉ោងក្រោយ ឬថ្ងៃផ្សេង។',
+    min: '{n} នាទី', hr: '{n} ម៉ោង', hrHalf: '{n} ម៉ោងកន្លះ',
+  },
   timeline: 'តារាងពេលវេលាបន្ទប់', pickHint: 'ចុចលើកន្លែងទំនេរ ដើម្បីជ្រើសបន្ទប់ និងម៉ោង។',
   legend: { free: 'ទំនេរ', approved: 'បានអនុម័ត', pending: 'រង់ចាំអនុម័ត', blocked: 'ចន្លោះ {n} នាទី / បិទ', mine: 'ការជ្រើសរបស់អ្នក' },
   holiday: 'ថ្ងៃឈប់សម្រាក៖ {name} · នៅតែកក់បាន', blockedRoom: 'Admin បិទ · {reason}', secretMeeting: 'ប្រជុំសម្ងាត់', noRooms: 'មិនទាន់មានបន្ទប់ទេ។',
@@ -116,6 +122,12 @@ export const bkKm = {
 export const bkEn: typeof bkKm = {
   sub: 'Pick a free slot on the timeline, then fill in the meeting',
   prev: 'Previous', next: 'Next', todayBtn: 'Today', views: { day: 'Day', week: 'Week', month: 'Month' },
+  ph: {
+    title: 'Book a room', day: '1. Pick a day', time: '2. Time and length', start: 'Start', len: 'Length', rooms: '3. Pick a room', today: 'Today',
+    nFree: '{n} of {total} rooms free · {time}', free: 'Free {time}', busy: 'Taken at this time ·', freeFrom: 'free again from {hm}', noneLeft: 'no more free time today',
+    book: 'Book', bookAt: 'Book {hm}', taken: 'Taken:', past: 'This time has passed. Pick a later time or another day.',
+    min: '{n} min', hr: '{n} h', hrHalf: '{n}.5 h',
+  },
   timeline: 'Rooms timeline', pickHint: 'Click a free space to choose the room and time.',
   legend: { free: 'Free', approved: 'Approved', pending: 'Pending', blocked: 'Buffer {n} min / blocked', mine: 'Your selection' },
   holiday: 'Holiday: {name} · booking is still open', blockedRoom: 'Blocked by Admin · {reason}', secretMeeting: 'Confidential meeting', noRooms: 'No rooms yet.',
