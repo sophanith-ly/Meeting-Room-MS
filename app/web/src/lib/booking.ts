@@ -84,10 +84,19 @@ export function dayLabel(date: string, lang: string, withYear = true): string {
 }
 export const timeRange = (s: Slot) => `${hmOf(s.start)}–${hmOf(s.end)}`
 
-export function emptyForm(date = today()): Form {
+/** The form's first hour: 09:00, or for today once 09:00 has passed, the next half hour (until 17:00). Phnom Penh time. */
+export function firstHour(date: string, now = Date.now()): { start: string; end: string } {
+  const [h, m] = hmOf(now).split(':').map(Number)
+  const next = Math.ceil((h * 60 + m + 1) / 30) * 30
+  if (date !== dayOf(now) || next <= 9 * 60 || next > 17 * 60) return { start: '09:00', end: '10:00' }
+  const hm = (x: number) => `${String(Math.floor(x / 60)).padStart(2, '0')}:${String(x % 60).padStart(2, '0')}`
+  return { start: hm(next), end: hm(next + 60) }
+}
+
+export function emptyForm(date = today(), now = Date.now()): Form {
   return {
     title: '', purpose: '', type: 'regular', secret: false, format: 'room', roomId: null, date, endDate: date, multi: false,
-    start: '09:00', end: '10:00', headcount: 10, onBehalfOf: null, platform: 'Zoom', link: '', address: '',
+    ...firstHour(date, now), headcount: 10, onBehalfOf: null, platform: 'Zoom', link: '', address: '',
     layout: 'u', services: [], portable: {}, securityNotice: true, prepNotes: '',
   }
 }
