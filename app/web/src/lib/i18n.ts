@@ -18,6 +18,7 @@ const km = {
   language: 'ភាសា',
   bigText: 'ពង្រីកអក្សរ',
   offline: 'គ្មានអ៊ីនធឺណិត — បង្ហាញព័ត៌មានដែលបានរក្សាទុកចុងក្រោយ។ ការកក់ ការឆ្លើយ និងការកែប្រែផ្សេងៗ ត្រូវការអ៊ីនធឺណិត។',
+  guide: { open: 'សៀវភៅណែនាំអ្នកប្រើ', kmOnly: 'សៀវភៅណែនាំមានជាភាសាខ្មែរ។' },
   fb: {
     btn: 'រាយការណ៍បញ្ហា / ផ្តល់យោបល់', h: 'រាយការណ៍បញ្ហា ឬផ្តល់យោបល់', note: 'សារនេះផ្ញើទៅក្រុម IT ជាមួយឈ្មោះរបស់អ្នក និងទំព័រដែលអ្នកកំពុងមើល។',
     kinds: { problem: 'មានបញ្ហា', idea: 'យោបល់' }, label: 'សរសេរនៅទីនេះ', ph: 'ឧ. ប៊ូតុង «រក្សាទុក» មិនដំណើរការលើទូរស័ព្ទ',
@@ -92,6 +93,7 @@ const en: typeof km = {
   language: 'Language',
   bigText: 'Larger text',
   offline: 'No internet — showing what was last saved. Booking, replying and other changes need the internet.',
+  guide: { open: 'User guide', kmOnly: 'The user guide is in Khmer.' },
   fb: {
     btn: 'Report a problem / Feedback', h: 'Report a problem or give feedback', note: 'This goes to the IT team with your name and the page you are on.',
     kinds: { problem: 'Problem', idea: 'Idea' }, label: 'Write here', ph: 'e.g. The Save button does not work on my phone',

@@ -68,6 +68,7 @@ const unreadText = computed(() => (unread.value.length > 9 ? '9+' : String(unrea
         <span v-if="n.later" class="badge">{{ t('later') }}</span>
       </RouterLink>
       <div class="side-foot">
+        <RouterLink to="/guide" class="guide-link"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2zM22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z" /></svg>{{ t('guide.open') }}</RouterLink>
         <FeedbackButton />
         <PrefsBar class="foot-row" />
         <div v-if="profile" class="me">
@@ -115,6 +116,9 @@ const unreadText = computed(() => (unread.value.length > 9 ? '9+' : String(unrea
 .nav-label { flex: 1; }
 .badge { padding: 1px 7px; border-radius: 6px; background: #EEF1F3; color: #4B5563; font-size: 11.5px; font-weight: 600; }
 .side-foot { margin-top: auto; padding-top: 14px; border-top: 1px solid #EEF1F3; display: flex; flex-direction: column; gap: 10px; }
+.guide-link { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: #FFFFFF; color: var(--ink); font-size: 13.5px; font-weight: 600; text-decoration: none; }
+.guide-link:hover { background: #F5F7F8; color: var(--ink); }
+.guide-link.router-link-exact-active { background: var(--accent-soft); color: #14147A; }
 .foot-row { display: flex; gap: 8px; align-items: center; }
 .me { display: flex; align-items: center; gap: 10px; }
 .avatar { width: 36px; height: 36px; border-radius: 50%; background: #E3F2FA; color: #005A8C; font-size: 14px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex: none; }
