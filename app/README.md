@@ -28,13 +28,46 @@ cd tests && npm run e2e                       # Telegram sign-in, end to end on 
 Locally `functions/.secret.local` holds `TELEGRAM_BOT_TOKEN=dev`, so messages are written to the emulator log instead of sent.
 Copy it from `.secret.local.example`.
 
-For the real project (once NIS creates it), set the secrets and register the webhook:
+For the real project, set the secrets and register the webhook:
 
 ```bash
 firebase functions:secrets:set TELEGRAM_BOT_TOKEN
 firebase functions:secrets:set TELEGRAM_WEBHOOK_SECRET
 curl "https://api.telegram.org/bot<TOKEN>/setWebhook?url=<telegramWebhook URL>&secret_token=<WEBHOOK_SECRET>"
 ```
+
+## Production: nis-meeting
+
+The live system is the Firebase project `nis-meeting` (alias `prod` in `.firebaserc`), on the Blaze plan,
+with Firestore and Storage in `asia-southeast1`. Site: https://nis-meeting.web.app, bot: @Nis_meeting_bot.
+
+- `web/.env.production` holds the web config. It is public by design (it ships in every page); the rules protect the data.
+- `functions/.env.nis-meeting` holds `APP_URL`, used in the links the bot sends.
+- Secrets live in Secret Manager. The code trims them, so a trailing newline from a paste or a pipe does no harm.
+
+Deploy from `app/`:
+
+```bash
+(cd web && npm run build)
+firebase deploy --project prod --only firestore,storage,hosting
+firebase deploy --project prod --only functions
+```
+
+`npm run build` in `web/` uses `.env.production`, so `web/dist` then points at the live project; build with
+`--mode development` before using the local preview with the emulators again.
+
+**CPU quota.** A new project gets 20 vCPU of Cloud Run per region. Every function is a Cloud Run service, so
+`index.ts` gives them a fractional CPU (`gcf_gen1`) and at most 5 instances. If a deploy still fails with
+"Quota exceeded for total allowable CPU", deploy fewer functions at a time
+(`--only functions:a,functions:b,...`) and wait a few minutes between runs. A trigger function whose first
+deploy failed may then refuse to update ("Changing from an HTTPS function to a background triggered function"):
+delete it with `firebase functions:delete <name> --region asia-southeast1` and deploy it again.
+
+Done once, by hand, for this project: the functions service account
+(`<project-number>-compute@developer.gserviceaccount.com`) has the role Service Account Token Creator (needed for
+custom tokens at sign-in), the bucket has the CORS below, and the first Admin was added as a `users` document
+(`phone` in E.164, `admin: true`, `active: true`, `rank`, `perms`). That Admin then links Telegram from the bot
+(/start, share phone number) and adds everyone else in the app.
 
 ## Storage CORS (attendee card downloads)
 

@@ -3,7 +3,9 @@ import { setGlobalOptions } from 'firebase-functions/v2'
 import { onRequest } from 'firebase-functions/v2/https'
 
 initializeApp()
-setGlobalOptions({ region: 'asia-southeast1' })
+// New projects get a small Cloud Run CPU quota per region; 1 vCPU per function (the v2 default) runs out of it
+// with ~46 functions. A fractional CPU and a cap on instances are plenty for NIS traffic.
+setGlobalOptions({ region: 'asia-southeast1', cpu: 'gcf_gen1', maxInstances: 5 })
 
 export { requestCode, verifyCode } from './auth'
 export { telegramWebhook } from './bot'

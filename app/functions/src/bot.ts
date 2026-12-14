@@ -20,7 +20,8 @@ interface TgMessage {
 
 function secret(): string {
   try {
-    return WEBHOOK_SECRET.value()
+    // trim: a secret saved from a pipe (openssl rand | secrets:set) ends with a newline.
+    return WEBHOOK_SECRET.value().trim()
   } catch {
     return ''
   }
