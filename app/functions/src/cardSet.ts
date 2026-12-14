@@ -1,6 +1,7 @@
 // Attendee card lists (issue #35). cardSets/{id}: a list of people to print attendee cards for, made from a meeting
 // (id = the meeting's booking id, so its QR codes are the meeting's attendance codes) or on its own before any
 // meeting exists (id "cs_…"). Written only through saveCardSet; read by its editors and Admins. Pure, so unit-tested.
+import { genderOf, guessGender } from './gender'
 
 export const CATEGORIES = ['chair', 'vip', 'speaker', 'organizer', 'team', 'participant', 'press'] as const
 /** The built-in categories, with their Khmer names and band colours (the same as web/src/lib/cards.ts). */
@@ -27,7 +28,7 @@ export function cleanShow(v: unknown): Show {
 const CODE = /^[A-Za-z0-9_-]{8,40}$/
 const KEY = /^[ugm]:[A-Za-z0-9_-]{1,64}$/
 
-export interface SetPerson { key: string; name: string; position: string; category: string; code: string }
+export interface SetPerson { key: string; name: string; position: string; category: string; code: string; gender?: 'm' | 'f' }
 export interface CardSetIn { title: string; place: string; date: string; endDate: string; time: string; categories: Cat[]; show: Show; ink: string; people: SetPerson[] }
 /** The card's text colour ("#RRGGBB"), or "" for the standard black and greys. */
 export const cleanInk = (v: unknown) => (typeof v === 'string' && HEX.test(v) ? v.toUpperCase() : '')
@@ -61,7 +62,9 @@ export function cleanCardSet(d: unknown): CardSetIn {
   const people = (Array.isArray(o.people) ? o.people : []).slice(0, MAX_PEOPLE + 1).map((x) => {
     const p = (x ?? {}) as Record<string, unknown>
     const category = typeof p.category === 'string' && keys.has(p.category) ? p.category : fallback
-    return { key: str(p.key, 70), name: str(p.name, 120), position: str(p.position, 120), category, code: str(p.code, 40) }
+    const name = str(p.name, 120)
+    const gender = genderOf(p.gender) || guessGender(name)
+    return { key: str(p.key, 70), name, position: str(p.position, 120), category, code: str(p.code, 40), ...(gender ? { gender } : {}) }
   })
   const date = str(o.date, 10)
   const endDate = str(o.endDate, 10)
@@ -133,7 +136,10 @@ export function cardSetRoster(s: CardSetIn & { people: SetPerson[] }, editors: s
   return {
     bookingId: id, kind: 'cardSet', status: 'approved', secret: false, noLate: !hm[0],
     slots, title: s.title, roomName: s.place || null, scanners: editors, people: [],
-    guests: s.people.map((p) => ({ id: setGuestId(p.key), name: p.name, org: p.position, code: p.code, category: p.category, band: bandOf(cat.get(p.category)) })),
+    guests: s.people.map((p) => {
+      const gender = genderOf(p.gender) || guessGender(p.name)
+      return { id: setGuestId(p.key), name: p.name, org: p.position, ...(gender ? { gender } : {}), code: p.code, category: p.category, band: bandOf(cat.get(p.category)) }
+    }),
   }
 }
 

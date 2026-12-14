@@ -12,6 +12,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { call, dayLabel, dayOf, hmOf, timeRange, type Booking, type CallError } from '../../lib/booking'
 import { db } from '../../lib/firebase'
 import { num } from '../../lib/holidays'
+import { followTitle } from '../../lib/gender'
 import { initials } from '../../lib/initials'
 import { qrText, slotOn, type Attendance, type Roster } from '../../lib/attendance'
 import { agendaPlan, localInput, ROLES, type AgendaItem, type Details, type Guest, type Invite, type Role } from '../../lib/meeting'
@@ -39,7 +40,7 @@ const missing = ref(false)
 const details = ref<Details | null>(null)
 const mine = ref<Invite | null>(null)
 const invites = ref<Invite[]>([])
-const staff = ref<{ id: string; name: string; rank: string; dept?: string; active?: boolean }[]>([])
+const staff = ref<{ id: string; name: string; rank: string; dept?: string; active?: boolean; gender?: string }[]>([])
 let stops: (() => void)[] = []
 let stopInv: (() => void) | null = null
 const quiet = () => undefined
@@ -61,6 +62,12 @@ watch([id, me], ([bid, uid]) => {
     onSnapshot(collection(db, 'users'), (s) => (staff.value = s.docs.map((d) => ({ id: d.id, ...(d.data() as { name: string; rank: string; dept?: string; active?: boolean }) })).filter((u) => u.active !== false).sort((a, b) => a.name.localeCompare(b.name)))),
   )
 }, { immediate: true })
+
+// A guest's gender follows the title typed in front of the name (លោក, លោកស្រី …) until the organiser picks one.
+function guestName(g: Guest, v: string) {
+  g.gender = followTitle(g.name, v, g.gender)
+  g.name = v
+}
 
 const isOrg = computed(() => {
   const b = booking.value
@@ -145,7 +152,7 @@ function fromServer(): Draft {
   return {
     // Cancelled invitations (someone who left NIS) are not offered again.
     invitees: invites.value.filter((i) => !i.delegateOf && !i.cancelled).map((i) => ({ uid: i.uid, role: i.role })),
-    guests: (details.value?.guests ?? []).map((g) => ({ ...g })),
+    guests: (details.value?.guests ?? []).map((g) => ({ ...g, gender: g.gender ?? '' })),
     agenda: (details.value?.agenda ?? []).map((a) => ({ ...a, presenter: a.presenter ?? '' })),
     dress: details.value?.dress ?? '',
     prepare: details.value?.prepare ?? '',
@@ -306,17 +313,19 @@ const lateMin = (a: Attendance) => (attSlot.value ? Math.max(0, Math.round((a.at
 const attRows = computed(() => {
   const byUid = new Map(records.value.map((a) => [a.uid, a]))
   const r = roster.value
-  const rows: { key: string; name: string; sub: string; rec: Attendance | null; guest: boolean }[] = []
-  for (const p of r?.people ?? []) rows.push({ key: p.uid, name: p.name, sub: `${rankName(p.rank)} · ${t('mt.roles.' + p.role)}`, rec: byUid.get(p.uid) ?? null, guest: false })
-  for (const g of r?.guests ?? []) rows.push({ key: g.id, name: g.name, sub: [g.org, t('mt.guest')].filter(Boolean).join(' · '), rec: byUid.get(g.id) ?? null, guest: true })
+  // Gender: the user record as it is now, else what the list kept (guests: chosen, or from the title in the name).
+  const genderOf = (uid: string, kept?: string) => staff.value.find((s) => s.id === uid)?.gender || kept || ''
+  const rows: { key: string; name: string; sub: string; rec: Attendance | null; guest: boolean; gender: string }[] = []
+  for (const p of r?.people ?? []) rows.push({ key: p.uid, name: p.name, sub: `${rankName(p.rank)} · ${t('mt.roles.' + p.role)}`, rec: byUid.get(p.uid) ?? null, guest: false, gender: genderOf(p.uid, p.gender) })
+  for (const g of r?.guests ?? []) rows.push({ key: g.id, name: g.name, sub: [g.org, t('mt.guest')].filter(Boolean).join(' · '), rec: byUid.get(g.id) ?? null, guest: true, gender: g.gender ?? '' })
   const known = new Set(rows.map((x) => x.key))
-  for (const a of records.value) if (!known.has(a.uid)) rows.push({ key: a.uid, name: a.name, sub: `${rankName(a.rank)} · ${t('mt.att.walkin')}`, rec: a, guest: false })
+  for (const a of records.value) if (!known.has(a.uid)) rows.push({ key: a.uid, name: a.name, sub: `${rankName(a.rank)} · ${t('mt.att.walkin')}`, rec: a, guest: false, gender: genderOf(a.uid) })
   // People who came first, in arrival order; then everyone not yet in.
   return rows.sort((a, b) => (a.rec ? a.rec.at : Infinity) - (b.rec ? b.rec.at : Infinity) || a.name.localeCompare(b.name))
 })
 const attCounts = computed(() => {
   const inn = attRows.value.filter((x) => x.rec)
-  return { present: inn.length, late: inn.filter((x) => x.rec!.late).length, absent: attRows.value.length - inn.length }
+  return { present: inn.length, late: inn.filter((x) => x.rec!.late).length, absent: attRows.value.length - inn.length, women: inn.filter((x) => x.gender === 'f').length }
 })
 async function undoMark(a: Attendance) {
   msg.value = null
@@ -529,11 +538,12 @@ async function attReport() {
           </div>
           <h3 class="h3">{{ t('mt.guests') }}</h3>
           <div v-for="(g, gi) in draft.guests" :key="gi" class="guest-row">
-            <input v-model="g.name" class="input" type="text" maxlength="120" :placeholder="t('mt.guestName')" :aria-label="t('mt.guestName')" />
+            <input :value="g.name" class="input" type="text" maxlength="120" :placeholder="t('mt.guestName')" :aria-label="t('mt.guestName')" @input="guestName(g, ($event.target as HTMLInputElement).value)" />
             <input v-model="g.org" class="input" type="text" maxlength="120" :placeholder="t('mt.guestOrg')" :aria-label="t('mt.guestOrg')" />
+            <select v-model="g.gender" class="input gsel" :aria-label="t('gender.label')"><option value="">{{ t('gender.label') }}</option><option value="m">{{ t('gender.m') }}</option><option value="f">{{ t('gender.f') }}</option></select>
             <button type="button" class="btn btn-ghost sq" :aria-label="t('mt.remove', { name: g.name })" @click="draft.guests.splice(gi, 1)">×</button>
           </div>
-          <button type="button" class="btn btn-ghost self" @click="draft.guests.push({ name: '', org: '' })">{{ t('mt.addGuest') }}</button>
+          <button type="button" class="btn btn-ghost self" @click="draft.guests.push({ name: '', org: '', gender: '' })">{{ t('mt.addGuest') }}</button>
           <p class="note">{{ t('mt.guestNote') }}</p>
           <div class="g3">
             <label class="field">{{ t('mt.dress') }}<input v-model="draft.dress" class="input" type="text" maxlength="120" /></label>
@@ -618,6 +628,7 @@ async function attReport() {
         <div class="count chip-warn"><span class="cn">{{ n(attCounts.late) }}</span><span>{{ t('mt.att.late') }}</span></div>
         <div class="count chip-off"><span class="cn">{{ n(attCounts.absent) }}</span><span>{{ t('mt.att.absent') }}</span></div>
       </div>
+      <p v-if="attCounts.present" class="note pad">{{ t('mt.att.women', { n: n(attCounts.present), f: n(attCounts.women) }) }}</p>
       <p v-if="!records.length" class="note pad">{{ t('mt.att.none') }}</p>
       <div v-for="x in attRows" :key="x.key" class="person" :class="{ off: !x.rec }">
         <span class="av" :class="{ guest: x.guest }" aria-hidden="true">{{ initials(x.name) }}</span>
@@ -725,8 +736,8 @@ async function attReport() {
 .match:first-child { border-top: 0; }
 .match:hover, .match:focus-visible { background: #F7F7FD; }
 .h3 { margin: 8px 0 0; font-size: 15px; font-weight: 700; }
-.guest-row { display: flex; flex-wrap: wrap; gap: 8px; }
-.guest-row .input { flex: 1 1 180px; }
+/* A guest: name, organisation, gender, remove. On a phone the name gets its own line. */
+.guest-row { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr) 104px auto; gap: 8px; align-items: center; }
 .self { align-self: flex-start; }
 .g3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
 .acts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
@@ -750,6 +761,8 @@ async function attReport() {
 .qr-card .nm, .qr-card .sub { margin: 0; }
 .qr { width: min(260px, 70vw); height: auto; image-rendering: pixelated; border: 1px solid var(--line); border-radius: 12px; padding: 8px; background: var(--surface); }
 @media (max-width: 760px) {
+  .guest-row { grid-template-columns: minmax(0, 1fr) 104px auto; }
+  .guest-row > .input:first-child { grid-column: 1 / -1; }
   .counts { gap: 6px; }
   .cn { font-size: 18px; }
   .ag-head { display: none; }

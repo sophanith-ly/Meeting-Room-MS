@@ -10,6 +10,7 @@ import {
 import { db } from '../../lib/firebase'
 import { num } from '../../lib/holidays'
 import { EQUIPMENT } from '../../lib/rooms'
+import { behalfScope } from '../../lib/roles'
 import { actingNow, profile } from '../../lib/session'
 import DayTimeline from './DayTimeline.vue'
 import { useBookingData } from './useBookingData'
@@ -83,11 +84,14 @@ const phone = () => window.matchMedia('(max-width: 760px)').matches
 
 // Who the booking is for: myself (with any acting rank now) or the leader I book for.
 const staff = ref<{ id: string; name: string; rank: string; active?: boolean }[]>([])
-const canBehalf = computed(() => !!profile.value?.perms.can_book_on_behalf || !!profile.value?.admin)
+// Admin and can_book_on_behalf: anyone (my own leaders first). An assistant: only the leaders they assist.
+const scope = computed(() => behalfScope(profile.value))
+const canBehalf = computed(() => scope.value !== 'none')
+const mine = computed(() => profile.value?.assists ?? [])
 let stopStaff: (() => void) | null = null
-watch(canBehalf, (ok) => {
+watch([canBehalf, scope, mine], ([ok]) => {
   stopStaff?.()
-  stopStaff = ok ? onSnapshot(collection(db, 'users'), (s) => (staff.value = s.docs.map((d) => ({ id: d.id, ...(d.data() as { name: string; rank: string; active?: boolean }) })).filter((u) => u.active !== false && u.id !== me.value).sort((a, b) => RANK_ORDER.indexOf(a.rank) - RANK_ORDER.indexOf(b.rank)))) : null
+  stopStaff = ok ? onSnapshot(collection(db, 'users'), (s) => (staff.value = s.docs.map((d) => ({ id: d.id, ...(d.data() as { name: string; rank: string; active?: boolean }) })).filter((u) => u.active !== false && u.id !== me.value && (scope.value === 'all' || mine.value.includes(u.id))).sort((a, b) => Number(mine.value.includes(b.id)) - Number(mine.value.includes(a.id)) || RANK_ORDER.indexOf(a.rank) - RANK_ORDER.indexOf(b.rank)))) : null
 }, { immediate: true })
 onUnmounted(() => stopStaff?.())
 const myRank = computed(() => {

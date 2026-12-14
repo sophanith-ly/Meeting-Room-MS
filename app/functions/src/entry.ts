@@ -84,9 +84,9 @@ export function slotsOf(e: Pick<EntryInput, 'date' | 'endDate' | 'start' | 'end'
   return out
 }
 
-/** Who may create or change an entry for `owner`: the owner, or someone allowed to act for others. */
-export function mayWriteFor(me: { uid: string; admin: boolean; perms: Record<string, boolean> }, owner: string): boolean {
-  return me.uid === owner || me.admin || me.perms.can_book_on_behalf === true
+/** Who may create or change an entry for `owner`: the owner, someone allowed to act for others, or the owner's assistant. */
+export function mayWriteFor(me: { uid: string; admin: boolean; perms: Record<string, boolean> }, owner: string, assists: string[] = []): boolean {
+  return me.uid === owner || me.admin || me.perms.can_book_on_behalf === true || assists.includes(owner)
 }
 
 /** Who may edit, delete or restore an existing entry: its owner, whoever logged it, or an Admin. */
@@ -95,11 +95,11 @@ export const mayChange = (me: { uid: string; admin: boolean }, e: { owner: strin
 
 /**
  * People who always read the details, whatever the privacy level: the owner and whoever logged it,
- * plus, for a department-only entry, the Deputy DGs over the chosen departments (departments.ddgStaffId).
+ * plus, for a department-only entry, the Deputy Directors over the chosen departments (structure.ts deptDdgs).
  * Everyone else is judged by firestore.rules from privacy, depts and their own claims.
  */
-export function detailReaders(owner: string, createdBy: string, privacy: Privacy, depts: string[], ddgOf: Record<string, string | null | undefined>): string[] {
-  const extra = privacy === 'dept' ? depts.map((d) => ddgOf[d]).filter((u): u is string => !!u) : []
+export function detailReaders(owner: string, createdBy: string, privacy: Privacy, depts: string[], ddgOf: Record<string, string[] | undefined>): string[] {
+  const extra = privacy === 'dept' ? depts.flatMap((d) => ddgOf[d] ?? []).filter((u) => !!u) : []
   return [...new Set([owner, createdBy, ...extra])]
 }
 

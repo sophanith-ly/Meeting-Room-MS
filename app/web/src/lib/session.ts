@@ -15,6 +15,8 @@ export interface Profile {
   admin: boolean
   perms: Record<string, boolean>
   acting: Acting[]
+  /** For an assistant: the leaders they book and log for (users doc, set on the Users page). */
+  assists: string[]
 }
 
 export const user = ref<User | null>(null)
@@ -27,6 +29,7 @@ export const actingNow = (p: Profile | null, rank: string) => !!p?.acting.some((
 
 let stops: (() => void)[] = []
 let name = ''
+let assists: string[] = []
 
 /** Token claims, or sign out when the session can no longer be refreshed (revoked or refused token). */
 export async function claimsOf(u: User, force = false) {
@@ -48,6 +51,7 @@ async function readClaims(u: User, force: boolean) {
     admin: c.admin === true,
     perms: (c.perms as Record<string, boolean>) ?? {},
     acting: (c.acting as Acting[]) ?? [],
+    assists: c.rank === 'assistant' ? assists : [],
   }
 }
 
@@ -58,13 +62,16 @@ onAuthStateChanged(auth, async (u) => {
   profile.value = null
   account.value = null
   name = ''
+  assists = []
   if (!u) return
   await readClaims(u, false)
   stops = [
     onSnapshot(doc(db, 'users', u.uid), (s) => {
       name = String(s.get('name') ?? '')
       account.value = { phone: String(s.get('phone') ?? ''), telegram: !!s.get('telegramChatId'), telegramMute: s.get('telegramMute') === true }
-      if (profile.value) profile.value = { ...profile.value, name }
+      const a = s.get('assists')
+      assists = s.get('rank') === 'assistant' && Array.isArray(a) ? a.filter((x): x is string => typeof x === 'string') : []
+      if (profile.value) profile.value = { ...profile.value, name, assists: profile.value.rank === 'assistant' ? assists : [] }
     }, () => undefined),
     // The claimsSync function touches this doc when an Admin changes my role, permissions or acting.
     onSnapshot(doc(db, 'claimsSync', u.uid), (s) => {

@@ -34,14 +34,14 @@ const km = {
     cards: 'កាតចូលរួម', scan: 'ស្កេនវត្តមាន', leaders: 'ប្រតិទិនថ្នាក់ដឹកនាំ', docs: 'ឯកសារផ្លូវការ', rooms: 'បន្ទប់ & ការកំណត់', users: 'អ្នកប្រើប្រាស់', services: 'សំណើសេវា', reports: 'របាយការណ៍',
   },
   rank: {
-    chair: 'ប្រធានក្រុមប្រឹក្សាភិបាល', dg: 'អគ្គនាយក', ddg: 'អគ្គនាយករង', head: 'ប្រធាននាយកដ្ឋាន', dhead: 'អនុប្រធាននាយកដ្ឋាន',
+    chair: 'ប្រធានក្រុមប្រឹក្សាភិបាល', dg: 'នាយកវិទ្យាស្ថាន', ddg: 'នាយករងវិទ្យាស្ថាន', head: 'ប្រធាននាយកដ្ឋាន', dhead: 'អនុប្រធាននាយកដ្ឋាន',
     ohead: 'ប្រធានការិយាល័យ', odhead: 'អនុប្រធានការិយាល័យ', staff: 'មន្ត្រី', assistant: 'ជំនួយការ',
   },
+  gender: { m: 'ប្រុស', f: 'ស្រី', none: '—', label: 'ភេទ' },
   tab: { home: 'ទំព័រដើម', schedule: 'កាលវិភាគ', book: 'កក់', meetings: 'កិច្ចប្រជុំ', approve: 'អនុម័ត', notices: 'ជូនដំណឹង' },
   home: {
     meetings: 'កិច្ចប្រជុំរបស់ខ្ញុំ', meetingsNone: 'អ្នកមិនទាន់មានកិច្ចប្រជុំខាងមុខទេ។', all: 'មើលទាំងអស់',
-    calendar: 'ប្រតិទិនកិច្ចប្រជុំ', prev: 'ខែមុន', next: 'ខែបន្ទាប់', today: 'ថ្ងៃនេះ', wd: 'ច,អ,ពុ,ព្រ,សុ,ស,អា',
-    dayNone: 'គ្មានកិច្ចប្រជុំនៅថ្ងៃនេះទេ។', nMeetings: '{n} កិច្ចប្រជុំ', noticesAll: 'មើលការជូនដំណឹងទាំងអស់',
+    today: 'ថ្ងៃនេះ', noticesAll: 'មើលការជូនដំណឹងទាំងអស់',
   },
   settings: {
     h: 'ការកំណត់', show: 'ការបង្ហាញ', dark: 'ពណ៌ផ្ទៃ', light: 'ភ្លឺ', darkOn: 'ងងឹត',
@@ -123,14 +123,14 @@ const en: typeof km = {
     cards: 'Attendee cards', scan: 'Scan attendance', leaders: "Leaders' calendar", docs: 'Official documents', rooms: 'Rooms & settings', users: 'Users', services: 'Service requests', reports: 'Reports',
   },
   rank: {
-    chair: 'Chair of the Board', dg: 'Director General', ddg: 'Deputy Director General', head: 'Head of Department', dhead: 'Deputy Head of Department',
+    chair: 'Chair of the Board', dg: 'Director of the Institute', ddg: 'Deputy Director of the Institute', head: 'Head of Department', dhead: 'Deputy Head of Department',
     ohead: 'Head of Office', odhead: 'Deputy Head of Office', staff: 'Officer', assistant: 'Assistant',
   },
+  gender: { m: 'Male', f: 'Female', none: '—', label: 'Gender' },
   tab: { home: 'Home', schedule: 'Schedule', book: 'Book', meetings: 'Meetings', approve: 'Approve', notices: 'Alerts' },
   home: {
     meetings: 'My meetings', meetingsNone: 'You have no meetings coming up.', all: 'See all',
-    calendar: 'Meeting calendar', prev: 'Previous month', next: 'Next month', today: 'Today', wd: 'M,T,W,T,F,S,S',
-    dayNone: 'No meetings on this day.', nMeetings: '{n} meetings', noticesAll: 'See all notifications',
+    today: 'Today', noticesAll: 'See all notifications',
   },
   settings: {
     h: 'Settings', show: 'Display', dark: 'Theme', light: 'Light', darkOn: 'Dark',

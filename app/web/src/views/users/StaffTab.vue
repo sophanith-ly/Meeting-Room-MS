@@ -3,9 +3,12 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { num } from '../../lib/holidays'
 import { initials } from '../../lib/initials'
+import PhotoBulk from './PhotoBulk.vue'
+import StaffEdit from './StaffEdit.vue'
 import type { Dept, Staff } from './types'
 
 const props = defineProps<{ staff: Staff[]; depts: Record<string, Dept>; loaded: boolean }>()
+const emit = defineEmits<{ import: [] }>()
 const { t, te, locale } = useI18n()
 
 const RANK_ORDER = ['chair', 'dg', 'ddg', 'head', 'dhead', 'ohead', 'odhead', 'staff', 'assistant']
@@ -43,6 +46,12 @@ const shown = computed(() => {
 })
 const activeCount = computed(() => props.staff.filter((s) => s.active !== false).length)
 const tgCount = computed(() => props.staff.filter((s) => s.active !== false && s.telegramChatId).length)
+const womenCount = computed(() => props.staff.filter((s) => s.active !== false && s.gender === 'f').length)
+const photoCount = computed(() => props.staff.filter((s) => s.active !== false && s.photoUrl).length)
+const editing = ref<Staff | null>(null)
+const adding = ref(false)
+const photos = ref(false)
+const assistNames = (s: Staff) => (s.assists ?? []).map((id) => { const l = props.staff.find((x) => x.id === id); return l ? `${rankName(l.rank)} ${l.name ?? ''}`.trim() : id }).join(', ')
 const deptOptions = computed(() => Object.keys(props.depts).sort().map((c) => ({ c, n: deptName(c) })))
 </script>
 
@@ -66,7 +75,10 @@ const deptOptions = computed(() => Object.keys(props.depts).sort().map((c) => ({
         <option value="on">{{ t('us.active') }}</option>
         <option value="off">{{ t('us.off') }}</option>
       </select>
-      <span class="count">{{ t('us.count', { n: num(activeCount, locale), tg: num(tgCount, locale) }) }}<template v-if="shown.length !== staff.length"> · {{ t('us.shown', { n: num(shown.length, locale) }) }}</template></span>
+      <button type="button" class="btn btn-primary new" @click="adding = true">{{ t('us.ed.newBtn') }}</button>
+      <button type="button" class="btn btn-ghost new" @click="emit('import')">{{ t('us.impBtn') }}</button>
+      <button type="button" class="btn btn-ghost new" @click="photos = true">{{ t('us.ph.bulkBtn') }}</button>
+      <span class="count">{{ t('us.count', { n: num(activeCount, locale), f: num(womenCount, locale), tg: num(tgCount, locale), ph: num(photoCount, locale) }) }}<template v-if="shown.length !== staff.length"> · {{ t('us.shown', { n: num(shown.length, locale) }) }}</template></span>
     </div>
 
     <p v-if="!loaded" class="note">{{ t('us.loading') }}</p>
@@ -74,27 +86,31 @@ const deptOptions = computed(() => Object.keys(props.depts).sort().map((c) => ({
     <div v-else class="scroll">
       <table>
         <thead>
-          <tr><th>{{ t('us.cName') }}</th><th>{{ t('us.cDept') }}</th><th>{{ t('us.cPhone') }}</th><th>Telegram</th><th>{{ t('us.cPerm') }}</th><th>{{ t('us.cState') }}</th></tr>
+          <tr><th>{{ t('us.cName') }}</th><th>{{ t('us.cDept') }}</th><th>{{ t('us.cPhone') }}</th><th>Telegram</th><th>{{ t('us.cPerm') }}</th><th>{{ t('us.cState') }}</th><th><span class="sr">{{ t('us.ed.btn') }}</span></th></tr>
         </thead>
         <tbody>
           <tr v-for="s in shown" :key="s.id" :class="{ off: s.active === false }">
             <td>
-              <span class="who">
-                <span class="ini" aria-hidden="true">{{ initials(s.name ?? '') }}</span>
-                <span class="who-text"><span class="nm">{{ s.name }}</span><span class="rk">{{ rankName(s.rank) }}</span></span>
-              </span>
+              <button type="button" class="who" :title="t('us.ed.btn')" @click="editing = s">
+                <span class="ini" aria-hidden="true"><img v-if="s.photoUrl" :src="s.photoUrl" alt="" loading="lazy" /><template v-else>{{ initials(s.name ?? '') }}</template></span>
+                <span class="who-text"><span class="nm">{{ s.name }}</span><span class="rk">{{ s.rank === 'assistant' && s.assists?.length ? t('us.assistOf', { names: assistNames(s) }) : rankName(s.rank) }}</span></span>
+              </button>
             </td>
             <td class="dept">{{ deptName(s.dept) }}<template v-if="s.office"> · {{ s.office }}</template></td>
             <td class="ph">{{ phoneLocal(s.phone) }}</td>
             <td><span class="chip" :class="s.telegramChatId ? 'chip-ok' : 'chip-warn'">{{ s.telegramChatId ? t('us.linked') : t('us.notLinked') }}</span></td>
             <td><span class="perms"><span v-for="p in permList(s)" :key="p" class="chip chip-plain small">{{ t('us.perm.' + p) }}</span></span></td>
             <td><span class="chip" :class="s.active === false ? 'chip-off' : 'chip-ok'">{{ s.active === false ? t('us.off') : t('us.active') }}</span></td>
+            <td class="edit"><button type="button" class="btn btn-ghost tiny" :aria-label="t('us.ed.btn') + ' ' + (s.name ?? '')" @click="editing = s">{{ t('us.ed.btn') }}</button></td>
           </tr>
-          <tr v-if="!shown.length"><td colspan="6" class="note">{{ t('us.none') }}</td></tr>
+          <tr v-if="!shown.length"><td colspan="7" class="note">{{ t('us.none') }}</td></tr>
         </tbody>
       </table>
     </div>
   </section>
+  <StaffEdit v-if="editing" :person="editing" :depts="depts" :staff="staff" @close="editing = null" />
+  <StaffEdit v-if="adding" :person="null" :depts="depts" :staff="staff" @close="adding = false" />
+  <PhotoBulk v-if="photos" :staff="staff" @close="photos = false" />
 </template>
 
 <style scoped>
@@ -107,13 +123,16 @@ const deptOptions = computed(() => Object.keys(props.depts).sort().map((c) => ({
 .sel-rank { width: 190px; }
 .sel-state { width: 150px; }
 .count { font-size: 13px; color: var(--muted); }
-.scroll { overflow-x: auto; }
-table { width: 100%; min-width: 980px; border-collapse: collapse; }
+.new { min-height: 44px; }
+.scroll { position: relative; overflow-x: auto; }
+table { width: 100%; min-width: 1040px; border-collapse: collapse; }
 th { text-align: left; font-size: 12px; font-weight: 600; color: var(--muted); padding: 4px 12px 4px 0; }
 td { padding: 10px 12px 10px 0; border-top: 1px solid var(--line-soft); vertical-align: middle; }
 tr.off td { opacity: 0.6; }
-.who { display: flex; align-items: center; gap: 10px; min-width: 220px; }
-.ini { width: 38px; height: 46px; border-radius: 8px; background: var(--accent-soft); color: var(--accent-dark); font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex: none; }
+.who { display: flex; align-items: center; gap: 10px; min-width: 220px; min-height: 44px; padding: 0; border: 0; background: transparent; color: inherit; text-align: left; }
+.who:hover .nm { color: var(--accent); text-decoration: underline; }
+.ini { width: 38px; height: 46px; border-radius: 8px; overflow: hidden; background: var(--accent-soft); color: var(--accent-dark); font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex: none; }
+.ini img { width: 100%; height: 100%; object-fit: cover; object-position: center 30%; }
 .who-text { min-width: 0; display: flex; flex-direction: column; }
 .nm { font-size: 14px; font-weight: 600; }
 .rk { font-size: 12px; color: var(--muted); }
@@ -121,4 +140,7 @@ tr.off td { opacity: 0.6; }
 .ph { font-size: 13px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .perms { display: flex; flex-wrap: wrap; gap: 4px; }
 .small { font-size: 11.5px; }
+.edit { text-align: right; }
+.tiny { min-height: 44px; padding: 0 14px; font-size: 13px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 </style>

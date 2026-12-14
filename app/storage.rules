@@ -38,6 +38,18 @@ service firebase.storage {
         && firestore.get(/databases/(default)/documents/bookingDetails/$(bookingId)/files/$(fileId)).data.secret == false;
     }
 
+    // Staff photos (issue #3): staffPhotos/{staffId}.jpg, one per person. Admins put them in (the browser makes a
+    // small JPEG first) or take them out, then syncStaffPhotos records them. Anyone signed in may see them: the
+    // attendance scanner shows the photo so the person scanning can check the face.
+    match /staffPhotos/{name} {
+      allow read: if request.auth != null;
+      allow delete: if request.auth != null && request.auth.token.get('admin', false) == true;
+      allow create, update: if request.auth != null && request.auth.token.get('admin', false) == true
+        && name.matches('[A-Za-z0-9_-]{1,128}[.]jpg')
+        && request.resource.size < 1024 * 1024
+        && request.resource.contentType == 'image/jpeg';
+    }
+
     // The NIS default card templates (issue #35): Admins set one per card size; every meeting without its own
     // template uses it, so anyone signed in reads it. PNG or JPG under 5 MB.
     match /cardTemplateDefaults/{size} {

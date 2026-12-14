@@ -2,11 +2,13 @@
 //   entries/{id}       busy time only (owner, slots, deleted): every signed-in device may read it
 //   entryDetails/{id}  topic, place and the rest: readable as the privacy level allows (see firestore.rules)
 // Deleting is soft: the entry moves to the bin for 30 days, can be restored, and is then purged.
+import { assistsOf } from './assist'
 import { FieldValue, getFirestore, Timestamp, type Transaction } from 'firebase-admin/firestore'
 import { logger } from 'firebase-functions/v2'
 import { HttpsError as BaseError, onCall, type CallableRequest, type FunctionsErrorCode } from 'firebase-functions/v2/https'
 import { onSchedule } from 'firebase-functions/v2/scheduler'
 import { cleanEntry, detailReaders, entryErrors, mayChange, mayWriteFor, restorable, RESTORE_DAYS, slotsOf } from './entry'
+import { deptDdgs } from './structure'
 
 class HttpsError extends BaseError {
   constructor(code: FunctionsErrorCode, reason: string, extra: Record<string, unknown> = {}) {
@@ -39,7 +41,7 @@ function tellOwner(tx: Transaction, owner: string, me: string, kind: string, ent
   })
 }
 
-/** Create or change an entry. An assistant may log for a leader (permission can_book_on_behalf). */
+/** Create or change an entry. An assistant may log for their own leaders, or anyone with can_book_on_behalf. */
 export const saveEntry = onCall(async (req) => {
   const me = caller(req)
   const raw = (req.data ?? {}) as { id?: unknown }
@@ -53,20 +55,21 @@ export const saveEntry = onCall(async (req) => {
   const ref = editId ? db().doc(`entries/${editId}`) : db().collection('entries').doc()
   const slots = slotsOf(e)
 
-  // Deputy DGs over the chosen departments always read a department-only entry.
-  const ddgOf: Record<string, string | null> = {}
+  // The Deputy Directors over the chosen departments always read a department-only entry.
+  const ddgOf: Record<string, string[]> = {}
   if (e.privacy === 'dept') {
     const ds = await db().getAll(...e.depts.map((d) => db().doc(`departments/${d}`)))
-    for (const d of ds) ddgOf[d.id] = d.exists ? (d.get('ddgStaffId') ?? null) : null
+    for (const d of ds) ddgOf[d.id] = d.exists ? deptDdgs(d.data()) : []
   }
 
+  const myAssists = await assistsOf(me.uid)
   const result = await db().runTransaction(async (tx) => {
     const old = editId ? await tx.get(ref) : null
     if (editId && !old?.exists) throw new HttpsError('not-found', 'entry-missing')
     if (old?.exists && old.get('deleted') === true) throw new HttpsError('failed-precondition', 'entry-deleted')
     const owner: string = old?.exists ? old.get('owner') : e.owner ?? me.uid
     const createdBy: string = old?.exists ? old.get('createdBy') : me.uid
-    if (old?.exists ? !mayChange(me, { owner, createdBy }) : !mayWriteFor(me, owner)) throw new HttpsError('permission-denied', 'not-yours')
+    if (old?.exists ? !mayChange(me, { owner, createdBy }) : !mayWriteFor(me, owner, myAssists)) throw new HttpsError('permission-denied', 'not-yours')
     const ownerP = owner === me.uid ? self : await nameOf(owner)
     if (!ownerP?.active) throw new HttpsError('invalid-argument', 'person-unknown')
 

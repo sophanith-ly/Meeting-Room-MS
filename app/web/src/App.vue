@@ -180,7 +180,8 @@ watch(() => route.fullPath, () => (menuOpen.value = false))
 .shell { min-height: 100vh; display: flex; flex-wrap: wrap; background: var(--bg); }
 .side { flex: 1 1 240px; max-width: 100%; box-sizing: border-box; background: var(--surface); border-right: 1px solid var(--line); padding: 24px 16px; display: flex; flex-direction: column; gap: 4px; }
 .brand { display: flex; align-items: center; gap: 10px; padding: 0 8px 18px; }
-.brand img { width: 48px; height: 48px; object-fit: contain; border-radius: 8px; flex: none; }
+/* The NIS logo has square corners and a thin frame: never round or crop it. */
+.brand img { width: 48px; height: 48px; object-fit: contain; flex: none; }
 .brand p { margin: 0; }
 .brand-name { font-size: 14px; font-weight: 700; color: var(--accent); line-height: 1.6; }
 .brand-sub { font-size: 12px; color: var(--muted); }
@@ -222,9 +223,11 @@ watch(() => route.fullPath, () => (menuOpen.value = false))
 /* Phone: no sidebar; header with the bell and menu buttons, and a bottom bar with three or five places. */
 @media (max-width: 760px) {
   .side { display: none; }
+  /* Header row keeps its own height: without this a short page (e.g. no approvals) stretches it to fill the screen. */
+  .shell { align-content: flex-start; }
   .topbar { display: flex; position: sticky; top: 0; z-index: 20; flex-basis: 100%; align-items: center; gap: 4px; padding: calc(6px + env(safe-area-inset-top)) 8px 6px 14px; background: var(--surface); border-bottom: 1px solid var(--line); }
   .top-brand { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; text-decoration: none; }
-  .top-brand img { width: 38px; height: 38px; object-fit: contain; border-radius: 6px; flex: none; background: #FFFFFF; }
+  .top-brand img { width: 38px; height: 38px; object-fit: contain; flex: none; background: #FFFFFF; }
   .top-text { min-width: 0; display: flex; flex-direction: column; line-height: 1.35; }
   .top-name { font-size: 13.5px; font-weight: 700; color: var(--accent-dark); }
   .top-en { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

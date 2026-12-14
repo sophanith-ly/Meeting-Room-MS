@@ -3,6 +3,7 @@
 import { FieldValue, getFirestore, type Transaction } from 'firebase-admin/firestore'
 import { HttpsError as BaseError, onCall, type CallableRequest, type FunctionsErrorCode } from 'firebase-functions/v2/https'
 import type { Slot } from './booking'
+import { genderOf } from './gender'
 import { cleanMinutes, minutesErrors, nextOnSave, presentFrom, readersOf, rolesOf, seedItems, sharersOf, type InviteLite, type MinutesItem, type MinutesState } from './minutes'
 
 class HttpsError extends BaseError {
@@ -140,6 +141,9 @@ export const reviewMinutes = onCall(async (req) => {
   const ref = db().doc(`minutes/${id}`)
   // People who came without an invitation were present too.
   const walkins = approve ? (await db().collection('attendance').where('bookingId', '==', id).where('invited', '==', false).get()).docs : []
+  // Each person's gender as it is now, so the minutes can say how many women came («ស្រី X នាក់»).
+  const uids = approve ? [...new Set([...m.invites.map((i) => i.uid), ...walkins.map((w) => String(w.get('uid')))])].filter(Boolean) : []
+  const genders = new Map((uids.length ? await db().getAll(...uids.map((u) => db().doc(`users/${u}`))) : []).map((d) => [d.id, genderOf(d.get('gender'))]))
 
   return db().runTransaction(async (tx) => {
     const s = await tx.get(ref)
@@ -153,8 +157,8 @@ export const reviewMinutes = onCall(async (req) => {
       return { state: 'draft' }
     }
     const present = new Set(cur.present)
-    const attendees = m.invites.filter((i) => !i.cancelled && i.reply !== 'del').map((i) => ({ uid: i.uid, name: i.name, role: i.role, present: present.has(i.uid) }))
-    for (const w of walkins) if (!attendees.some((x) => x.uid === w.get('uid'))) attendees.push({ uid: String(w.get('uid')), name: String(w.get('name') ?? ''), role: 'walkin', present: true })
+    const attendees = m.invites.filter((i) => !i.cancelled && i.reply !== 'del').map((i) => ({ uid: i.uid, name: i.name, role: i.role, present: present.has(i.uid), gender: genders.get(i.uid) ?? '' }))
+    for (const w of walkins) if (!attendees.some((x) => x.uid === w.get('uid'))) attendees.push({ uid: String(w.get('uid')), name: String(w.get('name') ?? ''), role: 'walkin', present: true, gender: genders.get(String(w.get('uid'))) ?? '' })
     tx.set(ref.collection('versions').doc(String(cur.version)), {
       bookingId: id, v: cur.version, secret: m.secret, title: m.fullTitle, start: m.about.start, roomName: m.about.room,
       items: cur.items, closedAt: cur.closedAt, attendees, guests: m.det.get('guests') ?? [], tasks: cur.tasks ?? [],

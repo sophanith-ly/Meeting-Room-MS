@@ -7,6 +7,7 @@ import { computed, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { db } from '../../lib/firebase'
+import { countKm } from '../../lib/gender'
 import { dateLong, hm, km } from '../../lib/letter'
 import type { MinutesVersion } from '../../lib/minutes'
 import { usePrintCss } from '../../lib/printCss'
@@ -67,9 +68,9 @@ const word = () => doc_.value && downloadWord(doc_.value)
         <div class="ir"><span class="ik">អ្នកកត់ត្រា</span><span>{{ doc_.writtenBy || '—' }}</span></div>
       </div>
 
-      <h3 class="sec">ក. វត្តមាន ({{ km(present.length) }} នាក់)</h3>
+      <h3 class="sec">ក. វត្តមាន ({{ countKm(present, km) }})</h3>
       <ol class="list"><li v-for="a in present" :key="a.uid">{{ a.name }} — {{ ROLE[a.role] ?? a.role }}</li></ol>
-      <p v-if="doc_.guests.length" class="para">ភ្ញៀវ៖ {{ doc_.guests.map((g) => `${g.name} (${g.org})`).join(', ') }}</p>
+      <p v-if="doc_.guests.length" class="para">ភ្ញៀវ ({{ countKm(doc_.guests, km, true) }})៖ {{ doc_.guests.map((g) => `${g.name} (${g.org})`).join(', ') }}</p>
       <p v-if="absent.length" class="para">អវត្តមាន៖ {{ absent.map((a) => a.name).join(', ') }}</p>
 
       <h3 class="sec">ខ. ខ្លឹមសារ និងសេចក្តីសម្រេច</h3>

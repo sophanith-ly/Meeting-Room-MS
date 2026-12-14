@@ -7,7 +7,7 @@ export const scKm = {
   privacyLong: { pub: 'ផ្ទៃក្នុង (NIS ទាំងអស់)', dept: 'នាយកដ្ឋានជ្រើស', sec: 'សម្ងាត់' },
   privNote: {
     pub: 'បុគ្គលិក NIS ទាំងអស់ឃើញប្រធានបទ និងម៉ោង។',
-    dept: 'មានតែនាយកដ្ឋានដែលអ្នកជ្រើស ទើបឃើញលម្អិត។ អគ្គនាយក និងអគ្គនាយករងដែលគ្រប់គ្រងនាយកដ្ឋានទាំងនោះ ឃើញជានិច្ច។ អ្នកដទៃឃើញត្រឹម «រវល់»។',
+    dept: 'មានតែនាយកដ្ឋានដែលអ្នកជ្រើស ទើបឃើញលម្អិត។ នាយក និងនាយករងវិទ្យាស្ថានដែលគ្រប់គ្រងនាយកដ្ឋានទាំងនោះ ឃើញជានិច្ច។ អ្នកដទៃឃើញត្រឹម «រវល់»។',
     sec: 'អ្នកដទៃឃើញត្រឹម «រវល់»។ អ្នកដែលមានសិទ្ធិ «មើលព័ត៌មានឯកជន» ទើបឃើញលម្អិត។',
     pb: 'រវល់ផ្ទាល់ខ្លួន តែងតែសម្ងាត់៖ អ្នកដទៃឃើញត្រឹម «រវល់»។',
   },
@@ -50,7 +50,7 @@ export const scEn: typeof scKm = {
   privacyLong: { pub: 'Internal (all NIS)', dept: 'Chosen departments', sec: 'Confidential' },
   privNote: {
     pub: 'All NIS staff can see the topic and time.',
-    dept: 'Only the departments you choose see the details. The DG and the Deputy DGs who oversee these departments always see it. Everyone else sees only "Busy".',
+    dept: 'Only the departments you choose see the details. The Director and the Deputy Directors who oversee these departments always see it. Everyone else sees only "Busy".',
     sec: 'Others see only "Busy". People with "can view private" access see the details.',
     pb: 'Personal busy is always confidential: others see only "Busy".',
   },

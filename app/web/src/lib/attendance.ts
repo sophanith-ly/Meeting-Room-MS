@@ -1,5 +1,6 @@
 // QR attendance in the app (spec M3 §3). Same rules as functions/src/attendance.ts; the server checks again.
 // No Firebase imports here, so the scan rules can be unit-tested.
+import { guessGender } from './gender'
 export interface Slot { start: number; end: number }
 const dayOf = (ms: number) => new Date(ms + 7 * 3600e3).toISOString().slice(0, 10)
 
@@ -12,8 +13,8 @@ export function parseQr(text: string): { bookingId: string; code: string } | nul
 export const slotOn = (slots: Slot[], day: string) => slots.find((s) => dayOf(s.start) === day) ?? null
 export const isLate = (at: number, slot: Slot) => at > slot.start + LATE_MS
 
-export interface RosterPerson { uid: string; name: string; rank: string; dept: string | null; role: string; reply: string; code: string | null }
-export interface RosterGuest { id: string; name: string; org: string; code?: string | null; category?: string; band?: { km: string; bg: string; fg: string } | null }
+export interface RosterPerson { uid: string; name: string; rank: string; dept: string | null; role: string; reply: string; code: string | null; gender?: string }
+export interface RosterGuest { id: string; name: string; org: string; gender?: string; code?: string | null; category?: string; band?: { km: string; bg: string; fg: string } | null }
 export interface Roster {
   bookingId: string
   status: string
@@ -75,23 +76,25 @@ const hm = (ms: number) => new Date(ms + 7 * 3600e3).toISOString().slice(11, 16)
 
 /**
  * The attendance report as sheet rows (Khmer): one row per person on the list (staff, then guests in list order),
- * then walk-ins; one column per day with the arrival time ("យឺត" when late, "អវត្តមាន" when absent); a count per
- * person, and a total row per day. `who(rank, role)` turns a staff member's rank and role into words.
+ * then walk-ins; their gender; one column per day with the arrival time ("យឺត" when late, "អវត្តមាន" when absent);
+ * a count per person, a total row per day and how many of those were women. `who(rank, role)` turns a staff
+ * member's rank and role into words; `genders` holds staff genders as they are now (users/{uid}.gender).
  */
-export function attendanceSheet(r: Pick<Roster, 'slots' | 'people' | 'guests' | 'kind' | 'noLate'>, records: Attendance[], who: (rank: string, role: string) => string): string[][] {
+export function attendanceSheet(r: Pick<Roster, 'slots' | 'people' | 'guests' | 'kind' | 'noLate'>, records: Attendance[], who: (rank: string, role: string) => string, genders: Map<string, string> = new Map()): string[][] {
   const days = r.slots.map((s) => dayOf(s.start))
   const at = new Map(records.map((a) => [a.day + '|' + a.uid, a]))
-  const rows: { uid: string; name: string; sub: string; cat: string; walkin?: boolean }[] = [
-    ...r.people.map((p) => ({ uid: p.uid, name: p.name, sub: who(p.rank, p.role), cat: '' })),
-    ...(r.guests ?? []).map((g) => ({ uid: g.id, name: g.name, sub: g.org, cat: g.band?.km ?? (r.kind === 'cardSet' ? '' : 'ភ្ញៀវ') })),
+  const rows: { uid: string; name: string; sub: string; cat: string; gender: string; walkin?: boolean }[] = [
+    ...r.people.map((p) => ({ uid: p.uid, name: p.name, sub: who(p.rank, p.role), cat: '', gender: genders.get(p.uid) || p.gender || '' })),
+    ...(r.guests ?? []).map((g) => ({ uid: g.id, name: g.name, sub: g.org, cat: g.band?.km ?? (r.kind === 'cardSet' ? '' : 'ភ្ញៀវ'), gender: g.gender || guessGender(g.name) })),
   ]
   const known = new Set(rows.map((x) => x.uid))
   const extra = new Map<string, Attendance>()
   for (const a of records) if (!known.has(a.uid) && !extra.has(a.uid)) extra.set(a.uid, a)
-  for (const a of extra.values()) rows.push({ uid: a.uid, name: a.name, sub: a.rank ? who(a.rank, a.role) : '', cat: 'មកដោយមិនមានក្នុងបញ្ជី', walkin: true })
+  for (const a of extra.values()) rows.push({ uid: a.uid, name: a.name, sub: a.rank ? who(a.rank, a.role) : '', cat: 'មកដោយមិនមានក្នុងបញ្ជី', gender: genders.get(a.uid) || guessGender(a.name), walkin: true })
   const dayHead = days.map((d) => `${kmNum(d.slice(8, 10))}/${kmNum(d.slice(5, 7))}/${kmNum(d.slice(0, 4))}`)
-  const out: string[][] = [['ល.រ', 'ឈ្មោះ', 'មុខតំណែង / អង្គភាព', 'ប្រភេទ', ...dayHead, 'ចំនួនថ្ងៃមក']]
+  const out: string[][] = [['ល.រ', 'ឈ្មោះ', 'ភេទ', 'មុខតំណែង / អង្គភាព', 'ប្រភេទ', ...dayHead, 'ចំនួនថ្ងៃមក']]
   const perDay = days.map(() => 0)
+  const womenPerDay = days.map(() => 0)
   rows.forEach((x, i) => {
     let came = 0
     const cells = days.map((d, k) => {
@@ -99,10 +102,14 @@ export function attendanceSheet(r: Pick<Roster, 'slots' | 'people' | 'guests' | 
       if (!a) return 'អវត្តមាន'
       came++
       perDay[k]++
+      if (x.gender === 'f') womenPerDay[k]++
       return kmNum(hm(a.at)) + (a.late && !r.noLate ? ' (យឺត)' : '')
     })
-    out.push([kmNum(i + 1), x.name, x.sub, x.cat, ...cells, `${kmNum(came)} / ${kmNum(days.length)}`])
+    out.push([kmNum(i + 1), x.name, GENDER_KM[x.gender] ?? '', x.sub, x.cat, ...cells, `${kmNum(came)} / ${kmNum(days.length)}`])
   })
-  out.push(['', 'សរុបមកដល់', '', '', ...perDay.map((v) => `${kmNum(v)} / ${kmNum(rows.length)}`), ''])
+  const women = rows.filter((x) => x.gender === 'f').length
+  out.push(['', 'សរុបមកដល់', '', '', '', ...perDay.map((v) => `${kmNum(v)} / ${kmNum(rows.length)}`), ''])
+  out.push(['', 'ក្នុងនោះស្ត្រី', '', '', '', ...womenPerDay.map((v) => `${kmNum(v)} / ${kmNum(women)}`), ''])
   return out
 }
+const GENDER_KM: Record<string, string> = { m: 'ប្រុស', f: 'ស្រី' }

@@ -40,7 +40,7 @@ beforeAll(async () => {
     const db: Firestore = ctx.firestore() as unknown as Firestore
     const users: [string, string, string | null][] = [['staff', 'staff', 'adm'], ['asst', 'assistant', 'adm'], ['dg1', 'dg', null], ['ddg1', 'ddg', null], ['eco1', 'staff', 'eco'], ['soc1', 'staff', 'soc']]
     for (const [uid, rank, dept] of users) await setDoc(doc(db, 'users', uid), { name: uid.toUpperCase(), rank, dept, active: true })
-    await setDoc(doc(db, 'departments', 'eco'), { code: 'eco', nameKm: 'ស្ថិតិសេដ្ឋកិច្ច', ddgStaffId: 'ddg1' })
+    await setDoc(doc(db, 'departments', 'eco'), { code: 'eco', nameKm: 'ស្ថិតិសេដ្ឋកិច្ច', ddgStaffIds: ['ddg1'] })
     await setDoc(doc(db, 'departments', 'soc'), { code: 'soc', nameKm: 'ស្ថិតិសង្គម', ddgStaffId: 'ddg2' })
   })
   staff = await as('staff', { rank: 'staff', dept: 'adm' })

@@ -69,9 +69,9 @@ describe('who may write and read', () => {
     expect(mayChange({ uid: 'other', admin: false }, e)).toBe(false)
     expect(mayChange({ uid: 'other', admin: true }, e)).toBe(true)
   })
-  it('readers: owner and logger, plus the Deputy DGs over the chosen departments for department-only', () => {
-    const ddg = { eco: 'ddg1', pop: 'ddg1', soc: 'ddg2', ict: null }
-    expect(detailReaders('dg', 'asst', 'dept', ['eco', 'pop', 'ict'], ddg)).toEqual(['dg', 'asst', 'ddg1'])
+  it('readers: owner and logger, plus every Deputy Director over the chosen departments for department-only', () => {
+    const ddg = { eco: ['ddg1'], pop: ['ddg1', 'ddg3'], soc: ['ddg2'], ict: [] }
+    expect(detailReaders('dg', 'asst', 'dept', ['eco', 'pop', 'ict'], ddg)).toEqual(['dg', 'asst', 'ddg1', 'ddg3'])
     expect(detailReaders('dg', 'dg', 'sec', ['eco'], ddg)).toEqual(['dg'])
     expect(detailReaders('dg', 'dg', 'pub', [], ddg)).toEqual(['dg'])
   })

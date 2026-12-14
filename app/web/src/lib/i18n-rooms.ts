@@ -55,7 +55,7 @@ export const rmEn: typeof rmKm = {
   fFloor: 'Floor', fSeats: 'Seats', fEquip: 'Equipment', fMap: 'Google Map link', mapNote: 'The QR code is created automatically from this link.',
   fRule: 'Who can book', fActive: 'Open for booking', save: 'Save room', del: 'Delete room',
   equip: { screen: 'Screen', projector: 'Projector', mic: 'Microphones', video: 'Video conference', whiteboard: 'Whiteboard', sound: 'Sound system', tv: 'TV', stage: 'Stage' },
-  rule: { all: 'Everyone who can book (approval needed)', leaders: 'Leaders only', dg: "Director General's office only" },
+  rule: { all: 'Everyone who can book (approval needed)', leaders: 'Leaders only', dg: "Director's office only" },
   delAsk: 'Delete the room "{name}"? This cannot be undone.',
   delHas: 'The room "{name}" has {n} upcoming bookings. Move them first, or delete anyway.',
   delAnyway: 'Delete anyway', delYes: 'Delete', checking: 'Checking bookings…',

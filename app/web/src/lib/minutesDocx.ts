@@ -2,6 +2,7 @@
 // Built in the browser, so nothing leaves the device. Khmer fonts are named as NIS uses them; Word substitutes
 // a Khmer font if they are missing.
 import { AlignmentType, BorderStyle, Document, ImageRun, Packer, Paragraph, Table, TableCell, TableRow, TextRun, WidthType } from 'docx'
+import { countKm } from './gender'
 import { dateLong, hm, km } from './letter'
 import type { MinutesVersion } from './minutes'
 
@@ -42,9 +43,9 @@ export async function minutesDocx(v: MinutesVersion): Promise<Blob> {
     para([run('អធិបតី៖ ', { bold: true }), run(chair)], { indent: 400, after: 0 }),
     para([run('អ្នកកត់ត្រា៖ ', { bold: true }), run(v.writtenBy || '—')], { indent: 400, after: 160 }),
 
-    para([run(`ក. វត្តមាន (${km(present.length)} នាក់)`, { bold: true })]),
+    para([run(`ក. វត្តមាន (${countKm(present, km)})`, { bold: true })]),
     ...present.map((a, i) => para(`${km(i + 1)}. ${a.name} — ${ROLE[a.role] ?? a.role}`, { indent: 400, after: 0 })),
-    ...(v.guests.length ? [para(`ភ្ញៀវ៖ ${v.guests.map((g) => `${g.name} (${g.org})`).join(', ')}`)] : []),
+    ...(v.guests.length ? [para(`ភ្ញៀវ (${countKm(v.guests, km, true)})៖ ${v.guests.map((g) => `${g.name} (${g.org})`).join(', ')}`)] : []),
     ...(absent.length ? [para(`អវត្តមាន៖ ${absent.map((a) => a.name).join(', ')}`)] : []),
 
     para([run('ខ. ខ្លឹមសារ និងសេចក្តីសម្រេច', { bold: true })]),

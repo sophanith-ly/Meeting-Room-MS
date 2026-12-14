@@ -9,7 +9,7 @@ import { db } from '../../lib/firebase'
 import { num } from '../../lib/holidays'
 import { initials } from '../../lib/initials'
 import { profile } from '../../lib/session'
-import type { Dept, Staff } from './types'
+import { deptDdgs, type Dept, type Staff } from './types'
 
 const props = defineProps<{ staff: Staff[]; depts: Record<string, Dept> }>()
 const { t, te, locale } = useI18n()
@@ -46,7 +46,7 @@ watch(uid, (id) => {
 })
 onUnmounted(() => stops.forEach((f) => f()))
 
-const ddgDepts = computed(() => Object.values(props.depts).filter((d) => (d as Dept & { ddgStaffId?: string }).ddgStaffId === uid.value))
+const ddgDepts = computed(() => Object.values(props.depts).filter((d) => deptDdgs(d).includes(uid.value)))
 const liveActing = computed(() => actings.value.filter((a) => a.active !== false && a.to >= today()))
 const permList = computed(() => [...(person.value?.admin ? ['admin'] : []), ...Object.entries(person.value?.perms ?? {}).filter(([, v]) => v).map(([k]) => k)].map((p) => (te('us.perm.' + p) ? t('us.perm.' + p) : p)))
 const others = computed(() => active.value.filter((s) => s.id !== uid.value))

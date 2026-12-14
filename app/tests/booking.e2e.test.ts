@@ -162,7 +162,9 @@ describe('staff who leave', () => {
   it('Admin moves their upcoming bookings, then the account is switched off, not deleted', async () => {
     await env.withSecurityRulesDisabled(async (ctx) => {
       await setDoc(doc(ctx.firestore(), 'users/leaver'), { name: 'ស៊ីណាត', rank: 'head', active: true })
+      // ECO still has the single field of older data; SOC has the list of up to three deputies.
       await setDoc(doc(ctx.firestore(), 'departments/ECO'), { code: 'ECO', nameKm: 'ស្ថិតិសេដ្ឋកិច្ច', ddgStaffId: 'leaver' })
+      await setDoc(doc(ctx.firestore(), 'departments/SOC'), { code: 'SOC', nameKm: 'ស្ថិតិសង្គម', ddgStaffIds: ['other', 'leaver'] })
       await setDoc(doc(ctx.firestore(), 'actings/l1'), { uid: 'leaver', as: 'dg', from: day(1), to: day(30) })
     })
     const leaver = await as('leaver', { rank: 'head' })
@@ -170,7 +172,7 @@ describe('staff who leave', () => {
     expect(await reason(head.offboard({ uid: 'leaver', bookingsTo: 'head2' }))).toBe('not-admin')
     expect(await reason(admin.offboard({ uid: 'admin' }))).toBe('self')
     expect(await reason(admin.offboard({ uid: 'leaver', bookingsTo: 'leaver' }))).toBe('same-person')
-    expect(await admin.offboard({ uid: 'leaver', bookingsTo: 'head2', ddgTo: 'ddg' })).toEqual({ moved: 1, cancelled: 0, acting: 1, departments: 1, invites: 0 })
+    expect(await admin.offboard({ uid: 'leaver', bookingsTo: 'head2', ddgTo: 'ddg' })).toEqual({ moved: 1, cancelled: 0, acting: 1, departments: 2, invites: 0 })
 
     const b = await getDoc(doc(head2.db, 'bookings', r.id as string))
     expect(b.data()).toMatchObject({ bookedBy: 'head2', bookedByName: 'ចាន់ធី', people: ['head2'], status: 'pending', movedFrom: 'leaver' })
@@ -178,7 +180,10 @@ describe('staff who leave', () => {
     const u = await getDoc(doc(head2.db, 'users/leaver'))
     expect(u.get('active')).toBe(false)
     expect(u.get('name')).toBe('ស៊ីណាត')
-    expect((await getDoc(doc(head2.db, 'departments/ECO'))).get('ddgStaffId')).toBe('ddg')
+    const eco = await getDoc(doc(head2.db, 'departments/ECO'))
+    expect(eco.get('ddgStaffIds')).toEqual(['ddg'])
+    expect(eco.get('ddgStaffId')).toBeUndefined()
+    expect((await getDoc(doc(head2.db, 'departments/SOC'))).get('ddgStaffIds')).toEqual(['other', 'ddg'])
     expect((await getDoc(doc(head2.db, 'actings/l1'))).get('active')).toBe(false)
     const n = await getDocs(query(collection(head2.db, 'notifications'), where('uid', '==', 'head2')))
     expect(n.docs.map((d) => d.get('kind'))).toContain('booking-moved')

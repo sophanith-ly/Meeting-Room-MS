@@ -224,7 +224,7 @@ function changePhone() {
 .login { min-height: 100vh; display: flex; flex-wrap: wrap; background: #FFFFFF; }
 .hero { flex: 1 1 480px; background: var(--accent); color: #FFFFFF; padding: 56px 64px; display: flex; flex-direction: column; gap: 22px; }
 .brand { display: flex; align-items: center; gap: 16px; }
-.logo-tile { width: 96px; height: 96px; background: #FFFFFF; border-radius: 20px; display: flex; align-items: center; justify-content: center; flex: none; }
+.logo-tile { width: 96px; height: 96px; background: #FFFFFF; display: flex; align-items: center; justify-content: center; flex: none; }
 .logo-tile img { width: 80px; height: 80px; object-fit: contain; }
 .brand p { margin: 0; }
 .org { font-size: 20px; font-weight: 700; }

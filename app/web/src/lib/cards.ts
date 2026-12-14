@@ -36,16 +36,16 @@ export const newCatKey = () => 'c' + newCode().toLowerCase().replace(/[^a-z0-9]/
 const FROM_ROLE: Record<string, string> = { chair: 'chair', presenter: 'speaker', note: 'team', att: 'team', member: 'participant', walkin: 'participant' }
 
 /** One person on a card list (cardSets/{id}.people). key: "u:uid" staff, "g:id" meeting guest, "m:…" added by hand. */
-export interface SetPerson { key: string; name: string; position: string; category: string; code: string }
+export interface SetPerson { key: string; name: string; position: string; category: string; code: string; gender?: string }
 
 /** A meeting's people with an attendance code, as card-list people; those who declined are left out. */
 export function fromRoster(r: Pick<Roster, 'people' | 'guests'>, rankKm: (rank: string) => string): SetPerson[] {
   const staff = r.people
     .filter((p) => !!p.code && p.reply !== 'no')
-    .map((p) => ({ key: 'u:' + p.uid, name: p.name, position: rankKm(p.rank), category: FROM_ROLE[p.role] ?? 'participant', code: p.code! }))
+    .map((p) => ({ key: 'u:' + p.uid, name: p.name, position: rankKm(p.rank), category: FROM_ROLE[p.role] ?? 'participant', code: p.code!, ...(p.gender ? { gender: p.gender } : {}) }))
   const guests = (r.guests ?? [])
     .filter((g) => !!g.code)
-    .map((g) => ({ key: 'g:' + g.id, name: g.name, position: g.org, category: 'vip', code: g.code! }))
+    .map((g) => ({ key: 'g:' + g.id, name: g.name, position: g.org, category: 'vip', code: g.code!, ...(g.gender ? { gender: g.gender } : {}) }))
   return sortPeople([...staff, ...guests])
 }
 
