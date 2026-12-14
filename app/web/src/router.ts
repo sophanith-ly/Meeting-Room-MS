@@ -41,6 +41,7 @@ export const router = createRouter({
     { path: '/report', component: () => import('./views/rooms/ReportView.vue') },
     { path: '/notifications', component: () => import('./views/NotificationsView.vue') },
     { path: '/account', component: () => import('./views/AccountView.vue') },
+    { path: '/guide', component: () => import('./views/GuideView.vue') },
     { path: '/:rest(.*)*', redirect: '/' },
   ],
 })

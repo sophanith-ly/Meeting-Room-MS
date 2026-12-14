@@ -3,6 +3,8 @@ import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
 export default defineConfig({
+  // The user guide page reads docs/guide (issue #55), outside this folder.
+  server: { fs: { allow: ['..', '../../docs/guide'] } },
   plugins: [
     vue(),
     VitePWA({
@@ -11,7 +13,8 @@ export default defineConfig({
       workbox: {
         importScripts: ['/push-sw.js'],
         globPatterns: ['**/*.{js,css,html,svg,png,jpg,webmanifest}'],
-        globIgnores: ['**/node_modules/**/*', '**/pdf-*.js', '**/pdf.worker*', '**/*.xlsx'],
+        // The user guide's pictures and slides (issue #55) are read online only.
+        globIgnores: ['**/node_modules/**/*', '**/pdf-*.js', '**/pdf.worker*', '**/*.xlsx', '**/assets/[0-9][0-9]-*.jpg', '**/*.pptx'],
         // Offline (issue #15): the Khmer fonts too, once they have been loaded online.
         runtimeCaching: [
           { urlPattern: /^https:\/\/fonts\.googleapis\.com\//, handler: 'StaleWhileRevalidate', options: { cacheName: 'google-fonts-css' } },

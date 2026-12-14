@@ -77,11 +77,13 @@ async function turnOff() {
     </RouterLink>
   </section>
 
+  <RouterLink to="/guide" class="btn btn-ghost guide"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2zM22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z" /></svg>{{ t('guide.open') }}</RouterLink>
   <FeedbackButton />
   <button type="button" class="btn btn-danger out" @click="logout">{{ t('signOut') }}</button>
 </template>
 
 <style scoped>
+.guide { display: flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; }
 .note { margin: 0; font-size: 14px; line-height: 1.7; color: var(--muted); }
 .bad { margin: 0; color: #A61B1B; font-weight: 600; }
 .me { display: flex; align-items: center; gap: 14px; }
