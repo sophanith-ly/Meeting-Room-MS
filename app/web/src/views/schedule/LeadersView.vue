@@ -176,7 +176,7 @@ const print = () => window.print()
         <p v-else-if="!free.length" class="note">{{ t('ld.noFree') }}</p>
         <div v-for="f in free" :key="f.start" class="slot">
           <span class="grow">{{ short(f.day) }} · {{ timeOf(f) }}</span>
-          <RouterLink :to="{ path: '/booking', query: { date: f.day } }" class="btn btn-primary">{{ t('ld.bookIt') }}</RouterLink>
+          <RouterLink :to="{ path: '/booking', query: { date: f.day, new: '1' } }" class="btn btn-primary">{{ t('ld.bookIt') }}</RouterLink>
         </div>
       </div>
     </section>

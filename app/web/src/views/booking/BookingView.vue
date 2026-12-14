@@ -69,13 +69,37 @@ const slots = computed(() => slotsOf(form.value))
 const me = computed(() => profile.value?.uid ?? '')
 const bufferMs = computed(() => Number(settings.value.bufferMin) * 60000)
 
+// The form stays closed until someone asks for it: «+ បង្កើតកិច្ចប្រជុំ», a free slot on the timeline, ?new=1 (the
+// bottom bar's Book button, «book this time» on the leaders' page) or ?edit=id.
+const formOpen = ref(false)
+function openForm() {
+  formOpen.value = true
+  view.value = 'day'
+  nextTick(() => formEl.value?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+}
+function closeForm() {
+  formOpen.value = false
+  form.value = emptyForm(cur.value)
+  tab.value = 'basic'
+  tried.value = false
+  take.value = null
+  fail.value = null
+}
+watch(() => route.query.new, (v) => {
+  if (v !== '1') return
+  openForm()
+  router.replace({ query: { ...route.query, new: undefined } })
+}, { immediate: true })
+
 function onPick(roomId: string, hm: string) {
   const len = Math.max(30, (at(form.value.date, form.value.end) - at(form.value.date, form.value.start)) / 60000 || 60)
   const end = hmOf(at(cur.value, hm) + len * 60000)
   form.value = { ...form.value, roomId, date: cur.value, start: hm, end: end > hm ? end : '18:00', format: needsRoom(form.value.format) ? form.value.format : 'room' }
   take.value = null
-  // On a phone the form sits below the timeline: bring it up after a tap.
-  if (phone()) nextTick(() => formEl.value?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+  // The form sits below the timeline: open it and bring it up after a tap (on a wide screen only when it was closed).
+  const was = formOpen.value
+  formOpen.value = true
+  if (phone() || !was) nextTick(() => formEl.value?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
 }
 const formEl = ref<HTMLElement | null>(null)
 const doneEl = ref<HTMLElement | null>(null)
@@ -206,6 +230,7 @@ async function submit(takeOver = false) {
     form.value = { ...emptyForm(f.date), headcount: f.headcount }
     tried.value = false
     tab.value = 'basic'
+    formOpen.value = false
   } catch (e) {
     const err = e as CallError
     if (err.reason === 'slot-taken' && err.details.take) take.value = err.details as unknown as TakeInfo
@@ -283,6 +308,7 @@ const cta = computed(() => (busy.value ? t('bk.saving') : editId.value ? t('bk.s
       <h1 class="page-title">{{ t('nav.booking') }}</h1>
       <p class="muted">{{ t('bk.sub') }}</p>
     </div>
+    <button v-if="!formOpen && !editId" type="button" class="btn btn-primary" @click="openForm">{{ t('bk.newBtn') }}</button>
     <div class="nav">
       <button type="button" class="btn btn-ghost sq" :aria-label="t('bk.prev')" @click="move(-1)">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>
@@ -316,11 +342,12 @@ const cta = computed(() => (busy.value ? t('bk.saving') : editId.value ? t('bk.s
   </section>
 
   <p v-if="done" ref="doneEl" class="banner banner-ok" role="status">{{ done }} <RouterLink v-if="doneId" :to="'/meetings/' + doneId" class="done-link">{{ t('mt.addPeople') }} →</RouterLink></p>
-  <div class="wrap" :class="{ 'hide-phone': view !== 'day' }">
+  <div v-if="formOpen || editId" class="wrap" :class="{ 'hide-phone': view !== 'day' }">
     <section ref="formEl" class="card form">
       <div class="fh">
         <h2 class="h2 grow">{{ editId ? t('bk.editForm') : t('bk.form') }}</h2>
         <button v-if="editId" type="button" class="btn btn-ghost" @click="stopEdit">{{ t('bk.cancelEdit') }}</button>
+        <button v-else type="button" class="btn btn-ghost" @click="closeForm">{{ t('bk.closeForm') }}</button>
       </div>
       <p v-if="editId" class="note">{{ t('bk.editNote') }}</p>
       <div class="tabs" role="tablist">
@@ -494,7 +521,7 @@ const cta = computed(() => (busy.value ? t('bk.saving') : editId.value ? t('bk.s
 .take p { margin: 0; font-size: 14px; line-height: 1.7; }
 .row { display: flex; flex-wrap: wrap; gap: 8px; }
 .wrap { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
-.form { flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 14px; }
+.form { flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 14px; scroll-margin-top: 76px; }
 .side { flex: 1 1 300px; display: flex; flex-direction: column; gap: 12px; position: sticky; top: 16px; }
 .fh { display: flex; align-items: center; gap: 10px; }
 .pane { display: flex; flex-direction: column; gap: 14px; }

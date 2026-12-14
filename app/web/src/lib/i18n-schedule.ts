@@ -26,7 +26,7 @@ export const scKm = {
   restore: 'ស្តារវិញ', restored: 'បានស្តារ «{title}»', deleted: 'បានលុប «{title}»។ ស្តារវិញបានក្នុងផ្ទាំង «បានលុប»។',
   confirmDel: 'លុប «{title}»? ស្តារវិញបានក្នុង ៣០ ថ្ងៃ។',
   form: {
-    newTitle: 'កត់ត្រាកិច្ចប្រជុំ', editTitle: 'កែការកត់ត្រា', type: 'ប្រភេទ', for: 'កត់ត្រាសម្រាប់', self: 'ខ្ញុំផ្ទាល់',
+    newBtn: '+ កត់ត្រាកិច្ចប្រជុំ', newTitle: 'កត់ត្រាកិច្ចប្រជុំ', editTitle: 'កែការកត់ត្រា', type: 'ប្រភេទ', for: 'កត់ត្រាសម្រាប់', self: 'ខ្ញុំផ្ទាល់',
     forNote: 'ពេលកត់ត្រាជំនួសថ្នាក់ដឹកនាំ ថ្នាក់ដឹកនាំនឹងទទួលការជូនដំណឹង។', topic: 'ប្រធានបទ',
     date: 'ថ្ងៃ', endDate: 'ដល់ថ្ងៃ (ច្រើនថ្ងៃ)', start: 'ម៉ោង', end: 'ដល់ម៉ោង', privacy: 'អ្នកណាអាចមើលឃើញ',
     depts: 'នាយកដ្ឋានដែលមើលឃើញ (ជ្រើសបានច្រើន)', noDepts: 'មិនទាន់មាននាយកដ្ឋានក្នុងប្រព័ន្ធ។ Admin នាំចូលពី Excel ក្នុងទំព័រអ្នកប្រើប្រាស់។',
@@ -69,7 +69,7 @@ export const scEn: typeof scKm = {
   restore: 'Restore', restored: 'Restored "{title}"', deleted: 'Deleted "{title}". You can restore it from the Deleted tab.',
   confirmDel: 'Delete "{title}"? You can restore it for 30 days.',
   form: {
-    newTitle: 'Log a meeting', editTitle: 'Edit entry', type: 'Type', for: 'Entry for', self: 'Myself',
+    newBtn: '+ Log a meeting', newTitle: 'Log a meeting', editTitle: 'Edit entry', type: 'Type', for: 'Entry for', self: 'Myself',
     forNote: 'When you log for a leader, the leader gets a notification.', topic: 'Topic',
     date: 'Date', endDate: 'End date (multi-day)', start: 'Time', end: 'End time', privacy: 'Who can see it',
     depts: 'Departments that can see (choose one or more)', noDepts: 'No departments yet. The Admin imports them from Excel on the Users page.',

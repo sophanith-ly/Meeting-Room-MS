@@ -2,8 +2,9 @@
 // «កាលវិភាគរបស់ខ្ញុំ» (issue #9, design/canvas/build/myschedule.py): my bookings, invitations and entries in one list,
 // a form to log an entry for myself or, as an assistant, for a leader, and a bin to restore deleted entries.
 import { collection, doc, getDoc, onSnapshot, orderBy, query, Timestamp, where } from 'firebase/firestore'
-import { computed, onUnmounted, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onUnmounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRoute, useRouter } from 'vue-router'
 import { call, dayLabel, dayOf, hmOf, today, type Booking, type CallError } from '../../lib/booking'
 import { db } from '../../lib/firebase'
 import { num } from '../../lib/holidays'
@@ -136,10 +137,31 @@ const shown = computed(() => (tried.value ? errors.value : []))
 const has = (k: string) => shown.value.includes(k)
 const errText = (r: string) => t(te('sc.err.' + r) ? 'sc.err.' + r : 'sc.err.generic')
 
+// The form stays closed until «+ កត់ត្រាកិច្ចប្រជុំ», «កែ» on an entry, or ?new=1.
+const formOpen = ref(false)
+const formEl = ref<HTMLElement | null>(null)
+function showForm() {
+  formOpen.value = true
+  nextTick(() => formEl.value?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+}
+function openNew() {
+  reset()
+  msg.value = null
+  showForm()
+}
+const route = useRoute()
+const router = useRouter()
+watch(() => route.query.new, (v) => {
+  if (v !== '1') return
+  openNew()
+  router.replace({ query: { ...route.query, new: undefined } })
+}, { immediate: true })
+
 function reset() {
   Object.assign(form, emptyEntry())
   editId.value = null
   tried.value = false
+  formOpen.value = false
 }
 function edit(id: string) {
   const e = entries.value.find((x) => x.id === id) ?? logged.value.find((x) => x.id === id)
@@ -150,6 +172,7 @@ function edit(id: string) {
   editId.value = id
   tried.value = false
   msg.value = null
+  showForm()
 }
 function toggleDept(id: string) {
   form.depts = form.depts.includes(id) ? form.depts.filter((d) => d !== id) : [...form.depts, id]
@@ -204,6 +227,7 @@ const privNote = computed(() => (form.kind === 'PB' ? t('sc.privNote.pb') : t('s
       <h1 class="page-title">{{ t('nav.myschedule') }}</h1>
       <p class="muted">{{ t('sc.sub') }}</p>
     </div>
+    <button v-if="!formOpen" type="button" class="btn btn-primary" @click="openNew">{{ t('sc.form.newBtn') }}</button>
     <div role="group" :aria-label="t('sc.filter')" class="pills">
       <button type="button" class="pill" :aria-pressed="kind === 'all'" @click="kind = 'all'"><span class="dot k-all" />{{ t('sc.all') }}</button>
       <button v-for="k in KINDS" :key="k" type="button" class="pill" :aria-pressed="kind === k" @click="kind = k"><span class="dot" :class="K_CLS[k]" />{{ t('sc.kind.' + k) }}</button>
@@ -270,7 +294,7 @@ const privNote = computed(() => (form.kind === 'PB' ? t('sc.privNote.pb') : t('s
       </template>
     </section>
 
-    <section class="card form" aria-labelledby="sc-form">
+    <section v-if="formOpen" ref="formEl" class="card form" aria-labelledby="sc-form">
       <h2 id="sc-form" class="h2">{{ editId ? t('sc.form.editTitle') : t('sc.form.newTitle') }}</h2>
 
       <span class="lbl">{{ t('sc.form.type') }}</span>
@@ -340,7 +364,7 @@ const privNote = computed(() => (form.kind === 'PB' ? t('sc.privNote.pb') : t('s
 .grow { flex: 1 1 280px; min-width: 0; }
 .wrap { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; margin-top: 16px; }
 .list { flex: 999 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
-.form { flex: 1 1 360px; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+.form { flex: 1 1 360px; min-width: 0; display: flex; flex-direction: column; gap: 12px; scroll-margin-top: 76px; }
 .list-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .pills { display: flex; flex-wrap: wrap; gap: 6px; }
 .pill { min-height: 44px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; }
