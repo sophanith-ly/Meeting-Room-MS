@@ -385,7 +385,8 @@ const cta = computed(() => (busy.value ? t('bk.saving') : editId.value ? t('bk.s
       <p class="muted">{{ t('bk.sub') }}</p>
     </div>
     <button v-if="!formOpen && !editId" type="button" class="btn btn-primary" @click="openForm">{{ t('bk.newBtn') }}</button>
-    <div class="nav">
+    <!-- Phone, day view: the day strip below picks the day, so only the view switch stays here. -->
+    <div class="nav" :class="{ 'strip-day': isPhone && view === 'day' }">
       <button type="button" class="btn btn-ghost sq" :aria-label="t('bk.prev')" @click="move(-1)">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>
       </button>
@@ -714,7 +715,10 @@ dd { margin: 0; font-weight: 600; }
 .guest-row { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr) 104px auto; gap: 8px; align-items: center; }
 @media (max-width: 760px) {
   .nav { width: 100%; }
-  .date { flex: 1; min-width: 0; }
+  .date { flex: 1; min-width: 0; text-align: center; }
+  /* The view switch on its own row, so the date keeps one line. */
+  .nav .tabs { width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); }
+  .nav.strip-day > :not(.tabs) { display: none; }
   .wrap { gap: 16px; }
   .side { position: static; flex-basis: 100%; }
   .lay { width: calc(33.3% - 6px); }
