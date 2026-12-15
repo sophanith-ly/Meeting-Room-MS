@@ -8,6 +8,8 @@ import { call, dayLabel, dayOf, hmOf, timeRange, today, type Booking, type CallE
 import { db } from '../lib/firebase'
 import { num } from '../lib/holidays'
 
+// On the home page the card is left out while nothing waits (UX review point 5).
+defineProps<{ hideEmpty?: boolean }>()
 const { t, te, locale } = useI18n()
 const n = (v: number) => num(v, locale.value)
 const rankName = (r: string) => (te('rank.' + r) ? t('rank.' + r) : r)
@@ -69,7 +71,7 @@ async function decide(b: Booking, approve: boolean) {
 </script>
 
 <template>
-  <section class="card ap-card">
+  <section v-if="!hideEmpty || approvals.length || err" class="card ap-card">
     <h2 class="h2">{{ t('bk.approvals') }}</h2>
     <p class="note">{{ t('bk.apHint', { h: n(Number(settings.approvalReminderHours)) }) }}</p>
     <p v-if="err" class="banner banner-err" role="alert">{{ err }}</p>
