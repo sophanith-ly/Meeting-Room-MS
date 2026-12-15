@@ -1,7 +1,7 @@
 // Wording for «កាលវិភាគរបស់ខ្ញុំ» (issue #9), from design/canvas/build/myschedule.py. Avoid "@" in messages (vue-i18n syntax).
 export const scKm = {
   sub: 'ការកក់ ការអញ្ជើញដែលបានទទួល និងការកត់ត្រាផ្ទាល់ខ្លួន នៅកន្លែងតែមួយ',
-  filter: 'ត្រងតាមប្រភេទ', all: 'ទាំងអស់',
+  filter: 'ប្រភេទ', all: 'ទាំងអស់', filterBtn: 'ច្រោះ', rangeLbl: 'រយៈពេល', clearFilters: 'សម្អាតការច្រោះ', backList: 'ត្រឡប់ទៅកាលវិភាគ',
   kind: { IN: 'ក្នុងស្ថាប័ន', EX: 'ខាងក្រៅ', ON: 'អនឡាញ', PB: 'រវល់ផ្ទាល់ខ្លួន' },
   privacy: { pub: 'ផ្ទៃក្នុង', dept: 'នាយកដ្ឋានជ្រើស', sec: 'សម្ងាត់' },
   privacyLong: { pub: 'ផ្ទៃក្នុង (NIS ទាំងអស់)', dept: 'នាយកដ្ឋានជ្រើស', sec: 'សម្ងាត់' },
@@ -44,7 +44,7 @@ export const scKm = {
 
 export const scEn: typeof scKm = {
   sub: 'Your bookings, accepted invitations and personal entries in one place',
-  filter: 'Filter by type', all: 'All',
+  filter: 'Type', all: 'All', filterBtn: 'Filter', rangeLbl: 'Period', clearFilters: 'Clear filters', backList: 'Back to schedule',
   kind: { IN: 'In-house', EX: 'External', ON: 'Online', PB: 'Personal busy' },
   privacy: { pub: 'Internal', dept: 'Chosen departments', sec: 'Confidential' },
   privacyLong: { pub: 'Internal (all NIS)', dept: 'Chosen departments', sec: 'Confidential' },
