@@ -39,6 +39,11 @@ const km = {
   },
   gender: { m: 'ប្រុស', f: 'ស្រី', none: '—', label: 'ភេទ' },
   tab: { home: 'ទំព័រដើម', schedule: 'កាលវិភាគ', book: 'កក់', meetings: 'កិច្ចប្រជុំ', approve: 'អនុម័ត', notices: 'ជូនដំណឹង' },
+  install: {
+    h: 'ដាក់ «NIS ប្រជុំ» លើអេក្រង់ដើម', why: 'បើកពេញអេក្រង់ដូចកម្មវិធីធម្មតា លឿនជាង ហើយទទួលការជូនដំណឹងលើទូរស័ព្ទបាន។',
+    s1: 'ចុចប៊ូតុង Share ក្នុង Safari (iOS 26៖ ចុច «⋯» រួច «Share»)', share: 'Share', s2: 'ជ្រើស «Add to Home Screen» (បើមិនឃើញ ចុច «View More»)', s3: 'ទុក «Open as Web App» ឲ្យបើក ចុច «Add» រួចបើក «NIS ប្រជុំ» ពីអេក្រង់ដើម',
+    ok: 'យល់ហើយ', later: 'ពេលក្រោយ', btn: 'ដំឡើង',
+  },
   home: {
     meetings: 'កិច្ចប្រជុំរបស់ខ្ញុំ', meetingsNone: 'អ្នកមិនទាន់មានកិច្ចប្រជុំខាងមុខទេ។', all: 'មើលទាំងអស់',
     today: 'ថ្ងៃនេះ', noticesAll: 'មើលការជូនដំណឹងទាំងអស់',
@@ -130,6 +135,11 @@ const en: typeof km = {
   },
   gender: { m: 'Male', f: 'Female', none: '—', label: 'Gender' },
   tab: { home: 'Home', schedule: 'Schedule', book: 'Book', meetings: 'Meetings', approve: 'Approve', notices: 'Alerts' },
+  install: {
+    h: 'Put «NIS ប្រជុំ» on your home screen', why: 'It opens full screen like any app, starts faster and can show notifications on your phone.',
+    s1: 'Tap the Share button in Safari (iOS 26: tap «⋯», then «Share»)', share: 'Share', s2: 'Choose «Add to Home Screen» (if hidden, tap «View More»)', s3: 'Keep «Open as Web App» on, tap «Add», then open «NIS ប្រជុំ» from the home screen',
+    ok: 'Got it', later: 'Not now', btn: 'Install',
+  },
   home: {
     meetings: 'My meetings', meetingsNone: 'You have no meetings coming up.', all: 'See all',
     today: 'Today', noticesAll: 'See all notifications',

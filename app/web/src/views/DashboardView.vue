@@ -15,6 +15,7 @@ import { markRead as seen, noticeLink, unread as notices, useNoticeText } from '
 import { canBook, canScan, isLeader } from '../lib/roles'
 import { fromBooking, fromInvite, mergeItems, type Item } from '../lib/schedule'
 import { profile } from '../lib/session'
+import InstallHint from '../components/InstallHint.vue'
 import MyTasks from './tasks/MyTasks.vue'
 
 const { t, te, locale } = useI18n()
@@ -111,6 +112,8 @@ const quick = computed(() => [
     <h1 class="page-title">{{ greeting }}</h1>
     <p class="muted">{{ dayLabel(today(), locale) }}</p>
   </header>
+
+  <InstallHint />
 
   <!-- The next meeting first: what, when, where, and how soon. -->
   <RouterLink v-if="next" :to="'/meetings/' + next.id" class="card next" :aria-label="t('home.next') + ': ' + titleOf(next)">
