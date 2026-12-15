@@ -103,6 +103,14 @@ onUnmounted(() => {
 const view = ref<'up' | 'trash'>('up')
 const kind = ref<Kind | 'all'>('all')
 const range = ref<Range>('all')
+const QUICK: Range[] = ['today', 'week', 'all']
+const filtOpen = ref(false)
+// Filters set beyond the quick row: a range not in it, or a type.
+const extra = computed(() => Number(!QUICK.includes(range.value)) + Number(kind.value !== 'all'))
+function clearFilters() {
+  range.value = 'all'
+  kind.value = 'all'
+}
 const now = ref(Date.now())
 const tick = setInterval(() => (now.value = Date.now()), 60000)
 onUnmounted(() => clearInterval(tick))
@@ -228,28 +236,38 @@ const privNote = computed(() => (form.kind === 'PB' ? t('sc.privNote.pb') : t('s
       <p class="muted">{{ t('sc.sub') }}</p>
     </div>
     <button v-if="!formOpen" type="button" class="btn btn-primary" @click="openNew">{{ t('sc.form.newBtn') }}</button>
-    <div role="group" :aria-label="t('sc.filter')" class="pills">
-      <button type="button" class="pill" :aria-pressed="kind === 'all'" @click="kind = 'all'"><span class="dot k-all" />{{ t('sc.all') }}</button>
-      <button v-for="k in KINDS" :key="k" type="button" class="pill" :aria-pressed="kind === k" @click="kind = k"><span class="dot" :class="K_CLS[k]" />{{ t('sc.kind.' + k) }}</button>
-    </div>
   </header>
 
   <p v-if="msg" class="banner" :class="msg.cls" role="status">{{ msg.text }}</p>
 
   <div class="wrap">
     <section class="card list" aria-labelledby="sc-list">
-      <div class="list-head">
-        <h2 id="sc-list" class="h2 grow">{{ t('nav.myschedule') }}</h2>
-        <div class="tabs" role="tablist">
-          <button v-for="v in (['up', 'trash'] as const)" :key="v" type="button" role="tab" :aria-selected="view === v" @click="view = v">
-            {{ t('sc.views.' + v) }}<template v-if="v === 'trash' && trash.length"> ({{ n(trash.length) }})</template>
+      <template v-if="view === 'up'">
+        <!-- One row: today / this week / all, and «Filter» for the rest (review point 6). -->
+        <div class="list-head">
+          <h2 id="sc-list" class="sr-only">{{ t('nav.myschedule') }}</h2>
+          <div class="tabs quick" role="group" :aria-label="t('sc.rangeLbl')">
+            <button v-for="r in QUICK" :key="r" type="button" :aria-pressed="range === r" @click="range = r">{{ t('sc.ranges.' + r) }}</button>
+          </div>
+          <button type="button" class="btn btn-ghost filt" :aria-expanded="filtOpen" @click="filtOpen = !filtOpen">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" /></svg>
+            {{ t('sc.filterBtn') }}<span v-if="extra" class="badge">{{ n(extra) }}</span>
           </button>
         </div>
-      </div>
-
-      <template v-if="view === 'up'">
-        <div class="pills">
-          <button v-for="r in RANGES" :key="r" type="button" class="pill dark" :aria-pressed="range === r" @click="range = r">{{ t('sc.ranges.' + r) }}</button>
+        <div v-if="filtOpen" class="filters">
+          <span class="lbl">{{ t('sc.rangeLbl') }}</span>
+          <div class="pills">
+            <button v-for="r in RANGES" :key="r" type="button" class="pill dark" :aria-pressed="range === r" @click="range = r">{{ t('sc.ranges.' + r) }}</button>
+          </div>
+          <span class="lbl">{{ t('sc.filter') }}</span>
+          <div role="group" :aria-label="t('sc.filter')" class="pills">
+            <button type="button" class="pill" :aria-pressed="kind === 'all'" @click="kind = 'all'"><span class="dot k-all" />{{ t('sc.all') }}</button>
+            <button v-for="k in KINDS" :key="k" type="button" class="pill" :aria-pressed="kind === k" @click="kind = k"><span class="dot" :class="K_CLS[k]" />{{ t('sc.kind.' + k) }}</button>
+          </div>
+          <div class="f-foot">
+            <button type="button" class="link" @click="view = 'trash'; filtOpen = false">{{ t('sc.views.trash') }}<template v-if="trash.length"> ({{ n(trash.length) }})</template></button>
+            <button v-if="extra" type="button" class="link" @click="clearFilters">{{ t('sc.clearFilters') }}</button>
+          </div>
         </div>
         <p v-if="!groups.length" class="note">{{ t('sc.none') }}</p>
         <div v-for="g in groups" :key="g.day" class="day">
@@ -280,6 +298,10 @@ const privNote = computed(() => (form.kind === 'PB' ? t('sc.privNote.pb') : t('s
       </template>
 
       <template v-else>
+        <div class="list-head">
+          <button type="button" class="btn btn-ghost" @click="view = 'up'">‹ {{ t('sc.backList') }}</button>
+          <h2 class="h2 grow">{{ t('sc.views.trash') }}</h2>
+        </div>
         <p class="note">{{ t('sc.trashNote') }}</p>
         <p v-if="!trash.length" class="note">{{ t('sc.trashNone') }}</p>
         <div v-for="e in trash" :key="e.id" class="bin">
@@ -366,6 +388,14 @@ const privNote = computed(() => (form.kind === 'PB' ? t('sc.privNote.pb') : t('s
 .list { flex: 999 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
 .form { flex: 1 1 360px; min-width: 0; display: flex; flex-direction: column; gap: 12px; scroll-margin-top: 76px; }
 .list-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.tabs.quick { flex: 0 1 auto; min-width: 0; flex-wrap: nowrap; }
+.tabs.quick button { flex: 1 1 auto; padding: 0 10px; }
+.tabs.quick button[aria-pressed='true'] { background: var(--surface); color: var(--ink); font-weight: 600; box-shadow: 0 1px 2px rgba(20, 24, 31, 0.1); }
+.filt { flex: none; gap: 6px; padding: 0 12px; margin-left: auto; }
+.badge { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--accent); color: #FFFFFF; font-size: 12px; font-weight: 700; }
+.filters { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg, transparent); }
+.f-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; border-top: 1px solid var(--line-soft); padding-top: 4px; }
 .pills { display: flex; flex-wrap: wrap; gap: 6px; }
 .pill { min-height: 44px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; }
 .pill[aria-pressed='true'] { background: var(--accent-soft); color: var(--accent-dark); border-color: #BFC0EC; }
@@ -400,6 +430,9 @@ a.title:hover { color: var(--accent); }
 .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
 .actions { display: flex; gap: 10px; justify-content: flex-end; padding-top: 10px; border-top: 1px solid var(--line); }
 @media (max-width: 760px) {
+  .list-head { flex-wrap: nowrap; gap: 8px; }
+  .tabs.quick { flex: 1 1 auto; }
+  .tabs.quick button { padding: 0 6px; font-size: 13.5px; }
   .time { width: 72px; }
 }
 </style>
