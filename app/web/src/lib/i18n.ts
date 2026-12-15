@@ -42,6 +42,8 @@ const km = {
   home: {
     meetings: 'កិច្ចប្រជុំរបស់ខ្ញុំ', meetingsNone: 'អ្នកមិនទាន់មានកិច្ចប្រជុំខាងមុខទេ។', all: 'មើលទាំងអស់',
     today: 'ថ្ងៃនេះ', noticesAll: 'មើលការជូនដំណឹងទាំងអស់',
+    next: 'កិច្ចប្រជុំបន្ទាប់', open: 'បើក', nowOn: 'កំពុងប្រជុំ', inMin: 'ក្នុង {n} នាទីទៀត', inHr: 'ក្នុង {n} ម៉ោងទៀត',
+    later: 'កិច្ចប្រជុំខាងមុខទៀត', quick: 'ប៊ូតុងរហ័ស', q: { book: 'កក់បន្ទប់', log: 'កត់ត្រាកិច្ចប្រជុំ', scan: 'ស្កេនវត្តមាន' },
   },
   settings: {
     h: 'ការកំណត់', show: 'ការបង្ហាញ', dark: 'ពណ៌ផ្ទៃ', light: 'ភ្លឺ', darkOn: 'ងងឹត',
@@ -131,6 +133,8 @@ const en: typeof km = {
   home: {
     meetings: 'My meetings', meetingsNone: 'You have no meetings coming up.', all: 'See all',
     today: 'Today', noticesAll: 'See all notifications',
+    next: 'Next meeting', open: 'Open', nowOn: 'On now', inMin: 'In {n} min', inHr: 'In {n} h',
+    later: 'Coming up', quick: 'Quick actions', q: { book: 'Book a room', log: 'Log a meeting', scan: 'Scan attendance' },
   },
   settings: {
     h: 'Settings', show: 'Display', dark: 'Theme', light: 'Light', darkOn: 'Dark',
