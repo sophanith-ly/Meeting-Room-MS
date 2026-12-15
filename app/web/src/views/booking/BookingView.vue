@@ -8,6 +8,9 @@ import {
   type Booking, type CallError, type Form, type TakeInfo,
 } from '../../lib/booking'
 import { db } from '../../lib/firebase'
+import { followTitle } from '../../lib/gender'
+import { initials } from '../../lib/initials'
+import { ROLES, type Guest, type Role } from '../../lib/meeting'
 import { num } from '../../lib/holidays'
 import { EQUIPMENT } from '../../lib/rooms'
 import { behalfScope } from '../../lib/roles'
@@ -80,6 +83,9 @@ function openForm() {
 }
 function closeForm() {
   formOpen.value = false
+  invitees.value = []
+  guests.value = []
+  q.value = ''
   form.value = emptyForm(cur.value)
   tab.value = 'basic'
   tried.value = false
@@ -105,6 +111,7 @@ function onPick(roomId: string, hm: string, want?: number) {
 const formEl = ref<HTMLElement | null>(null)
 const doneEl = ref<HTMLElement | null>(null)
 const doneId = ref('')
+const peopleFail = ref(false)
 const PHONE = window.matchMedia('(max-width: 760px)')
 const phone = () => PHONE.matches
 // On a phone the day view is PhoneDay (day strip, time and length, room cards) instead of the wide timeline.
@@ -132,6 +139,39 @@ watch([canBehalf, scope, mine], ([ok]) => {
   stopStaff = ok ? onSnapshot(collection(db, 'users'), (s) => (staff.value = s.docs.map((d) => ({ id: d.id, ...(d.data() as { name: string; rank: string; active?: boolean }) })).filter((u) => u.active !== false && u.id !== me.value && (scope.value === 'all' || mine.value.includes(u.id))).sort((a, b) => Number(mine.value.includes(b.id)) - Number(mine.value.includes(a.id)) || RANK_ORDER.indexOf(a.rank) - RANK_ORDER.indexOf(b.rank)))) : null
 }, { immediate: true })
 onUnmounted(() => stopStaff?.())
+
+// ---- Step 3: NIS staff and outside guests, saved to the meeting (saveMeeting) right after the booking.
+const everyone = ref<{ id: string; name: string; rank: string }[]>([])
+const stopEveryone = onSnapshot(collection(db, 'users'), (s) => (everyone.value = s.docs
+  .map((d) => ({ id: d.id, ...(d.data() as { name: string; rank: string; active?: boolean }) }))
+  .filter((u) => u.active !== false)
+  .sort((a, b) => a.name.localeCompare(b.name))))
+onUnmounted(() => stopEveryone())
+const byId = computed(() => new Map(everyone.value.map((u) => [u.id, u])))
+const invitees = ref<{ uid: string; role: Role }[]>([])
+const guests = ref<Guest[]>([])
+const q = ref('')
+const matches = computed(() => {
+  const s = q.value.trim().toLowerCase()
+  if (!s) return []
+  const taken = new Set(invitees.value.map((i) => i.uid))
+  return everyone.value.filter((u) => !taken.has(u.id) && u.name.toLowerCase().includes(s)).slice(0, 8)
+})
+function addPerson(uid: string) {
+  invitees.value.push({ uid, role: 'member' })
+  q.value = ''
+}
+function setRole(i: number, role: Role) {
+  if (role === 'chair') invitees.value.forEach((x) => { if (x.role === 'chair') x.role = 'member' })
+  invitees.value[i].role = role
+}
+// A guest's gender follows the title typed in front of the name (លោក, លោកស្រី …) until one is picked.
+function guestName(g: Guest, v: string) {
+  g.gender = followTitle(g.name, v, g.gender)
+  g.name = v
+}
+const namedGuests = computed(() => guests.value.filter((g) => g.name.trim()))
+const peopleCount = computed(() => invitees.value.length + namedGuests.value.length)
 const myRank = computed(() => {
   const p = profile.value
   if (!p) return ''
@@ -235,6 +275,14 @@ async function submit(takeOver = false) {
     const r = await call<{ id: string; status: string }>('saveBooking', { ...f, endDate: f.multi ? f.endDate : f.date, id: editId.value, takeOver })
     done.value = t('bk.done.' + r.status)
     doneId.value = r.id
+    peopleFail.value = false
+    if (!editId.value && peopleCount.value) {
+      try {
+        await call('saveMeeting', { id: r.id, invitees: invitees.value, guests: namedGuests.value, agenda: [], dress: '', prepare: '', replyBy: '' })
+      } catch {
+        peopleFail.value = true
+      }
+    }
     if (phone()) nextTick(() => doneEl.value?.scrollIntoView({ behavior: 'smooth', block: 'center' }))
     take.value = null
     if (editId.value) {
@@ -242,6 +290,7 @@ async function submit(takeOver = false) {
       return
     }
     form.value = { ...emptyForm(f.date), headcount: f.headcount }
+    if (!peopleFail.value) { invitees.value = []; guests.value = [] }
     tried.value = false
     tab.value = 'basic'
     formOpen.value = false
@@ -304,6 +353,7 @@ const summary = computed(() => {
     { k: t('bk.sFor'), v: who },
     { k: t('bk.sPeople'), v: t('bk.nPeople', { n: num(f.headcount || 0, locale.value) }) },
   ]
+  if (!editId.value && peopleCount.value) rows.push({ k: t('bk.sInvited'), v: t('bk.nInvited', { n: num(invitees.value.length, locale.value), g: num(namedGuests.value.length, locale.value) }) })
   if (needsRoom(f.format)) {
     rows.push(
       { k: t('bk.sLayout'), v: t('bk.layouts.' + f.layout) },
@@ -360,7 +410,8 @@ const cta = computed(() => (busy.value ? t('bk.saving') : editId.value ? t('bk.s
     </div>
   </section>
 
-  <p v-if="done" ref="doneEl" class="banner banner-ok" role="status">{{ done }} <RouterLink v-if="doneId" :to="'/meetings/' + doneId" class="done-link">{{ t('mt.addPeople') }} →</RouterLink></p>
+  <p v-if="done" ref="doneEl" class="banner banner-ok" role="status">{{ done }} <RouterLink v-if="doneId" :to="'/meetings/' + doneId" class="done-link">{{ t('bk.openMeeting') }} →</RouterLink></p>
+  <p v-if="done && peopleFail" class="banner banner-err" role="alert">{{ t('bk.peopleFail') }}</p>
   <div v-if="formOpen || editId" class="wrap" :class="{ 'hide-phone': view !== 'day' }">
     <section ref="formEl" class="card form">
       <div class="fh">
@@ -452,11 +503,45 @@ const cta = computed(() => (busy.value ? t('bk.saving') : editId.value ? t('bk.s
         <label v-if="canBehalf" class="field">{{ t('bk.fBehalf') }}
           <select v-model="form.onBehalfOf" class="input">
             <option :value="null">{{ t('bk.self') }}</option>
-            <option v-for="s in staff" :key="s.id" :value="s.id">{{ t('bk.behalfOf', { name: profile?.name ?? '', who: s.rank ? `${s.name} (${rankName(s.rank)})` : s.name }) }}</option>
+            <option v-for="s in staff" :key="s.id" :value="s.id">{{ t('bk.behalfShort', { who: s.rank ? `${s.name} (${rankName(s.rank)})` : s.name }) }}</option>
           </select>
         </label>
-        <p class="banner banner-warn">{{ t('bk.peopleNote') }}</p>
-        <label class="check box"><input v-model="form.securityNotice" type="checkbox" /><span><strong>{{ t('bk.secH') }}</strong><br /><span class="note">{{ t('bk.secNote') }}</span></span></label>
+        <template v-if="editId">
+          <p class="banner banner-warn">{{ t('bk.peopleEdit') }} <RouterLink :to="'/meetings/' + editId" class="done-link">{{ t('mt.addPeople') }} →</RouterLink></p>
+        </template>
+        <template v-else>
+          <label class="field">{{ t('mt.addStaff') }}
+            <input v-model="q" class="input" type="search" :placeholder="t('mt.search')" autocomplete="off" />
+          </label>
+          <div v-if="matches.length" class="matches" role="listbox">
+            <button v-for="s in matches" :key="s.id" type="button" class="match" @click="addPerson(s.id)">
+              <span class="nm">{{ s.name }}</span><span class="sub">{{ rankName(s.rank) }}</span>
+            </button>
+          </div>
+          <p v-else-if="q.trim()" class="note">{{ t('bk.noMatch') }}</p>
+          <div v-for="(x, xi) in invitees" :key="x.uid" class="person">
+            <span class="av" aria-hidden="true">{{ initials(byId.get(x.uid)?.name ?? '') }}</span>
+            <span class="who"><span class="nm">{{ byId.get(x.uid)?.name ?? x.uid }}</span><span class="sub">{{ rankName(byId.get(x.uid)?.rank ?? '') }}</span></span>
+            <select class="input role" :value="x.role" :aria-label="t('mt.role')" @change="setRole(xi, ($event.target as HTMLSelectElement).value as Role)">
+              <option v-for="r in ROLES" :key="r" :value="r">{{ t('mt.roles.' + r) }}</option>
+            </select>
+            <button type="button" class="btn btn-ghost sq" :aria-label="t('mt.remove', { name: byId.get(x.uid)?.name ?? '' })" @click="invitees.splice(xi, 1)">×</button>
+          </div>
+
+          <h3 class="h3">{{ t('mt.guests') }}</h3>
+          <div v-for="(g, gi) in guests" :key="gi" class="guest-row">
+            <input :value="g.name" class="input" type="text" maxlength="120" :placeholder="t('mt.guestName')" :aria-label="t('mt.guestName')" @input="guestName(g, ($event.target as HTMLInputElement).value)" />
+            <input v-model="g.org" class="input" type="text" maxlength="120" :placeholder="t('mt.guestOrg')" :aria-label="t('mt.guestOrg')" />
+            <select v-model="g.gender" class="input" :aria-label="t('gender.label')"><option value="">{{ t('gender.label') }}</option><option value="m">{{ t('gender.m') }}</option><option value="f">{{ t('gender.f') }}</option></select>
+            <button type="button" class="btn btn-ghost sq" :aria-label="t('mt.remove', { name: g.name })" @click="guests.splice(gi, 1)">×</button>
+          </div>
+          <button type="button" class="btn btn-ghost self" @click="guests.push({ name: '', org: '', gender: '' })">{{ t('mt.addGuest') }}</button>
+          <label v-if="namedGuests.length" class="check box"><input v-model="form.securityNotice" type="checkbox" /><span><strong>{{ t('bk.secH') }}</strong><br /><span class="note">{{ t('bk.secNote') }}</span></span></label>
+
+          <p class="note">{{ t('mt.total', { n: num(invitees.length, locale), g: num(namedGuests.length, locale) }) }}</p>
+          <p v-if="peopleCount > form.headcount" class="note over">{{ t('bk.overHead', { n: num(peopleCount, locale), h: num(form.headcount, locale) }) }}</p>
+          <p class="note">{{ t('bk.peopleNote') }}</p>
+        </template>
       </div>
 
       <div v-show="tab === 'prep'" class="pane">
@@ -573,12 +658,29 @@ dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 14px; margin: 0; f
 dt { color: var(--muted); }
 dd { margin: 0; font-weight: 600; }
 .done-link { font-weight: 700; color: #2F5E1D; white-space: nowrap; }
+.over { color: #8F4510; font-weight: 600; }
+.h3 { margin: 6px 0 0; font-size: 14px; font-weight: 700; }
+.self { align-self: flex-start; }
+.matches { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.match { display: flex; flex-direction: column; align-items: flex-start; min-height: 48px; padding: 8px 12px; border: 0; border-bottom: 1px solid var(--line-soft); background: var(--surface); font: inherit; text-align: left; }
+.match:last-child { border-bottom: 0; }
+.match:hover { background: var(--accent-soft); }
+.nm { font-size: 14px; font-weight: 600; color: var(--ink); }
+.person { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line-soft); }
+.av { flex: none; width: 36px; height: 36px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: var(--accent-soft); color: var(--accent-dark); font-size: 13px; font-weight: 700; }
+.who { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.role { width: auto; max-width: 150px; }
+.sq { flex: none; width: 44px; padding: 0; }
+.guest-row { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr) 104px auto; gap: 8px; align-items: center; }
 @media (max-width: 760px) {
   .nav { width: 100%; }
   .date { flex: 1; min-width: 0; }
   .wrap { gap: 16px; }
   .side { position: static; flex-basis: 100%; }
   .lay { width: calc(33.3% - 6px); }
+  .guest-row { grid-template-columns: minmax(0, 1fr) 104px auto; }
+  .guest-row > .input:first-child { grid-column: 1 / -1; }
+  .role { max-width: 120px; }
   .hide-phone { display: none; } /* Schedule tab: just the calendar; tap a day to book */
 }
 </style>
