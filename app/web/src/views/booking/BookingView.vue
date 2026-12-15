@@ -92,6 +92,8 @@ function closeForm() {
   take.value = null
   fail.value = null
 }
+// Rooms arrive after the page opens and push the form down: bring it back into view once they do.
+watch(() => activeRooms.value.length, (n, o) => { if (formOpen.value && n && !o) nextTick(() => formEl.value?.scrollIntoView({ block: 'start' })) })
 watch(() => route.query.new, (v) => {
   if (v !== '1') return
   openForm()
@@ -298,6 +300,7 @@ async function submit(takeOver = false) {
     const err = e as CallError
     if (err.reason === 'slot-taken' && err.details.take) take.value = err.details as unknown as TakeInfo
     else fail.value = err
+    if (phone() && fail.value) nextTick(() => sideEl.value?.scrollIntoView({ behavior: 'smooth', block: 'center' }))
   } finally {
     busy.value = false
   }
@@ -363,6 +366,15 @@ const summary = computed(() => {
   }
   return rows
 })
+// Phone: the summary folds to one line (room · time) and the one submit button is in the step bar.
+const sideEl = ref<HTMLElement | null>(null)
+const sumOpen = ref(false)
+const sumShort = computed(() => {
+  const f = form.value
+  const where = needsRoom(f.format) ? room.value?.name ?? t('bk.pickRoom') : t('bk.formats.' + f.format)
+  return `${where} · ${f.start}–${f.end}`
+})
+const stepName = (id: string) => t('bk.tabs.' + id).replace(/^\S+\s+/, '')
 const cta = computed(() => (busy.value ? t('bk.saving') : editId.value ? t('bk.saveEdit') : needsRoom(form.value.format) ? t('bk.submit') : t('bk.saveFree')))
 </script>
 
@@ -420,8 +432,18 @@ const cta = computed(() => (busy.value ? t('bk.saving') : editId.value ? t('bk.s
         <button v-else type="button" class="btn btn-ghost" @click="closeForm">{{ t('bk.closeForm') }}</button>
       </div>
       <p v-if="editId" class="note">{{ t('bk.editNote') }}</p>
-      <div class="tabs" role="tablist">
-        <button v-for="id in (['basic', 'place', 'people', 'prep'] as const)" :key="id" type="button" role="tab" :aria-selected="tab === id" @click="tab = id">{{ t('bk.tabs.' + id) }}</button>
+      <div v-if="!isPhone" class="tabs" role="tablist">
+        <button v-for="id in STEPS" :key="id" type="button" role="tab" :aria-selected="tab === id" @click="tab = id">{{ t('bk.tabs.' + id) }}</button>
+      </div>
+      <!-- Phone: one step per screen; «2/4 · Place» with a bar of four, each part opens its step. -->
+      <div v-else class="stepper">
+        <p class="st-label"><span class="st-n">{{ t('bk.stepOf', { n: num(stepIx + 1, locale), total: num(STEPS.length, locale) }) }}</span> {{ stepName(tab) }}</p>
+        <div class="st-bar" role="tablist">
+          <button
+            v-for="(id, i) in STEPS" :key="id" type="button" role="tab" class="st-seg" :class="{ done: i < stepIx }"
+            :aria-selected="tab === id" :aria-label="t('bk.tabs.' + id)" @click="tab = id"
+          />
+        </div>
       </div>
 
       <div v-show="tab === 'basic'" class="pane">
@@ -458,7 +480,7 @@ const cta = computed(() => (busy.value ? t('bk.saving') : editId.value ? t('bk.s
 
       <div v-show="tab === 'place'" class="pane">
         <div class="field">{{ t('bk.fFormat') }}
-          <div class="tabs" role="group">
+          <div class="tabs fmt" role="group">
             <button v-for="fm in (['room', 'online', 'hybrid', 'outside'] as const)" :key="fm" type="button" :aria-pressed="form.format === fm" @click="form.format = fm">{{ t('bk.formats.' + fm) }}</button>
           </div>
           <span class="note">{{ t('bk.formatNote') }}</span>
@@ -584,9 +606,14 @@ const cta = computed(() => (busy.value ? t('bk.saving') : editId.value ? t('bk.s
       </div>
     </section>
 
-    <aside class="card side">
-      <h2 class="h2">{{ t('bk.summary') }}</h2>
-      <dl>
+    <aside ref="sideEl" class="card side">
+      <button v-if="isPhone" type="button" class="sum-toggle" :aria-expanded="sumOpen" @click="sumOpen = !sumOpen">
+        <span class="h2">{{ t('bk.summary') }}</span>
+        <span class="sum-short">{{ sumShort }}</span>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" :class="{ flip: sumOpen }"><path d="M6 9l6 6 6-6" /></svg>
+      </button>
+      <h2 v-else class="h2">{{ t('bk.summary') }}</h2>
+      <dl v-if="!isPhone || sumOpen">
         <template v-for="r in summary" :key="r.k"><dt>{{ r.k }}</dt><dd>{{ r.v }}</dd></template>
       </dl>
       <p class="banner" :class="flow.cls">{{ flow.text }}</p>
@@ -594,7 +621,7 @@ const cta = computed(() => (busy.value ? t('bk.saving') : editId.value ? t('bk.s
       <p v-for="d in holidayDays" :key="d" class="banner banner-warn">{{ t('bk.holWarn', { date: dayLabel(d, locale), name: holidays[d] }) }}</p>
       <p v-if="missing.length" class="note">{{ t('bk.need', { list: missing.join(' · ') }) }}</p>
       <p v-else-if="tried && errors.length" class="banner banner-err" role="alert">{{ errText(errors[0]) }}</p>
-      <button type="button" class="btn btn-primary" :disabled="busy || missing.length > 0" @click="submit(false)">{{ cta }}</button>
+      <button v-if="!isPhone" type="button" class="btn btn-primary" :disabled="busy || missing.length > 0" @click="submit(false)">{{ cta }}</button>
     </aside>
   </div>
 
@@ -612,6 +639,19 @@ const cta = computed(() => (busy.value ? t('bk.saving') : editId.value ? t('bk.s
 
 <style scoped>
 .step-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+.stepper { display: flex; flex-direction: column; gap: 8px; }
+.st-label { margin: 0; font-size: 15px; font-weight: 700; color: var(--ink); }
+.st-n { display: inline-block; margin-right: 6px; padding: 1px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-dark); font-size: 13px; }
+.st-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.st-seg { height: 22px; padding: 0; border: 0; background: transparent; position: relative; }
+.st-seg::before { content: ''; position: absolute; left: 0; right: 0; top: 8px; height: 6px; border-radius: 3px; background: var(--line); }
+.st-seg.done::before { background: #9FA3E0; }
+.st-seg[aria-selected='true']::before { background: var(--accent); }
+.sum-toggle { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 0; border: 0; background: transparent; color: var(--ink); font: inherit; text-align: left; }
+.sum-toggle .h2 { margin: 0; flex: none; }
+.sum-short { flex: 1; min-width: 0; font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sum-toggle svg { flex: none; transition: transform 0.15s; }
+.sum-toggle svg.flip { transform: rotate(180deg); }
 .step-nav .grow { flex: 1; }
 .step-nav .need { flex-basis: 100%; margin: 0; text-align: right; }
 .top { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
@@ -678,6 +718,12 @@ dd { margin: 0; font-weight: 600; }
   .wrap { gap: 16px; }
   .side { position: static; flex-basis: 100%; }
   .lay { width: calc(33.3% - 6px); }
+  /* Back / Next (and Submit on the last step) stay above the bottom bar while the step scrolls. */
+  .step-nav { position: sticky; bottom: calc(80px + env(safe-area-inset-bottom)); /* above the bottom bar and its raised Book button */ z-index: 5; margin: 16px -16px -16px; padding: 10px 16px; background: var(--surface); border-radius: 0 0 16px 16px; box-shadow: 0 -6px 12px -8px rgba(20, 24, 31, 0.25); }
+  .step-nav .btn { flex: 1 1 auto; }
+  .tabs.fmt { display: grid; grid-template-columns: 1fr 1fr; align-self: stretch; overflow: visible; }
+  .tabs.fmt button { padding: 0 8px; }
+  .step-nav .grow { display: none; }
   .guest-row { grid-template-columns: minmax(0, 1fr) 104px auto; }
   .guest-row > .input:first-child { grid-column: 1 / -1; }
   .role { max-width: 120px; }
